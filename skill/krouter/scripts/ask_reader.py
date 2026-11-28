@@ -39,6 +39,7 @@ HEAD = 300
 SPOTS = 3
 SPOT = 300
 PASSAGE = FULL
+SECRET = "(a page marked secret: its text is not shown)"
 ASK = ("Below is a question someone asked their own memory vault, and the vault pages closest to it (number, title, "
        "the passage of the page closest to the question). Decide which pages hold information needed to answer it: the "
        "answer itself, a fact the answer can be worked out from, one of several items the question counts, compares or "
@@ -79,8 +80,13 @@ def passage(vault: Path, rel: str, question: str) -> tuple[str, str]:
 
     import recall_index as ri
 
+    raw = (vault / rel).read_text(encoding="utf-8", errors="replace")
+    import zones
+
+    if ri.is_secret_page(zones.canon(vault, rel), ri.split_frontmatter(raw)[0]):
+        return _body(vault, rel)[0], SECRET  # 机密页只给路径和标题，正文不给宿主、也不发给模型
     title, lines = _body(vault, rel)
-    whole = " ".join(lines)
+    whole = ri.redact(" ".join(lines))
     if len(whole) <= FULL:
         return title, whole
     q = set(ri.tokens(question))
@@ -96,7 +102,7 @@ def passage(vault: Path, rel: str, question: str) -> tuple[str, str]:
             hits = [low.find(w) for w in weight if low.find(w) >= 0]
             at = max(0, min(hits) - SPOT // 4) if hits else 0
             text = text[at:at + SPOT]
-        parts.append(text)
+        parts.append(ri.redact(text))
     return title, " … ".join(parts)[:FULL]
 
 
@@ -187,3 +193,43 @@ def outcome(vault: Path, hits: list[dict], picked: list[int]) -> list[dict] | No
         return None if long else []  # 长页只给了片段：模型说都不是不算数（set 54：长对话页上模型拒得太多）
     named = [hits[i - 1] for i in picked]
     return named + [h for h in long if h not in named]
+
+
+# ---------- 宿主来判断（默认开，`KROUTER_ASK_HOST=0` 关）----------
+# 不调任何模型：前 K 页（门槛不管）各附上和问题最相关的那段，交给正在回答用户的宿主模型来定哪一页回答了问题、
+# 或者记忆里没有。宿主就是用户订阅的那个模型，不用 key、不外发、不多等。配了 `KROUTER_ASK_JUDGE` 且它判过时不出这一段。
+HOST_HEAD = {
+    "en": ("host_judge: decide yourself from these passages. They are the {n} pages closest to the question by wording "
+           "(the gate above only weighs wording), each with the part of it closest to the question. Cite a page only if "
+           "its passage answers the question or a part of it; a page about a neighbouring matter, or one that only shares "
+           "words with the question, does not. If none of them does, tell the user the memory does not have it. Do not "
+           "guess, and do not fill the gap from your own knowledge."),
+    "zh": ("host_judge: 请你自己根据下面的段落判断。这是按字面最接近问题的 {n} 页（上面的把握只看字面），每页附上和问题"
+           "最相关的那部分。只有段落确实回答了问题（或回答了其中一部分）才引用那一页；说的是相邻的另一件事、只是碰巧有相同"
+           "的词，都不算。都不是就告诉用户记忆里没有，不要猜，也不要用你自己的知识补。"),
+}
+
+
+def host_on() -> bool:
+    return os.environ.get("KROUTER_ASK_HOST", "1").strip() != "0"
+
+
+def host_block(vault: Path, query: str, scope: str = "") -> list[str]:
+    """The lines that hand the decision to the host: a head and, for each of the first K pages in force (the gate
+    off), its path, tier and title, then its passage (what set 54's reader is shown). [] when off or nothing ranks."""
+    if not host_on():
+        return []
+    import recall_index as ri
+
+    try:
+        hits = (ri.recall(vault, query, scope, gate=False).get("hits") or [])[:K]
+    except Exception:  # noqa: BLE001  召回不可用就不出这一段
+        return []
+    if not hits:
+        return []
+    out = [HOST_HEAD[ri._note_lang(vault, query)].format(n=len(hits))]
+    for i, h in enumerate(hits, 1):
+        title, text = passage(vault, h["rel"], query)
+        out.append(f"{i}. {h['rel']} tier={h['tier']} title={title}")
+        out.append(f"   passage: {text}")
+    return out
