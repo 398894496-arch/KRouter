@@ -95,6 +95,18 @@ def _cursor_transcript(box, asks: list[tuple[str, str]], sid: str = "c0ffee00-11
     return _jsonl(box["tmp"] / "cursor" / slug / "agent-transcripts" / sid / f"{sid}.jsonl", rows)
 
 
+def _wait_log_row(path: Path) -> dict:
+    for _ in range(200):
+        try:
+            rows = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.startswith("{")]
+        except OSError:
+            rows = []
+        if rows:
+            return json.loads(rows[-1])
+        time.sleep(0.1)
+    raise AssertionError(f"no JSON row in {path.name} after 20 s")
+
+
 def _wait_page(folder: Path, needle: str) -> str:
     for _ in range(200):  # 导入在后台跑；只认写完的 .md
         for page in folder.glob("*.md"):
@@ -141,8 +153,7 @@ def test_codex_turn_end_records_the_turn_without_a_model_call(box):
     assert res.returncode == 0 and res.stdout == ""  # Codex：Stop 退出 0、不输出 = 照常结束
     page = _wait_page(box["folder"], "改成 10 分钟")
     assert "agent: codex" in page and f"project_root: {_root(box['work'])}" in page
-    log = (box["state"] / "session-hook.log").read_text(encoding="utf-8")
-    row = json.loads([ln for ln in log.splitlines() if ln.startswith("{")][-1])
+    row = _wait_log_row(box["state"] / "session-hook.log")  # 页面写完时后台进程可能还没写日志：等那一行
     assert row["distilled"] == 0 and row["distill_failed"] == 0 and row["chars"] == 0
 
 
