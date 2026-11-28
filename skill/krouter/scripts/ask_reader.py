@@ -152,7 +152,7 @@ def decide(vault: Path, query: str, scope: str = "") -> dict | None:
 
     res = ri.recall(vault, query, scope, gate=False)
     cands = [h["rel"] for h in res.get("hits") or []][:K]
-    if not cands or recollect._judge_calls_today() >= c["cap"]:
+    if not cands or (c["cap"] > 0 and recollect._judge_calls_today() >= c["cap"]):
         return None
     text = prompt(recollect.redact(query), vault, cands)
     box: dict = {}

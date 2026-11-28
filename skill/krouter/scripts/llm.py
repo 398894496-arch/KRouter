@@ -356,15 +356,15 @@ class NoModel(RuntimeError):
 #    declares it.
 # 3. No session around (the nightly run, a session-end hook): the host's own CLI in non-interactive mode, on the
 #    login the user already has (`claude -p`, `codex exec`, `cursor-agent -p`, …), found by `detect_writer()`.
-#    This spends the user's subscription, so: at most HOST_CLI_MAX_DEFAULT calls a day (`KROUTER_HOST_CLI_MAX`;
-#    session import takes at most three fifths of them, the rest is kept for the nightly steps),
+#    This spends the user's subscription. No daily cap unless the user sets one (`KROUTER_HOST_CLI_MAX`, 0 or unset
+#    = no cap, the maintainer's call on 2026-11-27; with a cap, session import takes at most three fifths of it),
 #    every call recorded where the user can see it (HOST_LOG_PAGE in the vault, host-calls.jsonl in the state
 #    directory; metadata only, never the prompt), and `KROUTER_HOST_CLI=0` turns it off. KRouter only runs the CLI
 #    the official way; it never reads, copies or forwards any app's login token, keychain item or credential file.
 # 4. A key the user set (`*_API_KEY`): used as before, and before an auto-detected CLI, because the user chose it.
 
 HOST_CLI_FLAG = "KROUTER_HOST_CLI"
-HOST_CLI_MAX_DEFAULT = 30
+HOST_CLI_MAX_DEFAULT = 0  # 0 = 不限次数（2026-11-27 维护者定）；想限就设 KROUTER_HOST_CLI_MAX
 HOST_LOG_PAGE = "90 系统文件/自动化/订阅调用记录.md"
 # 没有任何模型通道时，这些功能不开；其余（召回、纠错捕获、经验摘要、宿主自己写卡和笔记）照常
 NEEDS_MODEL = ("会话提炼（定了什么、改了什么）", "经验卡的模型抽取", "主题档案整合", "问答卡", "触发词提议",
@@ -443,6 +443,8 @@ def host_cli_room(step: str | None = None) -> bool:
     """Whether `step` (this process's script by default) may make one more call through the agent's CLI today:
     never past the day's cap, and session import not into what is still kept for the other steps."""
     cap = host_cli_max()
+    if cap <= 0:
+        return True  # 不限次数
     day, other = host_calls_split()
     if day + other >= cap:
         return False
@@ -477,8 +479,8 @@ def _host_record(vault: Path | None, cli: str, prompt: str, text: str, ok: bool)
         if not page.exists():
             page.write_text("---\ntitle: 订阅调用记录\ntype: automation-log\nstatus: generated\nsource: krouter-llm\n---\n\n"
                             "# 订阅调用记录\n\nKRouter 借你已登录的 agent 命令行（`claude -p`、`codex exec` 等）做夜间提炼时，每一次"
-                            "调用记一行。这会用掉你的订阅额度；每天最多 `KROUTER_HOST_CLI_MAX` 次（默认 "
-                            f"{HOST_CLI_MAX_DEFAULT}），`KROUTER_HOST_CLI=0` 关掉。只记元数据，不记内容。\n\n"
+                            "调用记一行。这会用掉你的订阅额度；默认不限次数，想限就设 `KROUTER_HOST_CLI_MAX`（每天最多几次），"
+                            "`KROUTER_HOST_CLI=0` 关掉。只记元数据，不记内容。\n\n"
                             "| 时间 | 命令行 | 步骤 | 发出字数 | 收到字数 | 结果 |\n|---|---|---|---|---|---|\n",
                             encoding="utf-8")
         with page.open("a", encoding="utf-8") as fh:
@@ -493,7 +495,7 @@ def channel_report(vault: Path | None = None) -> dict:
     first = steps[0] if steps else ("none", "")
     out = {"lane": first[0] if first[0] != "cli" else f"cli {writer_probe_argv(first[1])[0]}",
            "host_cli": "on" if host_cli_on() else f"off ({HOST_CLI_FLAG}=0)",
-           "host_cli_calls_today": host_calls_today(), "host_cli_max": host_cli_max(),
+           "host_cli_calls_today": host_calls_today(), "host_cli_max": host_cli_max() or "no cap",
            "host_cli_kept": host_cli_kept()}
     if not steps:
         out["off_without_model"] = list(NEEDS_MODEL)

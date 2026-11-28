@@ -630,7 +630,7 @@ def _recall_hits(vault: Path, res: dict | None, today: date, have: set[str]) -> 
 JUDGE_K = 5
 JUDGE_MIN_WEIGHT = 12  # 一个汉字算 2、一个拉丁字母或数字算 1：比这轻的话（「好的」「go on」）没有可查的东西，不问
 JUDGE_TIMEOUT = 5.0
-JUDGE_MAX_DAILY = 500
+JUDGE_MAX_DAILY = 0  # 0 = 不限次数（2026-11-27 维护者定）；想限就设 KROUTER_JUDGE_MAX
 JUDGE_URL = "https://api.deepseek.com/chat/completions"
 JUDGE_MODEL = "deepseek-flash"
 JUDGE_LOG = "judge.jsonl"
@@ -799,7 +799,7 @@ def judged(vault: Path, text: str, today: date | None = None) -> list[dict]:
     today = today or date.today()
     said = prose(text)
     cands = candidates(vault, said, set(), JUDGE_K, today)
-    if not cands or _judge_calls_today() >= conf["cap"]:
+    if not cands or (conf["cap"] > 0 and _judge_calls_today() >= conf["cap"]):
         return []
     lang = "zh" if CJK.search(said) else "en"
     prompt = judge_prompt(redact(said), cands, lang)

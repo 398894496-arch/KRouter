@@ -11,6 +11,8 @@ notice, then the details.
 
 ## Unreleased
 
+**No daily cap on model calls by default.** Calls through your logged-in agent's CLI (the nightly steps, session import) and the readers' questions (`KROUTER_RECALL_JUDGE`, `KROUTER_ASK_JUDGE`) used to stop at 30 and 500 a day. Both now have no cap unless you set one (`KROUTER_HOST_CLI_MAX`, `KROUTER_JUDGE_MAX`; 0 or unset is no cap), the maintainer's call. Every CLI call is still listed on the vault's 订阅调用记录 page, and `KROUTER_HOST_CLI=0` still turns the CLI lane off.
+
 **The model you are talking to now decides what a lookup and a mention bring, with no key and nothing sent anywhere (on by default).** KRouter's own gate weighs wording only. A lookup's receipt now ends with a `host_judge:` block: the first five pages in force, each with the part closest to the question (a page marked secret shows no text), and the rule to cite one only if it answers the question and otherwise to say the memory does not have it (`KROUTER_ASK_HOST=0` turns it off). When the per-message hook brings nothing and no reader is configured, it hands the host the names of the closest three pages in a marked note (`KROUTER_HOOK_HOST=0` turns it off), and the session-start index lists every page in force by title (`KROUTER_INDEX_PAGES`, now on by default; `0` turns it off). Together these are set 51's `h2`, which met every registered line on both vaults (43 of 48 mentions brought where the hook alone brought 7, quiet messages disturbed 16 and 15 of 48). The lookup block is not yet measured with a host; that run is registered with the next round. `KROUTER_ASK_JUDGE` and `KROUTER_RECALL_JUDGE` stay as they were: with a key, a fast reader decides before the host sees anything.
 
 ## 2.2.1 — 2026-11-27
