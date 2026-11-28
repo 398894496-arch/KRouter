@@ -57,7 +57,7 @@ def box(tmp_path):
         "E25|status page|Handbook/Status page.md|Update within 15 minutes\n", encoding="utf-8")
     env = {k: val for k, val in os.environ.items() if not k.endswith("_API_KEY")}
     env.update(KROUTER_VAULT=str(v), KROUTER_STATE_DIR=str(tmp_path / "state"), KROUTER_CACHE_DIR=str(tmp_path / "cache"),
-               KROUTER_NO_QUERY_LOG="1", KROUTER_RECALL_PROMPT="1")
+               KROUTER_NO_QUERY_LOG="1", KROUTER_RECALL_PROMPT="1", KROUTER_HOOK_HOST="0")  # 这里测钩子自己递不递页；候选便条另测（test_hook_host.py）
     for k in ("KROUTER_IN_DISTILL", "KROUTER_INJECT", "KROUTER_MAP", "OBSIDIAN_VAULT"):
         env.pop(k, None)
     subprocess.run([sys.executable, str(SCRIPTS / "recall_index.py"), "--vault", str(v), "--stats"], env=env,
