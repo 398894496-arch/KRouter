@@ -72,8 +72,8 @@ uvx --from git+https://github.com/398894496-arch/KRouter krouter demo --lang zh 
 - 这些评测里，宿主是把要取哪一页写出来，没有真的去调工具。
 - 真实会话里，宿主几乎不会主动写经验卡（第 30、31 套：两个宿主都是 4 次里 0 次）；学习靠钩子和夜间整理。
 - Cursor 上每句话那一层用不了（它的钩子加不了上下文），只有会话开始的索引。
-- 2.1.1 交页下的答题正确率（第 22 套：500 道答对 449 道，留出的一半 235 道答对 201 道）没有在同样页数下重跑纯关键词检索作对照。
-- 2.0 没有在 Windows 上实测。
+- 同样页数下和关键词检索打平：LongMemEval 答题正确率 500 道答对 449 道，纯 BM25 440 道，配对差 +1.8 个百分点 [−0.6, +4.2]，没分出差别（第 55 套）。之后测到的提升都在宿主怎么用这些页。
+- Windows 上插件的钩子在一台真的 Windows 11 上跑过（2.2.0）；一行安装和定时任务还没在实机上跑过。
 - 问的是记忆里某件事的近邻时，它还是会作答，多半是 `low` 或 `medium`。段落级证据（第 39 套）在 LoCoMo 上多拒了（223 道里 18 → 61），在 LongMemEval 上没有（30 道里 9 → 10），所以默认关。
 - 参考资料不用声明，逐页自动认；在一个真实库上（用它的一半调过）主人自己的页误判 0.4%（第 40、42 套）；认错了用 `krouter kb mine 页面` 改。
 
@@ -176,7 +176,7 @@ knowledge_base: 你知识库里的参考资料（文章、剪藏、文档，是�
 | 结论带出处 | 每个回答都带，附回执 | 页面上没有说明 | observation 保留原话引文和证据数 |
 | 知识库 | 参考资料逐页自动认出（也可声明），单独列出，可从 PDF / Word / HTML 导入；没有向量检索 | 「Multi-Cube Knowledge Base Management」 | 页面上没有作为单独一层说明 |
 | 敢说不知道 | **整条链（第 41 套，2026-11-12），读题模型是 Claude Opus 5.5（跑过的三个读题模型之一）：LongMemEval 30 道不可答题里 24 道说了记忆里没有（80.0%）；LoCoMo 陷阱题 60 道里 47 道（78.3%）；40 道可答题对照误拒 5 道（12.5%）；达到了事先定的过关线。其他读题模型的结果、没过线的部分和不给任何记忆时的对照见 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)。别家的数是别的题、别的模型，不能和这里的排名。** 检索层：回执 30 道：9 道 `none`、21 道 `related`（只有相关的页）、0 道 `direct`；早先加读题模型 29 / 30，但不给材料时也是 30 / 30 | 页面上没有数字 | 页面上没有数字 |
-| 标准评测 | LongMemEval S 答题正确率：500 道答对 449 道（89.8%），留出的一半 235 道答对 201 道（85.5%）；Sonnet 5.5 读题和评分，自己跑的一遍；纯 BM25 没有在同样页数下重跑；不是第三方同台评测 | 自报（OmniMemEval）：LongMemEval 89.20、LoCoMo 88.83 | LongMemEval 最好成绩（厂商图表，2026-01），部分由别人复现 |
+| 标准评测 | LongMemEval S 答题正确率：500 道答对 449 道（89.8%），留出的一半 235 道答对 201 道（85.5%）；Sonnet 5.5 读题和评分，自己跑的一遍；同样页数下纯 BM25 500 道答对 440 道（88.0%），没分出差别（第 55 套）；不是第三方同台评测 | 自报（OmniMemEval）：LongMemEval 89.20、LoCoMo 88.83 | LongMemEval 最好成绩（厂商图表，2026-01），部分由别人复现 |
 | 规模（GitHub，2026-11-11） | 49 星，一个维护者 | 12 352 星 | 60 340 星；有托管，承诺 99.9% 可用 |
 
 每一格的出处和日期，以及为什么这些数字不能比大小：[`docs/COMPARE.zh.md`](docs/COMPARE.zh.md)。
@@ -235,7 +235,7 @@ krouter view --demo             # 在一个用完即删的样例记忆库上看�
 
 留出集，宿主是 Claude Sonnet 5.5 和 Haiku 5.5。提到就想起（[第 35 套](bench/memory_honesty/HELDOUT.md#set-35-the-subconscious-as-a-whole--the-prompt-hook-then-the-host-reading-a-standing-index-registered-2026-11-10-before-any-case-existed)）：24 次提及（三分之二没说页面上的名字），分别想起 **24 次和 23 次**；改过的 12 条规则都给了新的那页；本该什么都不变的话，分别有 1 / 24 和 2 / 24 让它出了声（这是两层合起来、消息里提到了库里有的东西；在自编的口语消息上，第 45 套开发半，钩子单独想起 48 句里的 7 句，两层合起来 44 句和 42 句）。举一反三（第 15、16 套）：换了题材的任务，提出对的经验 **14 / 14 和 11 / 14**，英文 **14 / 14 和 13 / 14**。弱的一面：真实会话里，宿主自己提起存过的经验是 4 次里 2 次，自己写经验卡是 4 次里 0 次（第 30、31 套，2.0 之前测的）。
 
-检索和答题，按基准作者自己的标注机械评分、不调模型：LongMemEval 留出的一半里，KRouter 给的 5 页把答案需要的会话交齐的是 **235 道里 210 道，纯关键词检索 198 道**（跨多个会话的题 47 道里 40 道对 31 道；[第 18 套](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run)）。按 2.1.1 默认交页（平均每题约 5.6 页；第 22 套，Sonnet 5.5 读题和评分）的答题正确率是 **500 道答对 449 道**（89.8%），留出的一半 235 道答对 201 道（85.5%）；交 3 页的 1.3.0 是 400 道。纯 BM25 没有在同样页数下重跑。我们自己的 200 道留出题：KRouter 引错 26%，claude-mem 64%，basic-memory 78%；给纯检索加上 KRouter 那两条规则就和它打平。整节原文和弱点：[`docs/OVERVIEW.zh.md`](docs/OVERVIEW.zh.md#用数字说话)；每个数字和方法：[`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)。
+检索和答题，按基准作者自己的标注机械评分、不调模型：LongMemEval 留出的一半里，KRouter 给的 5 页把答案需要的会话交齐的是 **235 道里 210 道，纯关键词检索 198 道**（跨多个会话的题 47 道里 40 道对 31 道；[第 18 套](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run)）。按 2.1.1 默认交页（平均每题约 5.6 页；第 22 套，Sonnet 5.5 读题和评分）的答题正确率是 **500 道答对 449 道**（89.8%），留出的一半 235 道答对 201 道（85.5%）；交 3 页的 1.3.0 是 400 道。同样页数下纯 BM25 500 道答对 440 道，没分出差别（第 55 套）。我们自己的 200 道留出题：2.3.0 默认（宿主看着段落判断）零错引、该拒的 80 道全拒（第 55、56 套）；只靠回执门槛时 KRouter 引错 26%，claude-mem 64%，basic-memory 78%；给纯检索加上 KRouter 那两条规则就和它打平。整节原文和弱点：[`docs/OVERVIEW.zh.md`](docs/OVERVIEW.zh.md#用数字说话)；每个数字和方法：[`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)。
 
 ## 自己复现
 

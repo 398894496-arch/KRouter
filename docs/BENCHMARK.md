@@ -4,10 +4,14 @@
 > **Current status of `main` (latest release v2.3.0, 2026-11-28). Measured, and what is not.** One-line installs get
 > the latest release; anything under "Unreleased" in CHANGELOG.md is on `main` only. Every fact an evaluating agent
 > needs, with sources: [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md).
-> - **Held-out bench** (200 questions on a synthetic 110-page vault, never tuned on; *not* real traffic): KRouter 26%
->   wrong citations, 47 of 80 unanswerable questions refused, 102 of 120 answerable right. At their defaults claude-mem
+> - **Held-out bench** (200 questions on a synthetic 110-page vault, never tuned on; *not* real traffic). **With 2.3.0's
+>   defaults**, where the host model decides from the receipt's passages: 0 wrong citations, 80 of 80 unanswerable
+>   refused, 117 of 120 answerable right (sets 55 and 56; Claude Sonnet 5.5 as the host; the same 200 answers in two
+>   orders; short pages, median 173 characters). The receipt's own gate without a host deciding (2.2.1's default):
+>   KRouter 26% wrong citations, 47 of 80 refused, 102 of 120 right. At their defaults claude-mem
 >   64% and basic-memory 78%, 72 and 45 right; neither can refuse. BM25 given KRouter's two rules (skip replaced
->   pages, refuse a weak match) is level with KRouter: the lead is those rules being on by default, not the ranker.
+>   pages, refuse a weak match) is level with the gate, and BM25's five pages before a deciding reader did as well as
+>   KRouter's (set 53): the lead is the rules and the decision, not the ranker.
 > - **Answer accuracy** (LongMemEval S, the number other projects publish; measured on 1.3.0, which gave three pages):
 >   400 of 500 right, 80.0% [76.4, 83.4], with KRouter's top three pages as the only context; reader and judge Claude Sonnet 5.5 with the benchmark's own
 >   prompts, not the GPT-4o most projects use. Weakest on questions that add up several sessions (69 of 121).
@@ -28,7 +32,8 @@
 >   reader given nothing says so for all 30, so that layer is mostly the model's: [`NUMBERS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.md)); LoCoMo, evidence first for 991 of 1,540,
 >   37 of 446 adversarial refused. Page found, not answer accuracy; plain BM25 finds about as many.
 > - **Real-traffic blind test on fresh queries** ([VERIFY.md](https://github.com/398894496-arch/KRouter/blob/main/docs/VERIFY.md)
->   layer 4): not run yet; it waits for 50 new queries (30 logged by 2026-11-09).
+>   layer 4): not run yet. The 50 new queries it waited for are there (64 logged since 2026-11-09); it sends real
+>   questions and pages to a judge model, so it waits for the maintainer's yes.
 > - **Who wrote the held-out questions:** Claude Opus in separate claude.ai sessions, not a person. A person-written
 >   set is planned.
 > - **Lessons across tasks** (held-out; the host model judges from a digest of the cards): the right lesson offered on
