@@ -106,8 +106,8 @@ default) treats `related` as `none`; on a memory of session pages that means it 
 - In real sessions hosts almost never write a lesson card on their own (0 of 4 on both hosts, sets 30 and 31):
   learning comes from the hooks and the nightly run.
 - On Cursor the per-message layer is not available (its hook cannot add context); it gets the session-start index.
-- Answer accuracy at 2.1.1's pages (set 22: 449 of 500, held-out half 201 of 235) has no keyword-search row at the same page count.
-- Windows was not tested for 2.0.
+- Against keyword search at the same page count the lookup is level: LongMemEval answer accuracy 449 of 500 against plain BM25's 440, paired +1.8 points [−0.6, +4.2], no difference shown (set 55). The gains measured since are in what the host does with the pages.
+- On Windows the plugin's hooks were run on a real Windows 11 machine (2.2.0); the one-line install and the scheduled job there were not.
 - A question about something near what your memory holds still gets an answer, usually at `low` or `medium`. Paragraph
   evidence (set 39) refuses more on LoCoMo (18 → 61 of 223) but not on LongMemEval (9 → 10 of 30): off by default.
 - Reference material is recognised page by page without declaring; on one real vault, tuned on half of it, 0.4% of
@@ -239,7 +239,7 @@ Their cells say what their own pages say; the "Recalls without being asked" row 
 | Answers name their source | every answer, with a receipt | not stated on its page | observations keep quotes and a proof count |
 | Knowledge base | reference pages recognised by themselves (or declared), listed apart, importable from PDF / Word / HTML; no vector search | "Multi-Cube Knowledge Base Management" | not stated as a separate layer |
 | Says it does not know | **whole chain (set 41, 2026-11-12), reader model Claude Opus 5.5 (one of three readers run): of 30 LongMemEval unanswerable questions 24 said the memory does not have it (80.0%); of 60 LoCoMo adversarial ones 47 (78.3%); on 40 answerable controls 5 wrongly refused (12.5%); the bar set beforehand was met. The other readers' results, the parts that missed the bar and the given-nothing comparison: [`docs/NUMBERS.md`](docs/NUMBERS.md). The others' numbers are for other questions and other models and cannot be ranked against these.** Retrieval layer: receipt 9 / 30 `none`, 21 `related` (only related pages), 0 `direct`; with a reader 29 / 30 earlier, but 30 / 30 given nothing | no figure on its page | no figure on its page |
-| Benchmarks | LongMemEval S answer accuracy: 449 of 500 right (89.8%), held-out half 201 of 235 (85.5%); Sonnet 5.5 as reader and judge, a run of our own; plain BM25 not rerun at the same page count; not a third-party side-by-side evaluation | self-reported (OmniMemEval): LongMemEval 89.20, LoCoMo 88.83 | LongMemEval state of the art (vendor chart, January 2026), partly reproduced by others |
+| Benchmarks | LongMemEval S answer accuracy: 449 of 500 right (89.8%), held-out half 201 of 235 (85.5%); Sonnet 5.5 as reader and judge, a run of our own; plain BM25 at the same page count 440 of 500 (88.0%), no difference shown (set 55); not a third-party side-by-side evaluation | self-reported (OmniMemEval): LongMemEval 89.20, LoCoMo 88.83 | LongMemEval state of the art (vendor chart, January 2026), partly reproduced by others |
 | Size (GitHub, 2026-11-11) | 49 stars, one maintainer | 12,352 stars | 60,340 stars; hosted, 99.9% SLA |
 
 Every cell's source and date, and why these numbers cannot be ranked against each other: [`docs/COMPARE.md`](docs/COMPARE.md).
@@ -305,9 +305,9 @@ vault, history included; KRouter itself talks to no cloud ([details](docs/DETAIL
 Held out, hosts Claude Sonnet 5.5 and Haiku 5.5. Mention it and it comes to mind ([set 35](bench/memory_honesty/HELDOUT.md#set-35-the-subconscious-as-a-whole--the-prompt-hook-then-the-host-reading-a-standing-index-registered-2026-11-10-before-any-case-existed)): of 24 mentions, two thirds without the page's names, the right page for **24 and 23**; all 12 changed rules brought the new page; messages that should change nothing moved it 1 and 2 of 24 (both layers together, on messages that mention something the vault holds; on spoken-style invented messages, set 45's development half, the hook alone recalled 7 of 48 and both layers 44 and 42). The lessons carry over (sets 15, 16): the right lesson for tasks with a new subject **14 / 14 and 11 / 14**, in English **14 / 14 and 13 / 14**. Where it is weak: in real sessions a host brings up a stored lesson on its own 2 times of 4 and writes a lesson card itself 0 of 4 (sets 30, 31, measured before 2.0).
 
 Retrieval and answers, scored from the benchmark authors' own labels, no model: on LongMemEval's held-out half, KRouter's five pages hold every session the answer needs for **210 of 235 questions, plain keyword search 198** (multi-session 40 of 47 against 31; [set 18](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run)).
-Answer accuracy at 2.1.1's default pages (about 5.6 a question; set 22, Sonnet 5.5 reader and judge): **449 of 500** (89.8%), held-out half 201 of 235 (85.5%); at three pages (1.3.0) 400 of 500. BM25 was not rerun at the same page count.
-On our own 200 held-out questions KRouter cites a wrong page 26% of the time, claude-mem 64%, basic-memory 78%;
-plain search given KRouter's two rules is level with it. The whole section, with where it is weak:
+Answer accuracy at 2.1.1's default pages (about 5.6 a question; set 22, Sonnet 5.5 reader and judge): **449 of 500** (89.8%), held-out half 201 of 235 (85.5%); at three pages (1.3.0) 400 of 500. Plain BM25 at the same page count: 440 of 500, no difference shown (set 55).
+On our own 200 held-out questions, with 2.3.0's defaults (the host deciding from the receipt's passages) KRouter cites no wrong page and refuses 80 of 80 it cannot answer (sets 55, 56);
+the receipt's gate alone cites a wrong page 26% of the time, claude-mem 64%, basic-memory 78%; plain search given KRouter's two rules is level with the gate. The whole section, with where it is weak:
 [`docs/OVERVIEW.md`](docs/OVERVIEW.md#measured-not-claimed); every number and its method:
 [`docs/NUMBERS.md`](docs/NUMBERS.md).
 
