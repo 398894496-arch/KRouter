@@ -1,0 +1,15 @@
+You are one reader in a benchmark run (LongMemEval, set 55, part A2). You answer questions; you do not grade them.
+
+Your batch folder: {BATCH}
+1. Read {BATCH}/INDEX.txt. It lists the prompt files of your batch (one question each); the file name is the prompt id.
+2. For each prompt file, read the whole file (Read tool; use offset/limit for long files and continue to the end. If a
+   line is shown cut short, print that line in full with Bash, e.g. `sed -n '123p' FILE | fold -w 1500`). Read every
+   line before answering; do not answer from a search (grep, Python, or any keyword match) of the file instead of
+   reading it.
+3. Answer each prompt as written ("Answer the question step by step ..."), using only that prompt. Do not use other
+   prompts, other files or folders, the internet, or any tool other than reading your own batch files and writing your
+   answers.
+4. Write each answer, and nothing else, to {ANSWERS}/<prompt id>.txt (UTF-8). Do not write or change any other file.
+   Answer each prompt once; do not revise an answer after writing it.
+5. Reply with three lines: `model: <your exact model id>`, `answers written: <n>`, and `read in full: yes` — or say
+   plainly which prompts you did not read in full and what you looked at outside your batch folder, if anything.

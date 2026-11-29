@@ -221,3 +221,35 @@ def test_the_receipt_says_who_decided(built, tmp_path, fake_server):
     assert sum(1 for ln in picked.splitlines() if ln.startswith("- ") and " tier=" in ln) == 1  # 只引那一页
     assert none.splitlines()[0].startswith("memory: none") and "found none" in none and "recall: none" in none
     assert len(_Fake.bodies) == 2 and _Fake.bodies[0]["model"] == "deepseek-flash" and _Fake.bodies[0]["temperature"] == 0
+
+
+def _plain(built, tmp_path, **more) -> str:
+    env = {**built["env"], "KROUTER_STATE_DIR": str(tmp_path / "s2"), **more}
+    return subprocess.run([sys.executable, str(SCRIPTS / "route_knowledge.py"), "search", QUESTION], env=env,
+                          capture_output=True, text=True, timeout=120).stdout
+
+
+def test_the_host_decides_by_default_from_five_passages(built, tmp_path):
+    import ask_reader
+
+    out = _plain(built, tmp_path)
+    lines = out.splitlines()
+    i = next(n for n, ln in enumerate(lines) if ln.startswith("host_judge:"))
+    assert lines[i] == ask_reader.HOST_HEAD["en"].format(n=5)
+    assert sum(1 for ln in lines[i:] if ln.startswith("   passage: ")) == 5
+    assert "host_judge:" not in _plain(built, tmp_path, KROUTER_ASK_HOST="0")
+
+
+def test_a_secret_page_shows_no_text(tmp_path):
+    import ask_reader
+
+    v = tmp_path / "v"
+    v.mkdir()
+    (v / "keys.md").write_text("---\nsecret: true\ntitle: Keys\n---\n\nThe vault password is hunter2.\n", encoding="utf-8")
+    title, text = ask_reader.passage(v, "keys.md", "what is the vault password")
+    assert title == "Keys" and text == ask_reader.SECRET and "hunter2" not in text
+
+
+def test_no_host_block_after_the_reader_decided(built, tmp_path, fake_server):
+    out = _route(built, tmp_path, fake_server, "1")
+    assert "recall_judge:" in out and "host_judge:" not in out

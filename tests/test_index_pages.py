@@ -1,5 +1,5 @@
-"""`KROUTER_INDEX_PAGES=1` (set 49): the standing index also lists, by title, the pages in force that the alias table does
-not name. Off by default; with it off, or with a table that names every such page, the index is the shipped one."""
+"""`KROUTER_INDEX_PAGES` (set 49; on by default since set 51's h2, `0` turns it off): the standing index also lists, by
+title, the pages in force that the alias table does not name. With it off, or with a table that names every such page, the index is the shipped one."""
 
 import shutil
 import sys
@@ -26,7 +26,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("KROUTER_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setenv("KROUTER_NO_QUERY_LOG", "1")
     monkeypatch.delenv("KROUTER_MAP", raising=False)
-    monkeypatch.delenv("KROUTER_INDEX_PAGES", raising=False)
+    monkeypatch.setenv("KROUTER_INDEX_PAGES", "0")  # 默认开；各测试自己打开
     monkeypatch.delenv("KROUTER_TOPICS", raising=False)
     recollect._PAGES.clear()
     return tmp_path
@@ -66,7 +66,7 @@ def re_split(text: str) -> list[str]:
     return [x.strip() for x in re.split(r"[、;]", text) if x.strip()]
 
 
-def test_off_by_default_and_listed_when_on(env, monkeypatch):
+def test_off_with_0_and_listed_when_on(env, monkeypatch):
     import compile_subconscious as cs
 
     v = bench_vault(env, keep_every=8)

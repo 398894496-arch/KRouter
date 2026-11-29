@@ -71,7 +71,7 @@ reads like a correction all work, and a change of mind is handled three ways:
    ask it to).
 3. **The nightly job, on an agent you are logged in to.** With the nightly job on and no key, distilling and settling
    correction candidates borrow an AI coding CLI's subscription (`claude --print`, …; Codex only with
-   `KROUTER_ALLOW_CODEX=1`), at most 30 calls a day, each listed in the vault; `KROUTER_HOST_CLI=0` turns it off.
+   `KROUTER_ALLOW_CODEX=1`), no daily cap unless you set one (`KROUTER_HOST_CLI_MAX`), each listed in the vault; `KROUTER_HOST_CLI=0` turns it off.
    Run for real once, with Codex: it distilled the sessions and the old page was marked superseded.
 
 With no key and no logged-in CLI, distilling (each page's "what was decided, what changed"), the rest of the nightly
@@ -150,7 +150,7 @@ python3 ~/.agents/skills/krouter/scripts/import_sessions.py --days 3650 --distil
    set, else an AI coding CLI you are logged in to, on its subscription (`claude --print`, …; Codex only with
    `KROUTER_ALLOW_CODEX=1`). At least one call per session, more for a long one. `--distill-max` (default 40) takes
    the newest that many sessions; a session already distilled is not sent again. Through a logged-in CLI there is also
-   a cap of 30 calls a day (`KROUTER_HOST_CLI_MAX`), each listed on the vault's subscription-calls page. **2.0 does not
+   no daily cap unless you set one (`KROUTER_HOST_CLI_MAX`), each listed on the vault's subscription-calls page. **2.0 does not
    work through the whole history by itself**: to go further back, run step 3 again on another day with a larger
    number (80, 120, …). With no key and no logged-in CLI it says `distill skipped` once, writes the excerpts, and exits
    normally.

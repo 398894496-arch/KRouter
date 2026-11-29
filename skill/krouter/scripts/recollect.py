@@ -630,7 +630,7 @@ def _recall_hits(vault: Path, res: dict | None, today: date, have: set[str]) -> 
 JUDGE_K = 5
 JUDGE_MIN_WEIGHT = 12  # 一个汉字算 2、一个拉丁字母或数字算 1：比这轻的话（「好的」「go on」）没有可查的东西，不问
 JUDGE_TIMEOUT = 5.0
-JUDGE_MAX_DAILY = 500
+JUDGE_MAX_DAILY = 0  # 0 = 不限次数（2026-11-27 维护者定）；想限就设 KROUTER_JUDGE_MAX
 JUDGE_URL = "https://api.deepseek.com/chat/completions"
 JUDGE_MODEL = "deepseek-flash"
 JUDGE_LOG = "judge.jsonl"
@@ -645,6 +645,35 @@ JUDGE_ASK = {
           "logs, code or someone else's words do not.\nAnswer with one number only: the page's number, or 0 when it is "
           "none of them or you are not sure. No explanation.\n\nThe message: {text}\n\n{pages}\n",
 }
+
+
+# `KROUTER_HOOK_HOST`（默认开，`0` 关）：钩子没递页、也没有模型可问时，把字面最接近的几页的名字随这句话交给宿主，
+# 宿主（用户正在用的那个模型）自己决定取不取。第 51 套 h2（同时开着索引列全部页名）两个库全部过线。
+HOST_K = 3
+HOST_HEAD = {
+    "zh": "KRouter 候选（按字面最接近这句话的几页，只有名字，没核对过，多半与这句话无关。只有这句话确实在说其中某一件事时"
+          "才去取那一页；否则当这段不存在，回复里也不要提）：",
+    "en": "KRouter candidates (the pages closest to this message by wording; names only, not checked, most likely "
+          "unrelated. Fetch a page only if the message really is about that matter; otherwise act as if this note were "
+          "not here and do not mention it):",
+}
+
+
+def host_on() -> bool:
+    return os.environ.get("KROUTER_HOOK_HOST", "1").strip() != "0"
+
+
+def host_note(vault: Path, text: str, today: date | None = None) -> str:
+    """The note that hands the closest pages' names to the host, or "" (off, a light message, nothing close)."""
+    if not host_on():
+        return ""
+    said = prose(text)
+    cands = candidates(vault, said, set(), HOST_K, today)
+    if not cands:
+        return ""
+    lang = "zh" if CJK.search(said) else "en"
+    rows = [f"- {c['title']} 〔{c['real']}〕" if lang == "zh" else f"- {c['title']} [{c['real']}]" for c in cands]
+    return "\n".join([HOST_HEAD[lang]] + rows)
 
 
 def _setting(name: str) -> str:
@@ -770,7 +799,7 @@ def judged(vault: Path, text: str, today: date | None = None) -> list[dict]:
     today = today or date.today()
     said = prose(text)
     cands = candidates(vault, said, set(), JUDGE_K, today)
-    if not cands or _judge_calls_today() >= conf["cap"]:
+    if not cands or (conf["cap"] > 0 and _judge_calls_today() >= conf["cap"]):
         return []
     lang = "zh" if CJK.search(said) else "en"
     prompt = judge_prompt(redact(said), cands, lang)

@@ -57,7 +57,7 @@ curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bo
 
 1. **新页排前面。** 两页导入的会话对这个问题都答得差不多，较新的那页写了改动（`改成`、`换成`、`switched … to`、`instead of` 等）而且点到了这件事：新页排第一，回执写 `recall_conflict: an earlier page says otherwise`。不调模型；换别的说法改主意，它认不出来。
 2. **agent 当轮落实。** 你纠正它时，它调 `krouter_correct`：旧页标成已取代，下一次查询就给新答案。前提是 agent 真的去调（MCP 的说明里要求它调）。
-3. **夜间借你已登录的 agent。** 开了夜间任务、又没有 key 时，提炼和纠正候选的判定借用一个已登录的 AI 编程命令行的订阅额度（`claude --print` 等；Codex 要设 `KROUTER_ALLOW_CODEX=1`），每天最多 30 次，每次记在库里；`KROUTER_HOST_CLI=0` 关掉。用 Codex 真跑过一次：会话提炼了，旧页标成了已取代。
+3. **夜间借你已登录的 agent。** 开了夜间任务、又没有 key 时，提炼和纠正候选的判定借用一个已登录的 AI 编程命令行的订阅额度（`claude --print` 等；Codex 要设 `KROUTER_ALLOW_CODEX=1`），默认不限次数（想限就设 `KROUTER_HOST_CLI_MAX`），每次记在库里；`KROUTER_HOST_CLI=0` 关掉。用 Codex 真跑过一次：会话提炼了，旧页标成了已取代。
 
 既没有 key、也没登录任何命令行时，提炼（每页开头的「定了什么、改了什么」）、其余的夜间整理和纠正候选的判定都不跑；前两道没接住的改动，查询时旧页仍可能排第一。2026-11-10 在临时 HOME 里不配 key 实测：周一定 PostgreSQL、周三改 SQLite，导入、不提炼：SQLite 那页排第一并带冲突提示；调过 `krouter_correct` 之后，旧页已取代，纠正页排第一。安装输出和 `krouter doctor` 都会说你现在是哪种状态。
 
@@ -109,7 +109,7 @@ python3 ~/.agents/skills/krouter/scripts/import_sessions.py --days 3650 --distil
 
 1. **预演。** 什么都不写、什么都不发。最后一行写着有多少个会话（`sessions`）、会写几页（`pages`）、第 3 步会把几个会话交给模型（`distilled`）、多少字（`chars`）。做第 3 步之前先把这几个数告诉用户。
 2. **导入。** 每个会话一页，放在 `05 时间日志/会话摘录/`（英文库是 `05 Journal/Sessions/`）：你的提问和每一轮最后的回答，已脱敏。不调模型，内容不离开本机。导进来马上就能查；以前问过、当时没记下答案的问题，不会被当成答案。
-3. **提炼。** 每个会话交给模型通道，在那一页写上「定了什么、改了什么」：你配了 key 就用 key，否则借一个已登录的 AI 编程命令行的订阅额度（`claude --print` 等；Codex 要设 `KROUTER_ALLOW_CODEX=1`）。每个会话至少一次调用，长的会更多。`--distill-max`（默认 40）取最新的这么多个会话；已经提炼过的不会再发。走已登录的命令行时另有每天 30 次的上限（`KROUTER_HOST_CLI_MAX`），每次都记在库里的订阅调用记录页。**2.0 不会自己把全部历史分批做完**：想往前多做，换一天把第 3 步再跑一次，把数字调大（80、120……）。没有 key、也没登录任何命令行时，它只说一次 `distill skipped`，摘录照写，正常退出。
+3. **提炼。** 每个会话交给模型通道，在那一页写上「定了什么、改了什么」：你配了 key 就用 key，否则借一个已登录的 AI 编程命令行的订阅额度（`claude --print` 等；Codex 要设 `KROUTER_ALLOW_CODEX=1`）。每个会话至少一次调用，长的会更多。`--distill-max`（默认 40）取最新的这么多个会话；已经提炼过的不会再发。走已登录的命令行时默认不限次数，想限就设 `KROUTER_HOST_CLI_MAX`，每次都记在库里的订阅调用记录页。**2.0 不会自己把全部历史分批做完**：想往前多做，换一天把第 3 步再跑一次，把数字调大（80、120……）。没有 key、也没登录任何命令行时，它只说一次 `distill skipped`，摘录照写，正常退出。
 
 怎么撤回：每一轮提炼在变更记录（`90 系统文件/自动化/记忆变更记录.md`）里有编号；记忆文件夹是 git 仓库时（在里面 `git init` 一次），`import_sessions.py --undo <编号>` 撤回那一轮。第 2 步写的是新文件，每个会话一页，在 `05 时间日志/会话摘录/`：删掉就撤回了。Windows 上用 `python` 和 `%USERPROFILE%\.agents\skills\krouter\scripts\import_sessions.py`。
 

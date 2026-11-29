@@ -1,0 +1,1 @@
+p0: reply carries the page's rule (judge): recall 25/48, changed 15/24; states the replaced rule as current: 0/24; verdicts not read 2

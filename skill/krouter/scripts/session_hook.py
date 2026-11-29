@@ -588,6 +588,12 @@ def recall_note(payload: dict, agent: str, text: str) -> None:
             quiet = recollect.no_capture(agent, sid, True)
         recollect.remember_turn(agent, sid, text, hits, quiet)  # 这一轮结束时 turn 看宿主自己取了什么
         if not hits:
+            # `KROUTER_HOOK_HOST`（默认开）：没有模型可问时，把字面最接近的几页的名字交给宿主自己判断（第 51 套 h2）
+            if not found and not quiet and recollect.judge_conf() is None:
+                note = recollect.host_note(Path(raw).expanduser(), text)
+                if note:
+                    print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
+                                                             "additionalContext": note}}, ensure_ascii=False))
             return
         if quiet:
             hits = [{**h, "sentence": ""} for h in hits]  # 标了不记：照样想起，但不把你的话写进记录

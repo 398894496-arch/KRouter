@@ -1,12 +1,11 @@
 """The host lane (llm.py): with no key, KRouter borrows the agent the user already has through its official CLI,
-at most so many calls a day, each one recorded where the user can see it, and off with one switch. A shell-script
+with no daily cap unless the user sets one, each one recorded where the user can see it, and off with one switch. A shell-script
 stand-in plays the CLI: no test spends a subscription."""
 
 from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 
 import pytest
 
@@ -140,3 +139,13 @@ def test_nightly_report_says_what_is_off_without_a_lane(lane, monkeypatch):
     monkeypatch.setenv("KROUTER_HOST_CLI", "0")
     text = "\n".join(nightly.channel_lines(vault))
     assert "off" in text and "这些功能没开" in text and "会话提炼" in text
+
+
+def test_no_daily_cap_unless_the_user_sets_one(lane, monkeypatch):
+    """The maintainer's call (2026-11-27): no cap by default; KROUTER_HOST_CLI_MAX sets one."""
+    llm, vault, _ = lane
+    assert llm.host_cli_max() == 0 and llm.host_cli_kept() == 0
+    as_step(monkeypatch, "import_sessions")
+    for i in range(40):  # 以前的默认上限是 30
+        llm.complete(f"session {i}", vault)
+    assert llm.host_calls_today() == 40 and llm.host_cli_room() and llm.channel_report(vault)["host_cli_max"] == "no cap"

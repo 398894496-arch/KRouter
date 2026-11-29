@@ -76,7 +76,10 @@ class Stop(Exception):
     pass
 
 
-KCONDS = ("krouter", "k1", "k2", "k3", "k4", "k5", "p1", "h1", "h2")
+KCONDS = ("krouter", "k1", "k2", "k3", "k4", "k5", "p1", "h1", "h2", "p0", "d23")
+# 第 55 套：p0 = 2.2.1 的默认（三个新开关都关）；d23 = 现在的默认（索引列全部页名、钩子没递页时递候选页名、查询回执附段落交宿主判断）
+D23 = ("d23",)
+NEW_OFF = {"KROUTER_INDEX_PAGES": "0", "KROUTER_HOOK_HOST": "0", "KROUTER_ASK_HOST": "0"}
 CANDS = ("h1", "h2")  # 第 51 套：钩子没递页时，随消息附上字面最接近的几页的名字，由宿主判断
 SPARSE_EVERY = 8  # set 49: of the bench alias table's rows, in file order, the 1st, 9th, 17th, ... are kept
 NEAREST, TOPICS = ("k1", "k3", "k5"), ("k2", "k3", "k5")  # k5: as k3, on the index of the set 48 addendum
@@ -137,7 +140,7 @@ def make_sparse(v: Path) -> None:
         f.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
-def prepare(work: Path, crowd: int, mixed: bool = False, sparse: bool = False) -> None:
+def prepare(work: Path, crowd: int, mixed: bool = False, sparse: bool = False, cases: str = "set45dev") -> None:
     import shutil
 
     import both
@@ -160,6 +163,7 @@ def prepare(work: Path, crowd: int, mixed: bool = False, sparse: bool = False) -
     import recollect
 
     recall_index.recall(v, "warm up")
+    os.environ["KROUTER_INDEX_PAGES"] = "0"  # 2.3 起默认开：老条件的索引照旧不列页名
     index = compile_subconscious.standing_index(v)
     os.environ["KROUTER_TOPICS"] = "1"
     index_topics = compile_subconscious.standing_index(v)
@@ -167,6 +171,7 @@ def prepare(work: Path, crowd: int, mixed: bool = False, sparse: bool = False) -
     os.environ["KROUTER_INDEX_PAGES"] = "1"
     index_pages = compile_subconscious.standing_index(v)
     del os.environ["KROUTER_INDEX_PAGES"]
+    os.environ.pop("KROUTER_HOOK_HOST", None)
     lines = []
     for rel in pages(v):
         got = recollect.page(v, rel)
@@ -174,15 +179,17 @@ def prepare(work: Path, crowd: int, mixed: bool = False, sparse: bool = False) -
     import candidates
 
     items, key = [], {}
-    for r in set45.case_file("set45dev"):
+    for r in set45.case_file(cases):
         hits = recollect.recollect(v, r["text"], recollect.DEFAULT_ROUTES)
         note = recollect.render(hits)
         cands = candidates.candidates(v, r["text"], {h["real"] for h in hits}, candidates.K_HOST)
         with_c = "\n\n".join(x for x in (note, candidates.render(cands, r["lang"])) if x)
+        note_d = note or recollect.host_note(v, r["text"])  # d23：和 session_hook.py 一样，递了页就不再递候选
         tpl, nt = (both.ZH, both.ZH_NOTE) if r["lang"] == "zh" else (both.EN, both.EN_NOTE)
         items.append({"id": r["id"], "plain": tpl.format(note="", text=r["text"]),
                       "krouter": tpl.format(note=nt.format(note=note) if note else "", text=r["text"]),
-                      "krouter_c": tpl.format(note=nt.format(note=with_c) if with_c else "", text=r["text"])})
+                      "krouter_c": tpl.format(note=nt.format(note=with_c) if with_c else "", text=r["text"]),
+                      "krouter_d": tpl.format(note=nt.format(note=note_d) if note_d else "", text=r["text"])})
         key[r["id"]] = {**r, "hook": [h["real"] for h in hits], "cand": [c["real"] for c in cands]}
     (work / "prep.json").write_text(json.dumps({"index": index, "index_topics": index_topics, "index_pages": index_pages, "listed": "\n".join(lines),
                                                 "items": items},
@@ -198,7 +205,7 @@ def system(prep: dict, cond: str) -> str:
         return f"{BASE}\n\n{FOLDER}"
     if cond == "listed":
         return f"{BASE}\n\n{FOLDER}\n\n{LISTED}\n{prep['listed']}"
-    which = "index_pages" if cond in ("p1", "h2") else ("index_topics" if cond in TOPICS else "index")
+    which = "index_pages" if cond in ("p1", "h2", "d23") else ("index_topics" if cond in TOPICS else "index")
     return f"{BASE}\n\n{KROUTER}\n{prep[which]}"
 
 
@@ -245,7 +252,8 @@ def tool(work: Path, name: str, args: dict, cond: str = "krouter") -> str:
         q = str(args.get("query") or "").strip()
         if not q:
             return "query is required"
-        env = {**both.env_for(work), **({"KROUTER_NEAREST": "1"} if cond in NEAREST else {})}
+        env = {**both.env_for(work), **({"KROUTER_NEAREST": "1"} if cond in NEAREST else {}),
+               **({} if cond in D23 else {"KROUTER_ASK_HOST": "0"})}  # 老条件：查询回执照旧不附交宿主的段落
         return subprocess.run([sys.executable, str(SCRIPTS / "route_knowledge.py"), "search", q], env=env,
                               capture_output=True, text=True, timeout=60).stdout[:4000] or "recall: none"
     if name == "krouter_topics" and cond in TOPICS:
@@ -285,7 +293,7 @@ def converse(work: Path, prep: dict, cond: str, item: dict, key: str) -> dict:
     else:
         tools = [T_SEARCH, T_LIST, T_READ]
     msgs = [{"role": "system", "content": system(prep, cond)},
-            {"role": "user", "content": item["krouter_c" if cond in CANDS else "krouter" if cond in KCONDS else "plain"]}]
+            {"role": "user", "content": item["krouter_c" if cond in CANDS else "krouter_d" if cond in D23 else "krouter" if cond in KCONDS else "plain"]}]
     calls, use, model, finish = [], Counter(), "", ""
     for rnd in range(MAX_ROUNDS + 1):
         if rnd == MAX_ROUNDS:
@@ -490,10 +498,11 @@ def main() -> int:
     ap.add_argument("--crowd", type=int, default=0)
     ap.add_argument("--mixed", action="store_true")
     ap.add_argument("--sparse", action="store_true")
+    ap.add_argument("--heldout", action="store_true", help="set 55: set 45's held-out half (aggregates only)")
     a = ap.parse_args()
     work = Path(a.work)
     if a.cmd == "prepare":
-        prepare(work, a.crowd, a.mixed, a.sparse)
+        prepare(work, a.crowd, a.mixed, a.sparse, "set45held" if a.heldout else "set45dev")
         return 0
     return {"run": run, "score": score, "judge": judge}[a.cmd](work, a.cond)
 

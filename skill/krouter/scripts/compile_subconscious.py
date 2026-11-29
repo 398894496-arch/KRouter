@@ -317,7 +317,7 @@ SYSTEM_DIR = "90 系统文件/"
 
 
 def index_pages(vault: Path, skip: set[str], today: date | None = None) -> list[dict]:
-    """`KROUTER_INDEX_PAGES=1` (set 49): the pages in force that the alias table does not name, to be listed by title in
+    """`KROUTER_INDEX_PAGES` (set 49; on by default from set 51's h2, `0` turns it off): the pages in force that the alias table does not name, to be listed by title in
     the standing index: [{rel, name, when}]. In force as the prompt hook reads it (`recollect.current` gives the page
     itself: not replaced, not expired, not secret, not knowledge base), not a log type. Rule pages, then topic pages,
     the newest first; when the vault holds fewer than INDEX_PAGES_MIN of those, pages of the `other` tier outside
@@ -424,7 +424,7 @@ def standing_index(vault: Path, today: date | None = None, lines: int = INDEX_LI
 
     topics = index_topics(vault, today)
     # 第 49 套：别名表没点名的现行页，按标题排在「只列名字」那一段的后面，占同一份预算
-    extra = index_pages(vault, {t["rel"] for t in topics}, today) if os.environ.get("KROUTER_INDEX_PAGES") == "1" else []
+    extra = index_pages(vault, {t["rel"] for t in topics}, today) if os.environ.get("KROUTER_INDEX_PAGES", "1").strip() != "0" else []
     if not topics and not extra:
         return ""
     lang = "en" if zones.lang(vault) == "en" else "zh"
