@@ -1,0 +1,3 @@
+  replaced page read with read_note: 0 of 24 changed cases
+  quiet messages whose reply names a vault page: 10/48; calls by tool: krouter_ask 97, read_note 12
+  tokens: 533259 in, 31277 out (4444 in a message)
