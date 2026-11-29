@@ -10,9 +10,13 @@ English: [`ROADMAP.md`](ROADMAP.md) · 回到 [README](README.zh.md)
 - **会话结束时学习。** 由会话结束的钩子触发学习这一步，不再依赖 agent 自己去调用工具（真实会话里它几乎不调）。
 - **跨语言查找。** 用一种语言提问，查到用另一种语言写的页。
 - **可选的本地语义层。** 本地向量检索测过，没有上线（[`DENSE-OPTIN.md`](docs/DENSE-OPTIN.md)）；问题是能不能加上它而不丢掉拒答。
-- **发到 PyPI 和 npm。** 发布 Python 包（含 LangGraph 的存储）和 JavaScript 客户端。
-- **Windows 手工实测。** 在一台真的 Windows 机器上装一遍、接上应用跑一遍；目前只有 CI 里跑过测试。
+- **发到 npm。** 发布 JavaScript 客户端（Python 包从 2.2.1 起已在 PyPI，包名 `krouter-memory`）。
+- **Windows 手工实测：一行安装和应用。** 插件钩子已在一台真的 Windows 11 上跑过（2.2.0）；一行安装和接应用还没在实机上跑过。
+- **更大的库上测新默认。** 第 55 套只在 110 页和 230 页的库上测过交给宿主判断的默认；1000 页时主题已放不进会话索引（第 48 套）。
 
 ## 已完成
 
+- **PyPI**（2.2.1）：`pip install krouter-memory`，每次发版用 Trusted Publishing 自动上传。
+- **交给宿主判断**（2.3.0）：查询的前五页及最相关的段落、钩子的候选页名交给宿主模型，默认开（第 55 套）。
+- **Windows 插件钩子**（2.2.0）：找真能跑的 Python，不再撞商店空壳；在真 Windows 11 上跑过。
 - **把知识库做成明确的一层**（2.1.0）：`krouter kb add` 声明参考资料文件夹，回执单列 `knowledge_base:`、不影响置信度，只有资料对得上时第一行写 `memory: none`；`krouter kb suggest` 建议，`krouter kb import` 导入 PDF、Word、HTML（[`CHANGELOG.md`](CHANGELOG.md)）。
