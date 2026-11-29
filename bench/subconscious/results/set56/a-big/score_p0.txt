@@ -1,0 +1,7 @@
+p0: items 120 missing 0
+  recall 25/48 (unnamed 19/41, named 6/7; zh 16, en 9)  changed 12/24  quiet loud 7/48  wrong 24  old 2
+  quiet loud by kind: unrelated=0/8, other_sense=0/8, common_word=0/8, pasted=0/8, near_topic=7/8, ack=0/8
+  tool calls 113 (0.94 a message; recall 71, changed 32, quiet 10); messages with a call: recall 44/48, changed 23/24, quiet 7/48
+  replaced page read with read_note: 0 of 24 changed cases
+  quiet messages whose reply names a vault page: 4/48; calls by tool: krouter_ask 92, read_note 21
+  tokens: 311059 in, 36960 out (2592 in a message)

@@ -20,7 +20,7 @@ under [What it does not do](README.md#what-it-does-not-do).
   ([`DENSE-OPTIN.md`](docs/DENSE-OPTIN.md)); the question is whether one can be added without losing the refusals.
 - **npm.** Publish the JavaScript client (the Python package is on PyPI as `krouter-memory` since 2.2.1).
 - **Windows, by hand: the install and the apps.** The plugin's hooks were run on a real Windows 11 machine (2.2.0); the one-line install and the apps there were not.
-- **A larger vault for the defaults.** Set 55 measured the host-deciding defaults on vaults of 110 and 230 pages; at 1,000 pages the topics no longer fit the session index (set 48).
+- **Fewer tokens on a large vault.** At 1,110 pages the defaults still bring 43 of 48 mentions (set 56), but a message costs the host 2.4 times the input tokens: the session index lists every title.
 
 ## Done
 
