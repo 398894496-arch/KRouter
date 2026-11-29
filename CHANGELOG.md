@@ -1,7 +1,7 @@
 # Changelog
 
 **Release pace.** 1.1.x was held to fixes from 2026-10-15; 1.2.0 shipped on 2026-10-19, ahead of the planned
-2026-11-12, at the maintainer's call; 1.3.0 on 2026-11-09; 2.0.0 on 2026-11-10; 2.1.0 on 2026-11-11; 2.1.1 on 2026-11-12; 2.1.2 on 2026-11-13; 2.2.0 and 2.2.1 on 2026-11-27. The early weeks shipped many versions a day; that pace was development, not a
+2026-11-12, at the maintainer's call; 1.3.0 on 2026-11-09; 2.0.0 on 2026-11-10; 2.1.0 on 2026-11-11; 2.1.1 on 2026-11-12; 2.1.2 on 2026-11-13; 2.2.0 and 2.2.1 on 2026-11-27; 2.3.0 on 2026-11-28, a Saturday, at the maintainer's call. The early weeks shipped many versions a day; that pace was development, not a
 support promise.
 
 From 2026-11-27, a release every Friday when `main` has changed since the last one; a patch in between only for a fix that cannot wait. 1.0.0 to
@@ -10,6 +10,10 @@ semantic versioning; what counts as the stable surface is listed in [`docs/DETAI
 notice, then the details.
 
 ## Unreleased
+
+Nothing yet.
+
+## 2.3.0 — 2026-11-28
 
 **No daily cap on model calls by default.** Calls through your logged-in agent's CLI (the nightly steps, session import) and the readers' questions (`KROUTER_RECALL_JUDGE`, `KROUTER_ASK_JUDGE`) used to stop at 30 and 500 a day. Both now have no cap unless you set one (`KROUTER_HOST_CLI_MAX`, `KROUTER_JUDGE_MAX`; 0 or unset is no cap), the maintainer's call. Every CLI call is still listed on the vault's 订阅调用记录 page, and `KROUTER_HOST_CLI=0` still turns the CLI lane off.
 
