@@ -18,11 +18,15 @@ under [What it does not do](README.md#what-it-does-not-do).
 - **Lookup across languages.** A question in one language finding pages written in another.
 - **An optional local semantic layer.** Local embeddings were measured and not shipped
   ([`DENSE-OPTIN.md`](docs/DENSE-OPTIN.md)); the question is whether one can be added without losing the refusals.
-- **PyPI and npm.** Publish the Python package (with the LangGraph store) and the JavaScript client.
-- **Windows, by hand.** Run the install and the apps on a real Windows machine; so far the tests run there in CI only.
+- **npm.** Publish the JavaScript client (the Python package is on PyPI as `krouter-memory` since 2.2.1).
+- **Windows, by hand: the install and the apps.** The plugin's hooks were run on a real Windows 11 machine (2.2.0); the one-line install and the apps there were not.
+- **Fewer tokens on a large vault.** At 1,110 pages the defaults still bring 43 of 48 mentions (set 56), but a message costs the host 2.4 times the input tokens: the session index lists every title.
 
 ## Done
 
+- **PyPI** (2.2.1): `pip install krouter-memory`, published from each release by Trusted Publishing.
+- **The host decides from the pages** (2.3.0): the lookup's first five pages with their closest passages and the mention hook's candidate names go to the host model, on by default (set 55).
+- **Windows plugin hooks** (2.2.0): they reach a Python that runs, not the Store alias; run on a real Windows 11 machine.
 - **The knowledge base as a named layer** (2.1.0): `krouter kb add` declares a folder of reference
   material; the receipt lists it apart under `knowledge_base:`, it sets no confidence, and when only it matches the
   first line is `memory: none`; `krouter kb suggest` proposes folders, `krouter kb import` brings in PDF, Word and HTML
