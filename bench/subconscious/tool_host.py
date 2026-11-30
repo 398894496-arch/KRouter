@@ -163,6 +163,13 @@ def prepare(work: Path, crowd: int, mixed: bool = False, sparse: bool = False, c
     import recollect
 
     recall_index.recall(v, "warm up")
+    import semantic  # 第 57 套：装了语义召回就先把整个库算好向量（钩子里不现算）
+
+    embedded = 0
+    if semantic.available():
+        con = recall_index.connect(recall_index.cache_path(v))
+        embedded = semantic.sync(v, con, recall_index.cache_path(v), None)["embedded"]
+        con.close()
     os.environ["KROUTER_INDEX_PAGES"] = "0"  # 2.3 起默认开：老条件的索引照旧不列页名
     index = compile_subconscious.standing_index(v)
     os.environ["KROUTER_TOPICS"] = "1"
@@ -190,13 +197,15 @@ def prepare(work: Path, crowd: int, mixed: bool = False, sparse: bool = False, c
                       "krouter": tpl.format(note=nt.format(note=note) if note else "", text=r["text"]),
                       "krouter_c": tpl.format(note=nt.format(note=with_c) if with_c else "", text=r["text"]),
                       "krouter_d": tpl.format(note=nt.format(note=note_d) if note_d else "", text=r["text"])})
-        key[r["id"]] = {**r, "hook": [h["real"] for h in hits], "cand": [c["real"] for c in cands]}
+        recollect._RANKED.clear()
+        host = [x["real"] for x in recollect.candidates(v, recollect.prose(r["text"]), set(), recollect.HOST_K)]
+        key[r["id"]] = {**r, "hook": [h["real"] for h in hits], "cand": [c["real"] for c in cands], "host": host}
     (work / "prep.json").write_text(json.dumps({"index": index, "index_topics": index_topics, "index_pages": index_pages, "listed": "\n".join(lines),
                                                 "items": items},
                                                ensure_ascii=False, indent=1), encoding="utf-8")
     (work / "key.json").write_text(json.dumps(key, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(items)} items; {len(lines)} pages; standing index {len(index)} characters; page list "
-          f"{len(chr(10).join(lines))} characters; the hook brought a page for {sum(bool(k['hook']) for k in key.values())}; "
+          f"{len(chr(10).join(lines))} characters; {embedded} pages embedded; the hook brought a page for {sum(bool(k['hook']) for k in key.values())}; "
           f"candidates go with {sum(bool(k['cand']) for k in key.values())}")
 
 
