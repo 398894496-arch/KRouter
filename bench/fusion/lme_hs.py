@@ -220,7 +220,7 @@ def answer(out: Path, arm: str, workers: int) -> int:
     data = {it["question_id"]: it for it in heldout()}
     src = {r["qid"]: r for r in jsonl(out / ("hs_context.jsonl" if arm == "hs" else "kr_cited.jsonl"))}
     f = out / f"answers_{arm}.jsonl"
-    done = {r["qid"] for r in jsonl(f)}
+    done = {r["qid"] for r in jsonl(f) if r["response"].strip()}  # 空回复（推理耗尽额度）重答
     lock = threading.Lock()
 
     def one(q: str) -> None:
@@ -229,7 +229,7 @@ def answer(out: Path, arm: str, workers: int) -> int:
             prompt = qa.READER.format(hs_history(src[q]["memories"]), it["question_date"], it["question"])
         else:
             prompt = qa.reader_prompt(it, [] if src[q]["refused"] else src[q]["cited"])
-        text, use = call(prompt, 2000)
+        text, use = call(prompt, 8000)  # 同上：推理会占掉输出额度
         append(f, {"qid": q, "response": text, "prompt_chars": len(prompt), "usage": use}, lock)
 
     with ThreadPoolExecutor(workers) as ex:
@@ -248,7 +248,7 @@ def judge(out: Path, arm: str, workers: int) -> int:
     lock = threading.Lock()
 
     def one(q: str) -> None:
-        text, _ = call(qa.judge_prompt(data[q], ans[q]["response"]), 10)
+        text, _ = call(qa.judge_prompt(data[q], ans[q]["response"]), 1000)  # deepseek-flash 先推理再作答：10 个 token 全被推理用掉，回复是空的
         append(f, {"qid": q, "verdict": text}, lock)
 
     with ThreadPoolExecutor(workers) as ex:
