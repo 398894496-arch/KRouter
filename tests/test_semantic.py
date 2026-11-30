@@ -209,3 +209,12 @@ def test_download_keeps_only_files_that_match(tmp_path, monkeypatch):
     assert calls == []  # 已经有、对得上：不再下
     assert semantic.download(tmp_path, [("x.onnx", "http://x/bad", sha, None)]) == 1
     assert not (tmp_path / "x.onnx").exists() and not (tmp_path / "x.onnx.part").exists()
+
+
+def test_fetch_takes_the_half_precision_weights_under_the_local_name(monkeypatch):
+    got = []
+    monkeypatch.setattr(semantic, "download", lambda dest, files: got.extend(files) or 0)
+    assert semantic.fetch("modelscope") == 0
+    weights = [f for f in got if f[0] == "onnx/model.onnx"][0]
+    assert weights[1].endswith("onnx/model_fp16.onnx") and weights[2] == semantic.SHA256["onnx/model.onnx"]
+    assert semantic.model_dir().name.endswith("-fp16")

@@ -31,6 +31,12 @@
 > - **Real-traffic blind test on fresh queries** ([VERIFY.md](https://github.com/398894496-arch/KRouter/blob/main/docs/VERIFY.md)
 >   layer 4): not run yet. The 50 new queries it waited for are there (64 logged since 2026-11-09); it sends real
 >   questions and pages to a judge model, so it waits for the maintainer's yes.
+> - **Not released yet (CHANGELOG's "Unreleased"; development halves, not registered, not comparable with anyone's
+>   numbers):** optional local semantic recall and passage reranking (`semantic.py setup`, about 600 MB of models; Hindsight's
+>   several arms plus a cross-encoder). Set 45's dev half: right page among the host's three candidates 49 → 61 of 72, what
+>   the hook brings itself unchanged (7 of 48, none wrong); LongMemEval's dev half, every answer session handed over
+>   215 → 226 of 235. The refusal still weighs words only. Cost (M2, 8 GB): a lookup in the resident MCP server 0.2 → 3.8 s
+>   median, the hook 0.5 → 1.7 s a message. The held-out halves are not run yet.
 > - **Who wrote the held-out questions:** Claude Opus in separate claude.ai sessions, not a person. A person-written
 >   set is planned.
 > - **Lessons across tasks** (held-out; the host model judges from a digest of the cards): the right lesson offered on

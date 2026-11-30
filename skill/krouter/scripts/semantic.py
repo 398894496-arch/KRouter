@@ -33,7 +33,10 @@ sys.path.insert(0, str(HERE))
 
 MODEL_NAME = "jinaai/jina-embeddings-v2-base-zh"  # 中英双语，768 维；fastembed 支持
 FILES = ("onnx/model.onnx", "config.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json")
-SHA256 = {"onnx/model.onnx": "4b0e9fa6e5c77cff56e0c9c673ba1aad61e793e592fdd4b05690b68826b7d3a2"}
+# 权重用官方的半精度版（321 MB）：和全精度（640 MB）同一段的向量余弦 0.9999、第 45 套开发半一样 61/72，载入后内存
+# 772 → 591 MB；代价是 CPU 上建索引慢一倍（每段 314 → 651 ms），提问 39 → 76 ms。int8 版（162 MB）掉到 52/72，不用。
+REMOTE = {"onnx/model.onnx": "onnx/model_fp16.onnx"}
+SHA256 = {"onnx/model.onnx": "e180e57cda672d10f636abd163e76b6bf9a870fe7076500b6578eaadbb7b1b45"}
 SIZES = {"config.json": 1441, "tokenizer.json": 2030772, "tokenizer_config.json": 1215, "special_tokens_map.json": 280}
 SOURCES = {
     "huggingface": "https://huggingface.co/jinaai/jina-embeddings-v2-base-zh/resolve/main/",
@@ -71,7 +74,7 @@ def model_dir() -> Path:
     if env:
         return Path(env).expanduser()
     base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    return base / "krouter" / "models" / "jina-embeddings-v2-base-zh"
+    return base / "krouter" / "models" / "jina-embeddings-v2-base-zh-fp16"
 
 
 def enabled() -> bool:
@@ -293,7 +296,7 @@ def download(dest: Path, files: list[tuple[str, str, str | None, int | None]]) -
 def fetch(source: str = "huggingface") -> int:
     """Download the model into `model_dir()`: the weights from `source`, kept only if their sha256 matches; the small
     files from HuggingFace (ModelScope's config.json differs), kept only if their size does."""
-    return download(model_dir(), [(n, SOURCES[source] + n, SHA256[n], None) if n in SHA256 else
+    return download(model_dir(), [(n, SOURCES[source] + REMOTE.get(n, n), SHA256[n], None) if n in SHA256 else
                                   (n, SOURCES[SMALL_FROM] + n, None, SIZES[n]) for n in FILES])
 
 
@@ -303,7 +306,7 @@ def pick_source() -> str:
 
     best, speed = "huggingface", 0.0
     for name, base in SOURCES.items():
-        req = urllib.request.Request(base + "onnx/model.onnx", headers={"Range": "bytes=0-1048575"})
+        req = urllib.request.Request(base + REMOTE["onnx/model.onnx"], headers={"Range": "bytes=0-1048575"})
         t = time.monotonic()
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
