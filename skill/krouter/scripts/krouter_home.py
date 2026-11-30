@@ -83,3 +83,44 @@ def project_root(cwd: str) -> str:
         root = root.lower()  # Windows 路径不区分大小写
     _ROOTS[cwd] = root
     return root
+
+
+def extras_venv() -> Path:
+    """The Python environment `semantic.py setup` makes for the optional extras (fastembed for semantic recall and
+    passage reranking): `KROUTER_EXTRAS_VENV`, else ~/.local/share/krouter/venv (the same place on every system)."""
+    raw = os.environ.get("KROUTER_EXTRAS_VENV", "")
+    if raw:
+        return Path(raw).expanduser()
+    base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return Path(base) / "krouter" / "venv"
+
+
+def extras_python() -> Path | None:
+    """That environment's Python when it is there and `KROUTER_NO_EXTRAS` is not set; else None."""
+    if os.environ.get("KROUTER_NO_EXTRAS", "").strip() not in ("", "0"):
+        return None
+    v = extras_venv()
+    for p in (v / "bin" / "python", v / "Scripts" / "python.exe"):
+        if p.is_file():
+            return p
+    return None
+
+
+def reexec_with_extras(script: str, argv: list[str]) -> None:
+    """Run `script` again under the extras' Python when there is one and this process is not already it (the MCP
+    server starts as plain `python3`). Returns only when there is nothing to do."""
+    import sys
+
+    py = extras_python()
+    if py is None or os.environ.get("KROUTER_EXTRAS_ACTIVE") == "1":
+        return
+    try:
+        if Path(sys.executable).resolve() == py.resolve() or Path(sys.prefix).resolve() == extras_venv().resolve():
+            return
+    except OSError:
+        return
+    os.environ["KROUTER_EXTRAS_ACTIVE"] = "1"
+    try:
+        os.execv(str(py), [str(py), script, *argv])
+    except OSError:
+        os.environ.pop("KROUTER_EXTRAS_ACTIVE", None)

@@ -26,6 +26,8 @@ import krouter_redact  # noqa: E402
 import associate  # noqa: E402
 import kb  # noqa: E402
 import evidence  # noqa: E402
+import rerank  # noqa: E402
+import semantic  # noqa: E402
 
 redact = krouter_redact.redact
 is_secret_page = krouter_redact.is_secret_page  # 其他夜间脚本经 ri.is_secret_page 用它
@@ -569,6 +571,19 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
         "FROM docs WHERE docs MATCH ? ORDER BY s LIMIT 80",
         (match,),
     ).fetchall()
+    # 全库语义召回（semantic.py，照 Hindsight 的语义一路）：换了说法、一个词都不沾的页也能进候选。
+    # 这些页按 0 分加进来：拒答门槛和置信度仍只看字面，语义只参与交出去的顺序（下面和字面排序做 RRF）
+    sem = semantic.search(vault, query, con, cache_path(vault))
+    sem_rank: list[str] = []
+    if sem:
+        sem_rank = [r for r, _ in sem]
+        have = {row[1] for row in rows}
+        extra = [r for r in sem_rank if r not in have]
+        if extra:
+            marks = ",".join("?" * len(extra))
+            rows = list(rows) + [(*row, 0.0) for row in con.execute(
+                "SELECT d.rowid, d.rel, d.tier, d.status, d.how, d.title, d.name FROM files f JOIN docs d "
+                f"ON d.rowid = f.rid WHERE f.rel IN ({marks})", extra)]
     scope = scope.strip("/")
     hits = []
     qset = set(raw)
@@ -625,6 +640,16 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
     if limit == PAGES and order is not None and evidence.aggregate(query):
         args = args[:3] + (AGG_PAGES,) + args[4:]  # 加总题、列举题：答案散在好几页里，多交几页直接命中
         cap = PAGES - DIRECT_FIRST  # 联想的位置照旧两个，多出来的都给直接命中
+    # 可选的段落重排（rerank.py，照 Hindsight 的交叉编码器）：装了模型才跑，前 20 页按最好一段的得分重排；
+    # 门槛和置信度照旧按整页排序算，只换交出去的顺序。没装、关掉或出错时 order 不变
+    if hits and sem_rank:
+        fused = fuse(order if order is not None else hits, sem_rank)
+        if fused is not None:
+            order = fused
+    if hits:
+        rr = rerank.order(vault, query, order if order is not None else hits, tokens)
+        if rr is not None:
+            order = rr
     out = _decide(*args, hits, assoc, conflict, rival=rival, crowded=crowded, order=order, assoc_cap=cap,
                   ev_gate=ev_on)
     if lib:
@@ -635,6 +660,21 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
     if study is not None:
         out["study"] = study
     return out
+
+
+def fuse(lexical: list[dict], sem_rank: list[str], k: int = 60) -> list[dict] | None:
+    """Reciprocal rank fusion of the lexical order and the semantic arm's (Hindsight's fusion, k=60): each page
+    scores 1/(k + its rank) in each list it is in. Pages the semantic arm did not return keep their lexical order
+    relative to one another. None when the semantic arm adds nothing to the order."""
+    srank = {r: i + 1 for i, r in enumerate(sem_rank)}
+    if not any(h["rel"] in srank for h in lexical):
+        return None
+    score = {id(h): 1.0 / (k + i + 1) + (1.0 / (k + srank[h["rel"]]) if h["rel"] in srank else 0.0)
+             for i, h in enumerate(lexical)}
+    for h in lexical:
+        if h["rel"] in srank:
+            h["sem"] = srank[h["rel"]]
+    return sorted(lexical, key=lambda h: -score[id(h)])
 
 
 KB_PAGES = 3  # 知识库那一块最多列几页
