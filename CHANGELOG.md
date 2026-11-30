@@ -9,6 +9,10 @@ From 2026-11-27, a release every Friday when `main` has changed since the last o
 semantic versioning; what counts as the stable surface is listed in [`docs/DETAILS.md`](docs/DETAILS.md#stability-and-versions). Each entry starts with what you will
 notice, then the details.
 
+## Unreleased
+
+Nothing yet.
+
 ## 3.0.0 — 2026-11-30
 
 **3.0: a retrieval stack beside the keyword index, measured against the field's leader.** Optional semantic recall and passage reranking (below), on by default once `semantic.py setup` has run; without it nothing changes, and nothing in 3.0 breaks what 2.x users rely on (the receipt, the routes, the MCP tools, the vault layout and the `KROUTER_*` variables are as they were), so the major number marks the new retrieval and not a migration. Held out and registered before each run: in the subconscious the right page reaches the host for 65 of 72 messages instead of 51, with the host's answers unchanged (set 57 B); against Hindsight on the same messages and host, the same answers at about a quarter of the prompt tokens (set 58); on Hindsight's own benchmark, LongMemEval, 89 against 90 of 100 with the same reader, judged blind, no difference shown, while Hindsight spent 99 million tokens extracting at write time and KRouter none (set 59). Semantic recall against BM25 at the same page count (set 57 A) is still running. The README is now one screen; the full 2.3 page is kept as `docs/README-FULL.md`. Fixed before release, found by the new extras CI: on Linux and macOS plain `python3` never switched to the extras' environment when that environment was made from the same Python, so semantic recall stayed off in the commonest setup; `semantic.py status` and `rerank.py status` now switch too.
