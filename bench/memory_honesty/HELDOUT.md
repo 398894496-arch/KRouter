@@ -6,6 +6,17 @@
 The development questions are what KRouter is tuned on. These are not. Their only job is to say how KRouter does on
 questions nobody shaped it for, so the number is worth something only as long as nobody tunes toward it.
 
+## Reading the subconscious sets (32–36, 45, 49–57)
+
+Several sets below measure parts of the subconscious on their own, as development steps: what the per-message hook
+hands over by itself with no model, before the host reads anything. That part is quiet by design (it hands a page only
+when a message names it or matches it clearly; otherwise it lists a few page names and the host decides), so its
+numbers on spoken wording are low and were recorded as they came out. They are component measurements, not the
+subconscious's score. The subconscious is the hook and the host together, and on held-out messages that is: set 35,
+24 of 24 and 23 of 24 (Claude hosts); set 45's held-out half with 3.0, the right rule 47–48 of 48, changed rules 24 of
+24, a replaced rule stated as current 0 (set 57 B), the same as Hindsight at about a quarter of its prompt tokens (set
+58). Nothing below is edited after its run; this note only says how to read them.
+
 ## Where the questions come from
 
 **Who the "outside reviewer" is.** Every held-out set here, and the outside reviews in `CHANGELOG.md`, come from

@@ -11,7 +11,16 @@ notice, then the details.
 
 ## Unreleased
 
-Nothing yet.
+- **Fix: a lookup with semantic recall could take minutes.** The 2-second limit on embedding changed pages during a
+  lookup was checked only between pages, so one long page (a day's log, 40 passages) ran past it every time: on the
+  maintainer's 1,668-page vault the semantic step took 16 s median and 567 s at worst. It is now checked between
+  batches of four passages, and a page stopped half way keeps what was embedded and carries on next time: 3.4 s median
+  (3.9 s at worst) while catching up, 0.2 s once caught up.
+- **New nightly step `embed`** (`semantic.py nightly`): brings the vectors up to date, at most half an hour a night, so
+  the per-message hook, which embeds nothing, sees the day's pages. Until now nothing but lookups embedded changed
+  pages, though the docs said the nightly run did. `off` when semantic recall is not installed.
+- Docs: the comparison pages report the subconscious on held-out messages (sets 57 B and 58) instead of development
+  numbers for one of its parts.
 
 ## 3.0.0 — 2026-11-30
 

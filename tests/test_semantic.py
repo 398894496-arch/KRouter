@@ -99,6 +99,45 @@ def test_a_zero_budget_embeds_nothing(tmp_path, fake):
     con.close()
 
 
+def test_a_long_page_stops_on_time_between_batches_and_carries_on_next_time(tmp_path, fake, monkeypatch):
+    v = tmp_path / "vault"
+    write(v, "Log/day.md", "# Day\n\n" + "\n".join(f"line {i} " + "x" * 990 for i in range(20)))
+    con = indexed(v)
+    db = ri.cache_path(v)
+    clock = {"t": 0.0}
+    monkeypatch.setattr(semantic.time, "monotonic", lambda: clock["t"])
+    real = fake.embed
+
+    def slow(texts, batch_size=8):
+        clock["t"] += 1.0  # 每批一秒
+        return real(texts, batch_size)
+
+    monkeypatch.setattr(fake, "embed", slow)
+    total = len(semantic.page_passages(v, "Log/day.md"))
+    assert total > 8
+    got = semantic.sync(v, con, db, 1.5)  # 一页要算好几批：时间到了就停，不把整页算完
+    assert got == {"embedded": 0, "dropped": 0, "waiting": 1}
+    first = len(fake.embedded)
+    assert first == 8  # 两批（每批 4 段）后停
+    while semantic.sync(v, con, db, 1.5)["waiting"]:
+        pass
+    assert len(fake.embedded) == total  # 接着算，没有一段算两遍
+    assert semantic.search(v, "line 3", con, db) is not None
+    con.close()
+
+
+def test_the_nightly_step_embeds_what_changed_and_is_off_without_the_extras(tmp_path, fake, monkeypatch, capsys):
+    import json
+
+    v = vault_of(tmp_path)
+    assert semantic.main(["nightly", "--vault", str(v)]) == 0
+    row = json.loads(capsys.readouterr().out)
+    assert row["embed"] == "done" and row["embedded"] == 4 and row["waiting"] == 0
+    monkeypatch.setattr(semantic, "_STATE", {"ok": False})
+    assert semantic.main(["nightly", "--vault", str(v)]) == 0
+    assert json.loads(capsys.readouterr().out) == {"embed": "off"}
+
+
 def test_search_finds_the_page_in_other_words(tmp_path, fake):
     v = vault_of(tmp_path)
     con = indexed(v)

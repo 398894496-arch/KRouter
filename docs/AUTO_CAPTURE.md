@@ -218,9 +218,9 @@ session start, catches the mentions in other words and fetches the page itself.
   Responses API and `--dangerously-bypass-hook-trust`: the note arrived as a developer message right after the user's
   message, and a message that named nothing sent none). Cursor: `beforeSubmitPrompt` can only allow or block (its
   documented output is `continue` and `user_message`), so this step is not available there and is not run.
-- **Measured** (sets 32–36 in `bench/memory_honesty/HELDOUT.md`; numbers in `docs/NUMBERS.md`): the hook alone is
-  quiet but finds 7 of 24 mentions; with the index both hosts remember 23–24 of 24 and stay quiet on 22–23 of 24, so
-  both layers are on by default. Learning from use missed its line by one and stays off.
+- **Measured** (sets 32–36 in `bench/memory_honesty/HELDOUT.md`; numbers in `docs/NUMBERS.md`): with the hook and the
+  session index together both hosts remember 23–24 of 24 mentions and stay quiet on 22–23 of 24 (set 35, held out), so
+  both layers are on by default; on set 45's held-out half 3.0 brings the right rule for 47–48 of 48 (set 57 B). Learning from use missed its line by one and stays off.
 
 ## 4. Decision-capture bench (`bench/decision_capture/`)
 

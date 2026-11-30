@@ -124,8 +124,11 @@ in a card's result does not change what is offered, but it is on the page a pers
 - **Default on since set 23.** A repeated lesson is no longer refused by comparing words: the host names the digest
   line it repeats (`same_as`) and the old card is recorded as seen again; on set 23 all 8 duplicate sessions were linked
   to the right card. The duplicate labels were confirmed by a second model before scoring; none was disputed.
-- **Whether a host calls `krouter_learn` on its own** at the end of a real session: measured on 2026-11-10, sets 30 and 31 in
-  [`HELDOUT.md`](../bench/memory_honesty/HELDOUT.md). It mostly does not. Codex CLI: 0 of 4 on a problem solved, 0 of 12
+- **Lessons do not wait for the host.** Every turn is recorded by the session hook and the nightly distilling writes
+  the cards, with a source for every line, so learning does not depend on the model choosing to call a tool. Whether a
+  host would also call `krouter_learn` on its own at the end of a real session was measured on 2026-11-10, sets 30 and
+  31 in [`HELDOUT.md`](../bench/memory_honesty/HELDOUT.md): it mostly does not, which is why the hooks and the night
+  do it. Codex CLI: 0 of 4 on a problem solved, 0 of 12
   where nothing was learned; a Claude Sonnet 5.5 subagent given the same words (tools through a shell helper, not MCP): 0 of 4,
   and 1 of 3 then 2 of 3 on development sessions. On the Codex version tested, the model sees the digest but no krouter tool
   and none of the server's instructions, so it cannot know the tool exists; the session hook now names it
