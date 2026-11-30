@@ -3,7 +3,7 @@
   "name": "io.github.398894496-arch/krouter",
   "title": "KRouter",
   "description": "Plain-Markdown memory for your AI: every answer cites its page, and it says when it does not know.",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "websiteUrl": "https://398894496-arch.github.io/KRouter/",
   "repository": {
     "url": "https://github.com/398894496-arch/KRouter",
@@ -12,8 +12,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/398894496-arch/KRouter/releases/download/v3.0.0/KRouter.mcpb",
-      "fileSha256": "7ddac16599574957a6fc5c47bf607093e95a3dda39d2cf7fa2c6fe3d7083c0d4",
+      "identifier": "https://github.com/398894496-arch/KRouter/releases/download/v3.1.0/KRouter.mcpb",
+      "fileSha256": "6403a81847bd776f28cc8d345c1f98cfdc24fcf9a55cdc6e48bbf54864c98e26",
       "transport": {
         "type": "stdio"
       }
