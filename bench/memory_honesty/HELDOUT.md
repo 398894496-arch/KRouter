@@ -2643,3 +2643,4 @@ Any line missed is reported as missed, and these 120 messages are not run a seco
 | Date | Event |
 |---|---|
 | 2026-11-30 | Registered with `bench/fusion/lme_hs.py`; the maintainer approved the full 235 questions (about 70 to 110 million DeepSeek tokens, mostly Hindsight's extraction). Nothing has run. |
+| 2026-11-30 | **Cost revised after 24 sessions, before any answer:** Hindsight's extraction runs about 12,600 tokens in and 1,300 out a session, so the 11,140 sessions come to about 140 million in and 15 million out (the registration said 70 to 110 million in all). Retaining was paused at 35 sessions; the maintainer chose to go on with all 235 questions. |
