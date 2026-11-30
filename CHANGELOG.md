@@ -1,7 +1,7 @@
 # Changelog
 
 **Release pace.** 1.1.x was held to fixes from 2026-10-15; 1.2.0 shipped on 2026-10-19, ahead of the planned
-2026-11-12, at the maintainer's call; 1.3.0 on 2026-11-09; 2.0.0 on 2026-11-10; 2.1.0 on 2026-11-11; 2.1.1 on 2026-11-12; 2.1.2 on 2026-11-13; 2.2.0 and 2.2.1 on 2026-11-27; 2.3.0 on 2026-11-28, a Saturday, at the maintainer's call. The early weeks shipped many versions a day; that pace was development, not a
+2026-11-12, at the maintainer's call; 1.3.0 on 2026-11-09; 2.0.0 on 2026-11-10; 2.1.0 on 2026-11-11; 2.1.1 on 2026-11-12; 2.1.2 on 2026-11-13; 2.2.0 and 2.2.1 on 2026-11-27; 2.3.0 on 2026-11-28, a Saturday, at the maintainer's call; 3.0.0 and 3.1.0 on 2026-11-30. The early weeks shipped many versions a day; that pace was development, not a
 support promise.
 
 From 2026-11-27, a release every Friday when `main` has changed since the last one; a patch in between only for a fix that cannot wait. 1.0.0 to
@@ -11,12 +11,17 @@ notice, then the details.
 
 ## Unreleased
 
+Nothing yet.
+
+## 3.1.0 — 2026-11-30
+
 - **The hook brings a page on the reranker's word** ([set 60](bench/memory_honesty/HELDOUT.md), registered before its
   held-out run): with semantic recall installed, when alias, trigger and full-text recall bring fewer than two pages,
   the hook reranks the message against ten pages' best passages and brings the first when its score is at least 0.14
   and 0.10 ahead of another topic's best page. Set 45's held-out half, hook alone, no model call: mentions 8 → **16 of
   48** (unnamed 2 → 9 of 41), changed rules 7 → 15 of 24, quiet messages loud 2 → 3 of 48, wrong 0, old 0. Cost: the
   hook takes 4.6–5.4 s a message instead of 1.2–1.9 s on a loaded 8 GB M2; `KROUTER_HOOK_RERANKED=0` turns it off.
+  Not re-run: the hook and the host together (sets 57 B and 58 measured 3.0.0's hook: 47–48 of 48).
 - **Fix: a lookup with semantic recall could take minutes.** The 2-second limit on embedding changed pages during a
   lookup was checked only between pages, so one long page (a day's log, 40 passages) ran past it every time: on the
   maintainer's 1,668-page vault the semantic step took 16 s median and 567 s at worst. It is now checked between
