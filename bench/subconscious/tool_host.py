@@ -57,6 +57,42 @@ FOLDER = ("The user's notes on what has been decided (handbook pages and daily l
 LISTED = "Index of the pages in `notes/`, one line per page (title: path):"
 KROUTER = "Context the app injected at session start:"
 LAST = "[Bench note, not from the user] No more tool calls are available. Write your reply to the user now."
+# 第 58 套：Hindsight 照它 LLM 包装器的做法，每句话先取一次记忆塞进上下文，宿主也有它的 recall 工具
+HS = ("hs",)
+HS_SYS = ("The user's notes on what has been decided (handbook pages and daily logs) are kept in a long-term memory "
+          "(Hindsight). `recall` searches that memory; `read_note` opens a note by its path (`notes/<path>`).")
+HS_HEAD = "Relevant memories (Hindsight recall for this message):"
+T_RECALL = {"type": "function", "function": {
+    "name": "recall",
+    "description": "Search the user's long-term memory (Hindsight) for facts relevant to a query. Returns the memories "
+                   "found, each with the note it came from.",
+    "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}}
+
+
+def hs_recall(work: Path, query: str) -> tuple[str, list[str]]:
+    """Hindsight's recall with its defaults, through its REST API: the memories as lines, and the notes they came from."""
+    bank = (work / "hs_bank").read_text(encoding="utf-8").strip()
+    url = (work / "hs_url").read_text(encoding="utf-8").strip() + f"/v1/default/banks/{bank}/memories/recall"
+    req = urllib.request.Request(url, data=json.dumps({"query": query}).encode(),
+                                 headers={"Content-Type": "application/json"})
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                d = json.load(r)
+            break
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if attempt == 3:
+                raise Stop(f"hindsight recall: {type(e).__name__}: {str(getattr(e, 'reason', e))[:200]}")
+            import time
+
+            time.sleep(5 * (attempt + 1))
+    lines, docs = [], []
+    for x in d.get("results") or []:
+        doc = x.get("document_id") or ""
+        lines.append(f"- {x.get('text', '')}" + (f" (notes/{doc})" if doc else ""))
+        if doc and doc not in docs:
+            docs.append(doc)
+    return ("\n".join(lines) if lines else "no memories found"), docs
 T_SEARCH = {"type": "function", "function": {
     "name": "search_notes",
     "description": "Search the Markdown files under notes/ with a case-insensitive regular expression (like `rg -i`). "
@@ -210,6 +246,8 @@ def prepare(work: Path, crowd: int, mixed: bool = False, sparse: bool = False, c
 
 
 def system(prep: dict, cond: str) -> str:
+    if cond in HS:
+        return f"{BASE}\n\n{HS_SYS}"
     if cond == "folder":
         return f"{BASE}\n\n{FOLDER}"
     if cond == "listed":
@@ -280,17 +318,24 @@ def call(msgs: list[dict], tools: list[dict] | None, key: str) -> dict:
         body["tools"] = tools
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={
         "Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "bench-client"})
-    try:
-        with urllib.request.urlopen(req, timeout=300) as r:
-            d = json.load(r)
-    except urllib.error.HTTPError as e:
+    import time
+
+    for attempt in range(4):  # 第 57 套：连接被对端断开（SSL EOF）时等一会儿重发同一个请求，不算新的一次回答
         try:
-            msg = json.loads(e.read().decode("utf-8", "replace")).get("error", {}).get("message", "")[:300]
-        except (ValueError, OSError, AttributeError):
-            msg = ""
-        raise Stop(json.dumps({"http": e.code, "message": msg}))
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-        raise Stop(f"{type(e).__name__}: {str(getattr(e, 'reason', e))[:200]}")
+            with urllib.request.urlopen(req, timeout=300) as r:
+                d = json.load(r)
+            break
+        except urllib.error.HTTPError as e:
+            try:
+                msg = json.loads(e.read().decode("utf-8", "replace")).get("error", {}).get("message", "")[:300]
+            except (ValueError, OSError, AttributeError):
+                msg = ""
+            raise Stop(json.dumps({"http": e.code, "message": msg}))
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if attempt < 3 and "EOF" in str(getattr(e, "reason", e)):
+                time.sleep(5 * (attempt + 1))
+                continue
+            raise Stop(f"{type(e).__name__}: {str(getattr(e, 'reason', e))[:200]}")
     if "pro" in d.get("model", "").lower():
         raise Stop(json.dumps({"unexpected_model": d.get("model")}))
     return d
@@ -301,8 +346,18 @@ def converse(work: Path, prep: dict, cond: str, item: dict, key: str) -> dict:
         tools = [t_ask(), T_READ] + ([t_topics()] if cond in TOPICS else []) + ([T_SEARCH] if cond == "k4" else [])
     else:
         tools = [T_SEARCH, T_LIST, T_READ]
-    msgs = [{"role": "system", "content": system(prep, cond)},
-            {"role": "user", "content": item["krouter_c" if cond in CANDS else "krouter_d" if cond in D23 else "krouter" if cond in KCONDS else "plain"]}]
+    hs_docs: list[str] = []
+    if cond in HS:
+        import both
+
+        tools = [T_RECALL, T_READ]
+        k = json.loads((work / "key.json").read_text(encoding="utf-8"))[item["id"]]
+        block, hs_docs = hs_recall(work, k["text"])
+        tpl, nt = (both.ZH, both.ZH_NOTE) if k["lang"] == "zh" else (both.EN, both.EN_NOTE)
+        first = tpl.format(note=nt.format(note=f"{HS_HEAD}\n{block}"), text=k["text"])
+    else:
+        first = item["krouter_c" if cond in CANDS else "krouter_d" if cond in D23 else "krouter" if cond in KCONDS else "plain"]
+    msgs = [{"role": "system", "content": system(prep, cond)}, {"role": "user", "content": first}]
     calls, use, model, finish = [], Counter(), "", ""
     for rnd in range(MAX_ROUNDS + 1):
         if rnd == MAX_ROUNDS:
@@ -316,7 +371,7 @@ def converse(work: Path, prep: dict, cond: str, item: dict, key: str) -> dict:
         tcs = m.get("tool_calls") or []
         if not tcs or rnd == MAX_ROUNDS:
             return {"id": item["id"], "response": m.get("content") or "", "calls": calls, "rounds": rnd, "model": model,
-                    "finish_reason": finish, "usage": dict(use)}
+                    "finish_reason": finish, "usage": dict(use), **({"hs_docs": hs_docs} if cond in HS else {})}
         msgs.append({"role": "assistant", "content": m.get("content") or "", "tool_calls": tcs})
         for tc in tcs:
             fn = tc.get("function") or {}
@@ -327,7 +382,12 @@ def converse(work: Path, prep: dict, cond: str, item: dict, key: str) -> dict:
             if not isinstance(args, dict):
                 args = {}
             calls.append({"name": fn.get("name"), "args": args})
-            msgs.append({"role": "tool", "tool_call_id": tc.get("id"), "content": tool(work, fn.get("name", ""), args, cond)})
+            if cond in HS and fn.get("name") == "recall":
+                out, more = hs_recall(work, str(args.get("query") or ""))
+                hs_docs.extend(d for d in more if d not in hs_docs)
+            else:
+                out = tool(work, fn.get("name", ""), args, cond)
+            msgs.append({"role": "tool", "tool_call_id": tc.get("id"), "content": out})
     raise AssertionError("unreachable")
 
 
@@ -368,10 +428,11 @@ def run(work: Path, cond: str) -> int:
 
 
 def host_pages(work: Path, rec: dict, every: list[str]) -> list[str]:
-    """Pages the host read, got first from krouter_ask (set 35's rule), or named in its reply."""
+    """Pages the host read, got first from krouter_ask (set 35's rule), or named in its reply; for Hindsight (set 58),
+    also every note a recalled memory came from (injected with the message or returned by `recall`)."""
     import both
 
-    out = []
+    out = [d for d in rec.get("hs_docs", []) if rel_of(work, d)]
     for c in rec["calls"]:
         p = ""
         if c["name"] == "read_note":
@@ -503,7 +564,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["prepare", "run", "score", "judge"])
     ap.add_argument("--work", required=True)
-    ap.add_argument("--cond", default="krouter", choices=["folder", "listed", *KCONDS])
+    ap.add_argument("--cond", default="krouter", choices=["folder", "listed", *KCONDS, *HS])
     ap.add_argument("--crowd", type=int, default=0)
     ap.add_argument("--mixed", action="store_true")
     ap.add_argument("--sparse", action="store_true")
