@@ -11,7 +11,7 @@ notice, then the details.
 
 ## Unreleased
 
-Nothing yet.
+- Docs: set 57 A's result (LongMemEval's held-out half, retrieval only): the default lookup hands over every answer session for 218 of 235 questions, plain BM25 given as many sessions 202 (+16, paired 95% CI [+6, +26]); semantic recall's own gain over the 2.3.0 engine (+6) missed its registered line. The comparison pages no longer say KRouter has no vector search.
 
 ## 3.1.0 — 2026-11-30
 

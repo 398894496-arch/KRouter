@@ -37,8 +37,10 @@ reader is `deepseek-flash`, and its answers were judged twice, by Sonnet and by 
 of 200 verdicts (88 vs 89 by the second judge); its accuracy is not comparable with any published chart; set 45's
 messages were written by Claude, not by a person; Hindsight ran with its default English embedding model on messages half in
 Chinese; on LongMemEval the reader read more tokens from KRouter's pages (15,716 a question) than from Hindsight's
-memories (6,744). Whether 3.0's semantic recall beats plain keyword search at the same page count is still running
-(set 57 A). Until it says so: answer accuracy from the ranker's pages is level with BM25 at the same page count ([set 55](bench/memory_honesty/HELDOUT.md#set-55-the-round-after-the-outside-review-on-the-defaults-that-would-ship-as-23-registered-2026-11-28-before-any-of-its-runs)); following the vault's connections is where KRouter brings more ([set 18](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run), below). Help us check all of
+memories (6,744). Retrieval on LongMemEval's held-out half, no model ([set 57 A](bench/memory_honesty/HELDOUT.md#set-57-semantic-recall-and-passage-reranking-on-held-out-data--longmemevals-held-out-half-against-the-230-engine-and-bm25-at-the-same-page-count-and-set-45s-held-out-half-with-a-host-registered-2026-11-30-before-either-run)): the default lookup hands over
+every session the answer needs for 218 of 235 questions, plain BM25 given as many sessions 202 (+16, paired 95% CI
+[+6, +26]); semantic recall's own gain over the 2.3 engine (212, +6 [−1, +13]) missed its registered line. Answer
+accuracy at the same page count was level with BM25 ([set 55](bench/memory_honesty/HELDOUT.md#set-55-the-round-after-the-outside-review-on-the-defaults-that-would-ship-as-23-registered-2026-11-28-before-any-of-its-runs)); following the vault's connections is where KRouter brings more ([set 18](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run), below). Help us check all of
 this on your own machine: [issue #115](https://github.com/398894496-arch/KRouter/issues/115).
 
 ## Install
@@ -144,9 +146,9 @@ the optional team server talk to anything else, and only after you turn them on.
 
 - One maintainer, about 80 stars, three months old: the main risk in adopting it. The team server and the Kubernetes
   and systemd files have not run on a real cluster.
-- The ranker alone is level with BM25: on LongMemEval, answer accuracy at the same page count is no different (set 55);
-  the gain is in following the vault's connections (set 18). 3.0's semantic recall against BM25 is being measured
-  (set 57 A).
+- On LongMemEval, answer accuracy at the same page count is no different from BM25's (set 55); the lead is in which
+  sessions are handed over (218 against 202 of 235, set 57 A), most of it from following the vault's connections
+  (set 18). Semantic recall's own gain over the 2.3 engine on held-out data (+6 of 235) missed its registered line.
 - Semantic recall makes a lookup slower: about 3.8 s in the resident MCP server on an 8 GB M2 (0.2 s without it), and
   each message's hook 4.6–5.4 s instead of 1.2–1.9 s (`KROUTER_HOOK_RERANKED=0` for the old speed); the first
   embedding of a large vault takes an hour or more on a CPU.
