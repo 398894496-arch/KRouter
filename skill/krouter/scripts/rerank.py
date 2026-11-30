@@ -279,4 +279,8 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] and sys.argv[1] in ("status",):  # 和钩子、查询一样：用系统的 python3 运行时切到专用环境，免得 status 说 off
+        import krouter_home
+
+        krouter_home.reexec_with_extras(str(Path(__file__).resolve()), sys.argv[1:])
     raise SystemExit(main(sys.argv[1:]))
