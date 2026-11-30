@@ -1,4 +1,4 @@
-> **Current status of `main` (latest release v2.3.0, 2026-11-28). Measured, and what is not.** One-line installs get
+> **Current status of `main` (latest release v3.0.0, 2026-11-30). Measured, and what is not.** One-line installs get
 > the latest release; anything under "Unreleased" in CHANGELOG.md is on `main` only. Every fact an evaluating agent
 > needs, with sources: [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md).
 > - **Held-out bench** (200 questions on a synthetic 110-page vault, never tuned on; *not* real traffic). **With 2.3.0's
@@ -31,18 +31,22 @@
 > - **Real-traffic blind test on fresh queries** ([VERIFY.md](https://github.com/398894496-arch/KRouter/blob/main/docs/VERIFY.md)
 >   layer 4): not run yet. The 50 new queries it waited for are there (64 logged since 2026-11-09); it sends real
 >   questions and pages to a judge model, so it waits for the maintainer's yes.
-> - **Not released yet (CHANGELOG's "Unreleased"; development halves, not registered, not comparable with anyone's
->   numbers):** optional local semantic recall and passage reranking (`semantic.py setup`, about 600 MB of models; Hindsight's
->   several arms plus a cross-encoder). Set 45's dev half: right page among the host's three candidates 49 → 61 of 72, what
->   the hook brings itself unchanged (7 of 48, none wrong); LongMemEval's dev half, every answer session handed over
->   215 → 226 of 235. The refusal still weighs words only. Cost (M2, 8 GB): a lookup in the resident MCP server 0.2 → 3.8 s
->   median, the hook 0.5 → 1.7 s a message. The held-out halves are not run yet.
+> - **New in 3.0 (2026-11-30; held-out data, registered before each run):** optional local semantic recall and passage
+>   reranking (`semantic.py setup`, about 600 MB of models). Set 45's held-out half (set 57 B, host `deepseek-flash`): the right
+>   page among the host's candidates 51 → 65 of 72, the host's answers unchanged (mentions 47–48 of 48, changed rules 24 of 24,
+>   no replaced rule stated as current); every registered line met. The same messages and host against Hindsight (set 58):
+>   the same answers at about a quarter of the prompt tokens a message (3,265 vs 13,611; 4,445 vs 14,511), and 13–14 of 48
+>   quiet messages touched against 48. LongMemEval's held-out half, 100 questions, the same reader, judged blind by Sonnet 5.5
+>   (set 59): KRouter 89, Hindsight 90, paired 95% CI [−7, +5], no difference shown; Hindsight spent 99 million tokens
+>   extracting while retaining, KRouter called no model; the reader read 15,716 tokens a question from KRouter and 6,744 from
+>   Hindsight. Semantic recall against BM25 at the same page count (set 57 A) is still running. Cost: a lookup in the resident
+>   MCP server 0.2 → 3.8 s, the hook 0.5 → 1.7 s a message (8 GB M2).
 > - **Who wrote the held-out questions:** Claude Opus in separate claude.ai sessions, not a person. A person-written
 >   set is planned.
 > - **Lessons across tasks** (held-out; the host model judges from a digest of the cards): the right lesson offered on
 >   14 / 14 (Sonnet 5.5) and 11 / 14 (Haiku 5.5) Chinese tasks with a new subject, 14 / 14 and 13 / 14 in English,
 >   none of the 14 quiet tasks disturbed; cards the agent writes itself passed on set 23 (13 / 16, faithful 92%).
-> - **Releases:** 2.3.0 (2026-11-28): the host model decides what a lookup and a mention bring, with no key and
+> - **Releases:** 3.0.0 (2026-11-30): optional semantic recall and passage reranking, on once set up; the front page on one screen. 2.3.0 (2026-11-28): the host model decides what a lookup and a mention bring, with no key and
 >   nothing sent anywhere (on by default: `KROUTER_ASK_HOST`, `KROUTER_HOOK_HOST`, `KROUTER_INDEX_PAGES`; set 55: on
 >   heldout3 0 wrong citations and 80 of 80 refused, on set 45's held-out half 47 of 48 mentions); no daily cap on
 >   model calls unless you set one. 2.2.1 (2026-11-27): on PyPI as `krouter-memory` (`pip install krouter-memory`; the command is
