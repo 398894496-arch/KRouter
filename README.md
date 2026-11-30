@@ -32,8 +32,10 @@ Every number below was registered before it was run, on questions never used to 
 | **LongMemEval** (Hindsight's own benchmark), 100 held-out questions, same reader, judged blind by Claude Sonnet 5.5 ([set 59](bench/memory_honesty/HELDOUT.md#set-59-longmemevals-held-out-half-answer-accuracy-krouter-against-hindsight-with-the-same-reader-and-judge-registered-2026-11-30-before-any-question-was-retained-retrieved-or-read-for-it)) | **89 / 100** | 90 / 100 — no difference shown, paired 95% CI [−7, +5] |
 | Model tokens spent writing the memory | **0** | about 16,500 a session (99 million for set 59) |
 
-Read with: the host for the first rows is `deepseek-flash`; set 59's reader is `deepseek-flash`, so its accuracy is not
-comparable with any published chart; Hindsight ran with its default English embedding model on messages half in
+Read with: the host for the first rows is `deepseek-flash`, and so is the model that judged their replies; set 59's
+reader is `deepseek-flash`, and its answers were judged twice, by Sonnet and by `deepseek-flash`, which agree on 198
+of 200 verdicts (88 vs 89 by the second judge); its accuracy is not comparable with any published chart; set 45's
+messages were written by Claude, not by a person; Hindsight ran with its default English embedding model on messages half in
 Chinese; on LongMemEval the reader read more tokens from KRouter's pages (15,716 a question) than from Hindsight's
 memories (6,744). Whether 3.0's semantic recall beats plain keyword search at the same page count is still running
 (set 57 A). Until it says so: answer accuracy from the ranker's pages is level with BM25 at the same page count ([set 55](bench/memory_honesty/HELDOUT.md#set-55-the-round-after-the-outside-review-on-the-defaults-that-would-ship-as-23-registered-2026-11-28-before-any-of-its-runs)); following the vault's connections is where KRouter brings more ([set 18](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run), below). Help us check all of
@@ -58,6 +60,7 @@ python3 ~/.agents/skills/krouter/scripts/semantic.py setup /path/to/your/vault
 ```
 
 From then on the hooks, lookups and MCP server use them by themselves; a page asked about in other words is found.
+`semantic.py setup` runs for real in CI on Linux, macOS and Windows: both models downloaded and checked, then a lookup with them.
 The refusal still weighs your words only, so a near match never turns "not in the memory" into an answer.
 
 **See it in a few seconds, nothing installed, no key:**

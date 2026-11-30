@@ -26,7 +26,7 @@
 | **LongMemEval**（Hindsight 自己报成绩的基准），100 道留出题，同一个读题模型，Claude Sonnet 5.5 盲判（[第 59 套](bench/memory_honesty/HELDOUT.md#set-59-longmemevals-held-out-half-answer-accuracy-krouter-against-hindsight-with-the-same-reader-and-judge-registered-2026-11-30-before-any-question-was-retained-retrieved-or-read-for-it)） | **89 / 100** | 90 / 100：没有分出差别，配对 95% 置信区间 [−7, +5] |
 | 写入记忆时花的模型 token | **0** | 每段对话约 16,500（第 59 套共 9,900 万） |
 
-怎么读：前几行的宿主模型是 `deepseek-flash`；第 59 套的读题模型也是 `deepseek-flash`，所以准确率不能和任何公开的榜单比；Hindsight 用的是它默认的英文嵌入模型，而这些消息一半是中文；在 LongMemEval 上，读题模型从 KRouter 交的页面里读的 token（每题 15,716）比从 Hindsight 的记忆里读的（6,744）多。3.0 的语义召回在同样页数下能不能赢过纯关键词检索，还在测（第 57 套 A）；在它出结果之前：同样页数下，排序带出的页面让读题模型答对的题和 BM25 一样多（[第 55 套](bench/memory_honesty/HELDOUT.md#set-55-the-round-after-the-outside-review-on-the-defaults-that-would-ship-as-23-registered-2026-11-28-before-any-of-its-runs)）；KRouter 多出来的，是顺着库里的关系带出相关页（[第 18 套](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run)，见下文）。欢迎在你自己的机器上帮我们复核：[issue #115](https://github.com/398894496-arch/KRouter/issues/115)。
+怎么读：前几行的宿主模型是 `deepseek-flash`，评判回答的也是 `deepseek-flash`；第 59 套的读题模型是 `deepseek-flash`，答案由 Sonnet 和 `deepseek-flash` 各判了一遍，200 个判定里 198 个一致（第二个判分是 88 对 89）；它的准确率不能和任何公开的榜单比；第 45 套的消息不是真人写的（是 Claude 写的）；Hindsight 用的是它默认的英文嵌入模型，而这些消息一半是中文；在 LongMemEval 上，读题模型从 KRouter 交的页面里读的 token（每题 15,716）比从 Hindsight 的记忆里读的（6,744）多。3.0 的语义召回在同样页数下能不能赢过纯关键词检索，还在测（第 57 套 A）；在它出结果之前：同样页数下，排序带出的页面让读题模型答对的题和 BM25 一样多（[第 55 套](bench/memory_honesty/HELDOUT.md#set-55-the-round-after-the-outside-review-on-the-defaults-that-would-ship-as-23-registered-2026-11-28-before-any-of-its-runs)）；KRouter 多出来的，是顺着库里的关系带出相关页（[第 18 套](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run)，见下文）。欢迎在你自己的机器上帮我们复核：[issue #115](https://github.com/398894496-arch/KRouter/issues/115)。
 
 ## 安装
 
@@ -44,7 +44,7 @@ curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bo
 python3 ~/.agents/skills/krouter/scripts/semantic.py setup /你的/库/路径
 ```
 
-之后钩子、查询和 MCP 服务都会自动用上它，换个说法问也能找到那一页。拒答仍然只看你的字面用词，所以"差不多的页"不会把"库里没有"变成"有"。
+之后钩子、查询和 MCP 服务都会自动用上它，换个说法问也能找到那一页。`semantic.py setup` 在 CI 上用 Linux、macOS、Windows 三个系统真实跑过：两个模型下载并核对，再用它们查一次。拒答仍然只看你的字面用词，所以"差不多的页"不会把"库里没有"变成"有"。
 
 **不用安装、不用 key，几秒钟亲眼看一遍：**
 
