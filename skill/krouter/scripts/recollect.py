@@ -489,6 +489,8 @@ def recollect(vault: Path, text: str, use: tuple[str, ...] | None = None, today:
     if "recall" in use and len(hits) < PER_PROMPT:
         res = res or _ranked(vault, said)
         hits += _recall_hits(vault, res, today, {h["real"] for h in hits})
+    if "recall" in use and len(hits) < PER_PROMPT:
+        hits += _reranked_hits(vault, said, today, {h["real"] for h in hits})
     out = []
     brought_cold = [h for h in hits[:PER_PROMPT] if h.get("cold")]
     if brought_cold:
@@ -636,6 +638,68 @@ def _recall_hits(vault: Path, res: dict | None, today: date, have: set[str]) -> 
             older = zones.real(vault, c["older"])
     return [{"route": "recall", "word": " ".join(res.get("query_tokens", [])[:4]), "rel": real, "real": cur[0],
              "anchor": "", "older": cur[1] or older}]
+
+
+# ---------- the reranker decides (set 60) ----------
+# 换了说法提到一件事，字面对不上，钩子原来只能不出声、把页名交给宿主。装了语义检索（semantic.py setup）以后，钩子再用
+# 交叉编码重排给这句话和前 10 页各自最好的一段打分：第一名的分数够高、并且领先另一个主题的页够多，就直接递这一页。
+# 门槛在第 45 套开发半上定（钩子单独 7 → 19 / 48，该安静的出声 3 / 48，错页 0），留出半见 HELDOUT 第 60 套。
+# 不调模型、不发出去；没装就什么都不变。`KROUTER_HOOK_RERANKED=0` 关掉。
+RERANKED_T = 0.14
+RERANKED_D = 0.10
+_RERANKED: dict = {}
+
+
+def _reranked_hits(vault: Path, said: str, today: date, have: set[str]) -> list[dict]:
+    if os.environ.get("KROUTER_HOOK_RERANKED", "1").strip() == "0":
+        return []
+    try:
+        import rerank
+        import semantic
+
+        if not (semantic.available() and rerank.available()):
+            return []
+        import recall_index as ri
+
+        st = ri.cache_path(vault).stat()
+        key = (str(vault), said, st.st_mtime_ns, st.st_size)
+        if _RERANKED.get("key") == key:
+            res = _RERANKED["res"]
+        else:
+            try:
+                budget = float(os.environ.get("KROUTER_HOOK_RERANK_BUDGET") or HOOK_RERANK_BUDGET)
+            except ValueError:
+                budget = HOOK_RERANK_BUDGET
+            with rerank.limits(passages=1, budget=budget), semantic.limits(budget=0):
+                res = ri.recall(vault, said, limit=HOOK_PAGES, refresh_first=False, assoc=False, gate=False)
+            _RERANKED.update(key=key, res=res)
+    except Exception:  # noqa: BLE001
+        return []
+
+    def usable(rel: str) -> bool:
+        if rel.startswith("90 系统文件/自动化/"):
+            return False
+        got = page(vault, zones.real(vault, rel))
+        return got is not None and (got[0].get("type") or "").lower() not in LOG_TYPES
+
+    hs = sorted((h for h in (res or {}).get("hits") or [] if h.get("rr") is not None and usable(h["rel"])),
+                key=lambda h: -h["rr"])
+    if not hs:
+        return []
+
+    def topic(rel: str) -> str:
+        c = current(vault, zones.real(vault, rel), today)
+        return c[0] if c else rel
+
+    first = topic(hs[0]["rel"])
+    second = next((h["rr"] for h in hs[1:] if topic(h["rel"]) != first), 0.0)
+    if hs[0]["rr"] < RERANKED_T or hs[0]["rr"] - second < RERANKED_D:
+        return []
+    cur = current(vault, zones.real(vault, hs[0]["rel"]), today)
+    if cur is None or cur[0] in have:
+        return []
+    return [{"route": "reranked", "word": " ".join((res.get("query_tokens") or [])[:4]),
+             "rel": zones.real(vault, hs[0]["rel"]), "real": cur[0], "anchor": "", "older": cur[1] or ""}]
 
 
 # ---------- a reader for what the hook cannot tell (sets 51 and 52) ----------
@@ -1171,8 +1235,8 @@ def log(hits: list[dict], agent: str, session: str) -> None:
 
 HEAD = {"zh": "KRouter 记忆提示（从用户的记忆库里想起的，不是用户这句话里说的；和这句话无关就不用管）：",
         "en": "KRouter memory note (recalled from the user's vault, not typed by the user; it may not bear on this message):"}
-VIA = {"zh": {"alias": "别名", "trigger": "触发词", "recall": "全文召回", "judge": "模型判断"},
-       "en": {"alias": "alias", "trigger": "trigger", "recall": "full-text recall", "judge": "model-judged"}}
+VIA = {"zh": {"alias": "别名", "trigger": "触发词", "recall": "全文召回", "judge": "模型判断", "reranked": "语义重排"},
+       "en": {"alias": "alias", "trigger": "trigger", "recall": "full-text recall", "judge": "model-judged", "reranked": "reranked match"}}
 OLDER = {"zh": "更早的一页说法不同（{p}），以这页为准", "en": "an earlier page said otherwise ({p}); this one holds"}
 CHANGED = {"zh": "这页后来改过：{t}", "en": "changed later: {t}"}
 RELATED = {"zh": "相关页：{t}", "en": "related: {t}"}

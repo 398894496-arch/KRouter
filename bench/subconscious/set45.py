@@ -201,7 +201,7 @@ def split(raw_zh: Path, raw_en: Path) -> int:
 
 # ---------- run ----------
 
-def run_cases(rows: list[dict], use: tuple[str, ...], crowd: int) -> dict[str, list[dict]]:
+def run_cases(rows: list[dict], use: tuple[str, ...], crowd: int, embed: bool = False) -> dict[str, list[dict]]:
     with tempfile.TemporaryDirectory() as tmp:
         os.environ["KROUTER_CACHE_DIR"] = str(Path(tmp) / "cache")
         os.environ["KROUTER_STATE_DIR"] = str(Path(tmp) / "state")
@@ -214,6 +214,17 @@ def run_cases(rows: list[dict], use: tuple[str, ...], crowd: int) -> dict[str, l
         import recall_index
 
         recall_index.recall(v, "warm up the index")
+        if embed:  # 第 60 套：装了语义检索、向量已经算好的库（夜间 embed 跑过之后），钩子里的语义一路和重排才有东西用
+            import semantic
+
+            if not semantic.available():
+                raise SystemExit("--embed needs semantic recall installed (semantic.py setup) and its Python")
+            db = recall_index.cache_path(v)
+            con = recall_index.connect(db)
+            try:
+                semantic.sync(v, con, db, None)
+            finally:
+                con.close()
         return {r["id"]: recollect.recollect(v, r["text"], use) for r in rows}
 
 
@@ -251,7 +262,7 @@ def run(args: argparse.Namespace) -> int:
     if args.sealed and not held:
         raise SystemExit("--sealed is for held-out halves")
     use = tuple(r for r in args.routes.split(",") if r) if args.routes else recollect.DEFAULT_ROUTES
-    brought = run_cases(rows, use, args.crowd)
+    brought = run_cases(rows, use, args.crowd, args.embed)
     if args.save:
         with open(args.save, "w", encoding="utf-8") as fh:
             for r in rows:
@@ -303,6 +314,7 @@ def main() -> int:
     r.add_argument("cases")
     r.add_argument("--routes", default="")
     r.add_argument("--crowd", type=int, default=0)
+    r.add_argument("--embed", action="store_true", help="embed the vault first (semantic recall installed): set 60")
     r.add_argument("--show", action="store_true")
     r.add_argument("--save", default="")
     r.add_argument("--sealed", action="store_true")

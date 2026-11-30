@@ -2665,3 +2665,45 @@ Any line missed is reported as missed, and these 120 messages are not run a seco
 | 2026-11-30 | **Retaining order, and what happens if the budget stops it (before any answer):** from 1,012 of the sample's 4,757 sessions on, `retain` takes the questions in turn by type (each type in question order), so the questions retained in full stay proportional at any point. If retaining stops before all 100, the comparison runs on the questions whose sessions are all retained, both arms on the same questions, and the report says how many. |
 | 2026-11-30 | **Judge changed, before any score was read.** The first judging pass gave an empty verdict for all 200 answers: `deepseek-flash` reasons before it replies and the judge's 10-token limit went to the reasoning (also 5 empty answers, re-asked with a larger limit; one Hindsight answer stays empty after 8,000 tokens and counts as no answer). Those verdicts are set aside unread (`discarded/`). At the maintainer's word the judge is now Claude Sonnet 5.5, as in sets 22 and 55: Claude Code subagents, the same per-type LongMemEval judge prompts, both arms' answers shuffled together (seed 20261130) under neutral ids so no judge sees which system answered, batches of 25. A second pass by `deepseek-flash` with a 1,000-token limit is reported beside it. |
 | 2026-11-30 | **Read** (`bench/fusion/results/set59/`). Sonnet 5.5, blind: **KRouter 89 of 100 [83, 95], Hindsight 90 of 100 [84, 95]; KRouter − Hindsight −1 point, paired 95% CI [−7, +5]: no difference shown** (5 questions only KRouter got, 6 only Hindsight). By type, KRouter / Hindsight: knowledge-update 15 / 15, multi-session 17 / 18, single-session-assistant 12 / 9, single-session-preference 7 / 8, single-session-user 13 / 14, temporal-reasoning 25 / 26. `deepseek-flash` as second judge: 88 and 89, the same difference; the two judges agree on 198 of 200 verdicts. Cost: the reader read 15,716 tokens a question from KRouter's pages (whole sessions) and 6,744 from Hindsight's memories; Hindsight spent 90.1 million input and 8.65 million output tokens extracting facts while retaining 5,798 sessions (about 16,500 a session, its consolidation calls on top), KRouter none. So on Hindsight's own benchmark, with the same reader and judge, the two are level; Hindsight pays at write time, KRouter at read time. |
+
+## Set 60: the per-message hook brings a page on the reranker's word — set 45's held-out half, hook alone (registered 2026-11-30, before the held-out half was run with it)
+
+**Why.** On set 45 the hook alone, with no model, brings the right page for few spoken mentions (development half 7 of
+48), because word matching cannot tell a mention said another way from a remark that shares a word; earlier embedding
+models did not change that (set 45's third addendum: 12 and 14 of 48, the right page first for 21 of 48). 3.0 ships a
+cross-encoder reranker (`rerank.py`), which reads the message against each page's best passage. On the development
+half its first page is the right one for 29 of 48 mentions with no threshold, and its score separates mentions from
+quiet messages (AUC 0.665).
+
+**The rule (commit `69c0c0a`, branch `feat/hook-reranked-bring`, `recollect._reranked_hits`), fixed now.** Only when
+semantic recall is installed and the hook has brought fewer than two pages by alias, trigger or full-text recall: one
+lookup of the message (`recall_index.recall`, ten pages, gate off, no association, semantic arm on what is already
+embedded, the reranker reading one passage a page within the hook's 5-second budget); among the pages with a reranker
+score, leaving out `90 系统文件/自动化/`, log pages and pages already brought, the first by score is brought, as the page in
+force, when its score is at least **T = 0.14** and leads the best page of another topic by at least **D = 0.10**.
+T and D were chosen on the development half (the most mentions right with at most 3 of 48 quiet messages loud and at
+most 1 wrong page; the cosine as a further condition was tried and did not add), so the development numbers are upper
+estimates: **hook alone 19 of 48 mentions (13 of the 42 unnamed), changed rules 15 of 24, quiet messages loud 3 of 48,
+wrong 0, old 0** (`set45.py run set45dev --embed`), against 7, 1, 7, 1, 0, 0 with the rule off in the same setup.
+
+**Held-out run.** `set45.py run set45held --embed` on the committed code, the extras' Python (`fastembed`, the two 3.0
+models), vault3 with set 45's overlay, every page embedded first; once with the rule as shipped and once with
+`KROUTER_HOOK_RERANKED=0`, the same run, nothing else changed. Mechanical: no model is called, nothing is judged.
+
+**Pass lines (fixed now), held-out half, hook alone, both languages together:** mentions right **at least 14 of 48**;
+quiet messages loud **at most 4 of 48**; wrong pages **at most 1**; old pages **0**. All met: the rule ships on by
+default (with semantic recall installed). Any missed: it ships off (`KROUTER_HOOK_RERANKED=1` to turn it on) and the
+docs say why. **Reported, whatever it shows:** changed rules, unnamed and named mentions, each language, quiet loud by
+kind, pages brought by route, the same with the rule off, the hook's time a message on this machine.
+
+**Not measured here.** What the host then does (the whole subconscious, as sets 57 B and 58 measured it): a page the
+hook brings is one the host no longer has to fetch from the index, but whether answers change is not tested by this
+set.
+
+### Log, set 60
+
+| Date | Event |
+|---|---|
+| 2026-11-30 | Registered (this entry), with the rule committed as `69c0c0a`, before the held-out half was run with it. Development half on vault3 with 1,000 distractor pages (`--crowd 1000`) started before registration, result logged when read. |
+| 2026-11-30 | **Development half with 1,000 distractor pages** (`set45.py run set45dev --embed --crowd 1000`, started before registration, read after it): mentions 19 of 48 (13 of 42 unnamed), changed 16 of 24, quiet loud 4 of 48, wrong 1, old 0. |
+| 2026-11-30 | **Held-out half, run once on `e0b91f7`** (the rule as committed in `69c0c0a`; `set45.py run set45held --embed`, the extras' Python, both 3.0 models; brought pages in `bench/subconscious/results/set60/held-on.jsonl` and `held-off.jsonl`, the printed reports beside them). **Rule on: mentions right 16 of 48** (zh 10 / 24, en 6 / 24; unnamed 9 of 41, named 7 of 7), **changed rules 15 of 24, quiet messages loud 3 of 48** (other sense 2, common word 1), **wrong 0, old 0**; pages brought: alias 13, reranker 17, full-text recall 4. **Rule off, same run:** 8 of 48 (unnamed 2 of 41), changed 7 of 24, quiet loud 2 of 48, wrong 0, old 0. **Against the lines** (at least 14, at most 4 loud, at most 1 wrong, 0 old): **all met; ships on by default with semantic recall installed.** **Time,** the maintainer's 1,668-page vault, a fresh process a message as the hook runs, an 8 GB M2 at load 8.8: 1.2–1.9 s with the rule off, 4.6–5.4 s on (loading the reranker and scoring ten passages; bounded by the hook's 5-second rerank budget, past which the hook brings nothing by this route). Read with: T and D were chosen on the development half; the messages were written by Claude; vault3 is small (110 pages); the host was not run. |

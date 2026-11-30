@@ -72,7 +72,9 @@ uvx --from git+https://github.com/398894496-arch/KRouter krouter demo      # or,
 ## How it works
 
 - **Each message**, the prompt hook looks the message up on your machine. It hands the agent a page when the message
-  names it or clearly matches it; otherwise a few page names, and the agent decides whether to look; for an unrelated
+  names it or clearly matches it, or, with semantic recall installed, when the reranker is confident it is about that
+  page even in other words (new in 3.1, [set 60](bench/memory_honesty/HELDOUT.md): twice as many spoken mentions
+  brought by the hook itself on held-out messages, no wrong page); otherwise a few page names, and the agent decides whether to look; for an unrelated
   message, nothing. That is why it costs a quarter of the tokens of injecting memories into every message.
 - **Each session**, an index of what has been settled goes in front of the agent.
 - **Writing down** happens without you: every turn is recorded locally when it ends, with no model. Distilling those
@@ -146,7 +148,8 @@ the optional team server talk to anything else, and only after you turn them on.
   the gain is in following the vault's connections (set 18). 3.0's semantic recall against BM25 is being measured
   (set 57 A).
 - Semantic recall makes a lookup slower: about 3.8 s in the resident MCP server on an 8 GB M2 (0.2 s without it), and
-  the first embedding of a large vault takes an hour or more on a CPU.
+  each message's hook 4.6–5.4 s instead of 1.2–1.9 s (`KROUTER_HOOK_RERANKED=0` for the old speed); the first
+  embedding of a large vault takes an hour or more on a CPU.
 - On Cursor there is no per-message layer.
 - The benchmarks are ours: registered before each run and reproducible, but no third party has rerun them yet
   ([issue #115](https://github.com/398894496-arch/KRouter/issues/115)).
