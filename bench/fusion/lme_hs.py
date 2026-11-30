@@ -48,6 +48,25 @@ def iso(d: str) -> str:
     return f"{day.replace('/', '-')}T{hm}:00Z"
 
 
+SAMPLE = 100  # 2026-11-30 修订（第 59 套日志）：成本过高，改为按题型分层抽 100 题；种子即登记的 SEED
+
+
+def stratified(items: list[dict], n: int = SAMPLE, seed: int = SEED) -> list[dict]:
+    """`n` of the held-out questions, each type in proportion (largest remainders), drawn with `seed` per type."""
+    by: dict[str, list[dict]] = {}
+    for it in items:
+        by.setdefault(it["question_type"], []).append(it)
+    quota = {t: n * len(xs) / len(items) for t, xs in by.items()}
+    k = {t: int(q) for t, q in quota.items()}
+    for t in sorted(quota, key=lambda t: (-(quota[t] - k[t]), t))[: n - sum(k.values())]:
+        k[t] += 1
+    rnd = random.Random(seed)
+    keep = set()
+    for t in sorted(by):
+        keep |= {it["question_id"] for it in rnd.sample(by[t], k[t])}
+    return [it for it in items if it["question_id"] in keep]
+
+
 def heldout() -> list[dict]:
     import lme
 
@@ -55,7 +74,7 @@ def heldout() -> list[dict]:
     sp = lme.split_of(rows)
     ids = [r["id"] for r in rows if sp[r["id"]] == "heldout"]
     data = {x["question_id"]: x for x in json.loads(DATA.read_text(encoding="utf-8"))}
-    return [data[i] for i in ids]
+    return stratified([data[i] for i in ids])
 
 
 def jsonl(p: Path) -> list[dict]:
