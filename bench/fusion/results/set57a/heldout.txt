@@ -1,0 +1,17 @@
+heldout: 235 questions
+  lexical        212/235  sessions handed over 5.73 a question
+  default        218/235  sessions handed over 5.79 a question
+  semantic_only  215/235  sessions handed over 5.79 a question
+  bm25_matched   202/235  sessions handed over 5.79 a question
+  default - lexical: +6 (gained 10, lost 4), paired 95% CI [-1, +13] questions
+  default - bm25_matched: +16 (gained 22, lost 6), paired 95% CI [+6, +26] questions
+  semantic_only - lexical: +3 (gained 9, lost 6), paired 95% CI [-4, +11] questions
+  default - semantic_only: +3 (gained 8, lost 5), paired 95% CI [-4, +10] questions
+
+by type (questions; lexical, default, semantic_only, bm25_matched):
+  knowledge-update            35; 35, 35, 35, 34
+  multi-session               47; 40, 45, 46, 34
+  single-session-assistant    28; 28, 28, 28, 28
+  single-session-preference   18; 16, 16, 16, 16
+  single-session-user         34; 33, 34, 33, 34
+  temporal-reasoning          73; 60, 60, 57, 56

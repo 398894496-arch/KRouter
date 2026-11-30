@@ -12,8 +12,11 @@
 >   quiet messages touched against 48. LongMemEval's held-out half, 100 questions, the same reader, judged blind by Sonnet 5.5
 >   (set 59): KRouter 89, Hindsight 90, paired 95% CI [−7, +5], no difference shown; Hindsight spent 99 million tokens
 >   extracting while retaining, KRouter called no model; the reader read 15,716 tokens a question from KRouter and 6,744 from
->   Hindsight. Semantic recall against BM25 at the same page count (set 57 A) is still running. Cost: a lookup in the resident
->   MCP server 0.2 → 3.8 s, the hook 0.5 → 1.7 s a message (8 GB M2).
+>   Hindsight.
+>   Retrieval on LongMemEval's held-out half, no model (set 57 A): the default lookup hands over every answer session for
+>   218 of 235 questions, plain BM25 given as many sessions 202 (+16, paired 95% CI [+6, +26]); semantic recall's own
+>   gain over the 2.3.0 engine (212, +6 [−1, +13]) missed its registered line. Cost: a lookup in the resident
+>   MCP server 0.2 → 3.8 s, the hook 0.5 → 1.7 s a message (8 GB M2), 4.6–5.4 s with 3.1's reranked bring (set 60).
 > - **Held-out bench** (200 questions on a synthetic 110-page vault, never tuned on; *not* real traffic). **With 2.3.0's
 >   defaults**, where the host model decides from the receipt's passages: 0 wrong citations, 80 of 80 unanswerable
 >   refused, 117 of 120 answerable right (sets 55 and 56; Claude Sonnet 5.5 as the host; the same 200 answers in two
