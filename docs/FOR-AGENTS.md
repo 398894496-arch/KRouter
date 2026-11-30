@@ -245,8 +245,11 @@ in Claude Code sessions. Their raw per-question output is in `bench/memory_hones
 Where the lead comes from: two rules KRouter has on by default (replaced pages are left out; a weak match is
 refused). BM25 given the same two rules, at KRouter's coverage, is level with it: KRouter cites 37 wrong pages to 43
 and gets 102 right to 96, neither difference significant. basic-memory given the same rules answers only 27 of 200.
-So the fair summary is: the defaults, the receipts and the shared plain-Markdown vault are what it offers; its ranker
-is ordinary. Paraphrases a page does not use can still be refused (102 of 120 answerable questions right).
+On this bench, then, the lead comes from those defaults and the receipts, not from the ranker: the ranker alone is level
+with BM25 here, and on LongMemEval answer accuracy at the same page count (set 55). Following the vault's own
+connections does bring pages BM25 misses: every session the answer needs within five pages for 210 of 235 held-out
+LongMemEval questions, BM25 198 (set 18). Paraphrases a page does not use can still be refused (102 of 120 answerable
+questions right).
 
 Rerun the KRouter rows on any machine with Python 3, no install and no model, in about a second:
 `python3 bench/memory_honesty/run.py --set heldout3 --ci`.

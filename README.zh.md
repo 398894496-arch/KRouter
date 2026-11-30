@@ -26,7 +26,7 @@
 | **LongMemEval**（Hindsight 自己报成绩的基准），100 道留出题，同一个读题模型，Claude Sonnet 5.5 盲判（[第 59 套](bench/memory_honesty/HELDOUT.md#set-59-longmemevals-held-out-half-answer-accuracy-krouter-against-hindsight-with-the-same-reader-and-judge-registered-2026-11-30-before-any-question-was-retained-retrieved-or-read-for-it)） | **89 / 100** | 90 / 100：没有分出差别，配对 95% 置信区间 [−7, +5] |
 | 写入记忆时花的模型 token | **0** | 每段对话约 16,500（第 59 套共 9,900 万） |
 
-怎么读：前几行的宿主模型是 `deepseek-flash`；第 59 套的读题模型也是 `deepseek-flash`，所以准确率不能和任何公开的榜单比；Hindsight 用的是它默认的英文嵌入模型，而这些消息一半是中文；在 LongMemEval 上，读题模型从 KRouter 交的页面里读的 token（每题 15,716）比从 Hindsight 的记忆里读的（6,744）多。3.0 的语义召回在同样页数下能不能赢过纯关键词检索，还在测（第 57 套 A）；在它出结果之前，老实话还是那句：检索和 BM25 打平。欢迎在你自己的机器上帮我们复核：[issue #115](https://github.com/398894496-arch/KRouter/issues/115)。
+怎么读：前几行的宿主模型是 `deepseek-flash`；第 59 套的读题模型也是 `deepseek-flash`，所以准确率不能和任何公开的榜单比；Hindsight 用的是它默认的英文嵌入模型，而这些消息一半是中文；在 LongMemEval 上，读题模型从 KRouter 交的页面里读的 token（每题 15,716）比从 Hindsight 的记忆里读的（6,744）多。3.0 的语义召回在同样页数下能不能赢过纯关键词检索，还在测（第 57 套 A）；在它出结果之前：同样页数下，排序带出的页面让读题模型答对的题和 BM25 一样多（[第 55 套](bench/memory_honesty/HELDOUT.md#set-55-the-round-after-the-outside-review-on-the-defaults-that-would-ship-as-23-registered-2026-11-28-before-any-of-its-runs)）；KRouter 多出来的，是顺着库里的关系带出相关页（[第 18 套](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run)，见下文）。欢迎在你自己的机器上帮我们复核：[issue #115](https://github.com/398894496-arch/KRouter/issues/115)。
 
 ## 安装
 
@@ -59,6 +59,10 @@ uvx --from git+https://github.com/398894496-arch/KRouter krouter demo --lang zh 
 - **记录不用你操心**：每一轮对话结束时，钩子自动在本机记下这一轮，不调模型。夜里再用你同意过一次的模型，把这些记录提炼成页面：每一句都有出处，写成 `provisional`，可以审、可以回滚。不让 agent 在对话中随手往记忆里写，所以一个猜测不会变成规则。
 - **改了主意，新答案取代旧答案**，而不是两个并存；旧页保留，标成已取代。
 - **全部看得见**：记忆就是一个 Markdown 文件夹，用 [Obsidian](https://obsidian.md) 或任何编辑器都能打开；`krouter why` 和 `krouter view` 能看到它记了什么、为什么这样答。
+
+## 联想到相关的一片
+
+一次查询带回五页：三页是对上的，另外最多两页是你的库自己跟它们连着的：链接、取代关系、同一个会话、共同的少见词、经常被一起引用。这是在库自己的关系图上走一遍，不调模型，也不用另外维护一个图数据库。在 LongMemEval 的留出半上，同样各给五页，答案需要的会话全部带到的题，**KRouter 235 道里 210 道，纯 BM25 198 道；跨好几个会话的题，40 对 31**（[第 18 套](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run)）。
 
 ## 能接哪些应用
 
@@ -103,7 +107,7 @@ uvx --from git+https://github.com/398894496-arch/KRouter krouter demo --lang zh 
 ## 它不会做什么
 
 - 只有一个维护者、约 80 星、项目三个多月：这是采用它的主要风险。团队服务、Kubernetes 和 systemd 的配置没在真实集群上跑过。
-- 在 LongMemEval 上，同样页数时检索和 BM25 打平（第 55 套）；3.0 的语义召回对 BM25 还在测（第 57 套 A）。
+- 光看排序，跟 BM25 打平：在 LongMemEval 上，同样页数时答对率没有差别（第 55 套）；多出来的是顺着库里的关系带出相关页（第 18 套）。3.0 的语义召回对 BM25 还在测（第 57 套 A）。
 - 语义召回会让查询变慢：在 8GB 的 M2 上，常驻 MCP 服务里每次约 3.8 秒（不开时 0.2 秒）；大库第一次算向量在 CPU 上要一个多小时。
 - Cursor 上没有每条消息那一层。
 - 测评是我们自己做的：先登记、可以复现，但还没有第三方重跑过（[issue #115](https://github.com/398894496-arch/KRouter/issues/115)）。
