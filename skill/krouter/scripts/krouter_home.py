@@ -106,18 +106,25 @@ def extras_python() -> Path | None:
     return None
 
 
+def in_extras() -> bool:
+    """Whether this process already runs in the extras' environment. By `sys.prefix`, not by the interpreter's path:
+    on Linux and macOS the environment's `bin/python` is a link to the Python that made it, so the resolved paths of
+    the two are the same file while only one of them has fastembed (found by CI on 3.0's PR)."""
+    import sys
+
+    try:
+        return Path(sys.prefix).resolve() == extras_venv().resolve()
+    except OSError:
+        return True
+
+
 def reexec_with_extras(script: str, argv: list[str]) -> None:
     """Run `script` again under the extras' Python when there is one and this process is not already it (the MCP
     server starts as plain `python3`). Returns only when there is nothing to do."""
     import sys
 
     py = extras_python()
-    if py is None or os.environ.get("KROUTER_EXTRAS_ACTIVE") == "1":
-        return
-    try:
-        if Path(sys.executable).resolve() == py.resolve() or Path(sys.prefix).resolve() == extras_venv().resolve():
-            return
-    except OSError:
+    if py is None or os.environ.get("KROUTER_EXTRAS_ACTIVE") == "1" or in_extras():
         return
     os.environ["KROUTER_EXTRAS_ACTIVE"] = "1"
     try:

@@ -218,3 +218,18 @@ def test_fetch_takes_the_half_precision_weights_under_the_local_name(monkeypatch
     weights = [f for f in got if f[0] == "onnx/model.onnx"][0]
     assert weights[1].endswith("onnx/model_fp16.onnx") and weights[2] == semantic.SHA256["onnx/model.onnx"]
     assert semantic.model_dir().name.endswith("-fp16")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the link is how POSIX venvs are made; Windows copies the launcher")
+def test_a_venv_python_linked_to_this_python_still_counts_as_another_environment(tmp_path, monkeypatch):
+    """On Linux and macOS `venv/bin/python` links to the Python that made it: the extras' environment is told apart by
+    `sys.prefix`, not by the resolved interpreter path (or plain `python3` never switches and semantic recall stays off)."""
+    venv = tmp_path / "venv"
+    (venv / "bin").mkdir(parents=True)
+    (venv / "bin" / "python").symlink_to(sys.executable)
+    monkeypatch.setenv("KROUTER_EXTRAS_VENV", str(venv))
+    monkeypatch.setenv("KROUTER_NO_EXTRAS", "")
+    assert krouter_home.extras_python() is not None
+    assert krouter_home.in_extras() is False  # 同一个解释器文件，但不在那个环境里：要切换
+    monkeypatch.setattr(sys, "prefix", str(venv))
+    assert krouter_home.in_extras() is True
