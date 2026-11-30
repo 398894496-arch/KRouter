@@ -36,7 +36,7 @@ Read with: the host for the first rows is `deepseek-flash`; set 59's reader is `
 comparable with any published chart; Hindsight ran with its default English embedding model on messages half in
 Chinese; on LongMemEval the reader read more tokens from KRouter's pages (15,716 a question) than from Hindsight's
 memories (6,744). Whether 3.0's semantic recall beats plain keyword search at the same page count is still running
-(set 57 A); until it says so, the honest line is the old one: retrieval is level with BM25. Help us check all of
+(set 57 A). Until it says so: answer accuracy from the ranker's pages is level with BM25 at the same page count ([set 55](bench/memory_honesty/HELDOUT.md#set-55-the-round-after-the-outside-review-on-the-defaults-that-would-ship-as-23-registered-2026-11-28-before-any-of-its-runs)); following the vault's connections is where KRouter brings more ([set 18](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run), below). Help us check all of
 this on your own machine: [issue #115](https://github.com/398894496-arch/KRouter/issues/115).
 
 ## Install
@@ -79,6 +79,14 @@ uvx --from git+https://github.com/398894496-arch/KRouter krouter demo      # or,
 - **A changed mind replaces the old answer** instead of competing with it; the replaced page stays, marked.
 - **You can see all of it**: the memory is a folder of Markdown you open in [Obsidian](https://obsidian.md) or any
   editor; `krouter why` and `krouter view` show what it holds and why it answered.
+
+## With what is connected to it
+
+A lookup brings five pages: three that match, then up to two that your vault itself connects to them: a link, a
+replacement, the same session, rare words they share, being cited together. It is a walk over the vault's own graph,
+with no model and no graph database to keep. On LongMemEval's held-out half, five pages each, it brings every session
+the answer needs for **210 of 235 questions; plain BM25 at the same five pages, 198; on questions that span several
+sessions, 40 against 31** ([set 18](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run)).
 
 ## Works with
 
@@ -131,8 +139,9 @@ the optional team server talk to anything else, and only after you turn them on.
 
 - One maintainer, about 80 stars, three months old: the main risk in adopting it. The team server and the Kubernetes
   and systemd files have not run on a real cluster.
-- Retrieval is level with BM25 at the same page count on LongMemEval (set 55); 3.0's semantic recall against BM25 is
-  being measured (set 57 A).
+- The ranker alone is level with BM25: on LongMemEval, answer accuracy at the same page count is no different (set 55);
+  the gain is in following the vault's connections (set 18). 3.0's semantic recall against BM25 is being measured
+  (set 57 A).
 - Semantic recall makes a lookup slower: about 3.8 s in the resident MCP server on an 8 GB M2 (0.2 s without it), and
   the first embedding of a large vault takes an hour or more on a CPU.
 - On Cursor there is no per-message layer.
