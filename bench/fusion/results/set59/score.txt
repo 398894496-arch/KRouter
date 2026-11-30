@@ -1,0 +1,24 @@
+== judge: Sonnet 5.5 (primary, blind); 100 questions in both arms
+  KRouter   89/100 = 89% [83, 95]
+  Hindsight 90/100 = 90% [84, 95]
+  KRouter - Hindsight: -1 points, paired 95% CI [-7, +5]; KRouter-only right 5, Hindsight-only right 6
+    knowledge-update           KRouter 15/15  Hindsight 15/15
+    multi-session              KRouter 17/20  Hindsight 18/20
+    single-session-assistant   KRouter 12/12  Hindsight 9/12
+    single-session-preference  KRouter 7/8  Hindsight 8/8
+    single-session-user        KRouter 13/14  Hindsight 14/14
+    temporal-reasoning         KRouter 25/31  Hindsight 26/31
+== judge: deepseek-flash (second opinion); 100 questions in both arms
+  KRouter   88/100 = 88% [81, 94]
+  Hindsight 89/100 = 89% [83, 95]
+  KRouter - Hindsight: -1 points, paired 95% CI [-7, +5]; KRouter-only right 5, Hindsight-only right 6
+    knowledge-update           KRouter 15/15  Hindsight 15/15
+    multi-session              KRouter 17/20  Hindsight 18/20
+    single-session-assistant   KRouter 12/12  Hindsight 9/12
+    single-session-preference  KRouter 7/8  Hindsight 7/8
+    single-session-user        KRouter 12/14  Hindsight 14/14
+    temporal-reasoning         KRouter 25/31  Hindsight 26/31
+judges agree on 198/200 verdicts
+KRouter: reader input 15716 tokens a question
+Hindsight: reader input 6744 tokens a question
+Hindsight extraction while retaining: 90.1M in, 8.65M out over 5798 sessions (consolidation calls not counted); KRouter calls no model to index

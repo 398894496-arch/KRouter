@@ -697,4 +697,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    import krouter_home
+
+    krouter_home.reexec_with_extras(str(Path(__file__).resolve()), sys.argv[1:])
     sys.exit(main())

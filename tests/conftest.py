@@ -26,3 +26,7 @@ os.environ["KROUTER_CLAUDE_MEM_DB"] = str(_ISOLATED / "no-claude-mem.db")
 os.environ["KROUTER_CLAUDE_DESKTOP_RUNNING"] = "0"  # 本机开着的 Claude Desktop 不影响测试；要测"开着"的测试自己设 1
 # 冷热（hot.py）按"今天"算：测试固定今天，免得过两个月后固定的摘要、提示词因为卡变冷而换了顺序
 os.environ.setdefault("KROUTER_TODAY", "2026-11-12")
+# 本机装了语义检索（semantic.py setup）时，测试也不用那个环境和模型：结果要与没装的机器一样。测这两个模块的测试自己换假模型
+os.environ["KROUTER_NO_EXTRAS"] = "1"
+os.environ["KROUTER_SEMANTIC"] = "0"
+os.environ["KROUTER_RERANK"] = "0"

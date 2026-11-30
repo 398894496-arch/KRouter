@@ -50,7 +50,7 @@ sys.path.insert(0, str(HERE))
 from krouter_home import vault_path  # noqa: E402
 import team  # noqa: E402
 
-VERSION = "2.3.0"
+VERSION = "3.0.0"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 ROUTES = ("search", "preference", "correction", "memory", "project", "suggest")
 INSTRUCTIONS = (
@@ -1150,4 +1150,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # 装了可选的语义检索（semantic.py setup）：换到它的 Python 再起服务，查询进程（route_worker）随之也是
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import krouter_home
+
+    krouter_home.reexec_with_extras(str(Path(__file__).resolve()), sys.argv[1:])
     raise SystemExit(main())

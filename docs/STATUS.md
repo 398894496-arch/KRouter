@@ -1,6 +1,16 @@
-> **Current status of `main` (latest release v2.3.0, 2026-11-28). Measured, and what is not.** One-line installs get
+> **Current status of `main` (latest release v3.0.0, 2026-11-30). Measured, and what is not.** One-line installs get
 > the latest release; anything under "Unreleased" in CHANGELOG.md is on `main` only. Every fact an evaluating agent
 > needs, with sources: [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md).
+> - **The subconscious (3.0, 2026-11-30; held-out data, registered before each run): mention something settled before and it comes to mind.** Optional local semantic recall and passage
+>   reranking (`semantic.py setup`, about 600 MB of models). Set 45's held-out half (set 57 B, host `deepseek-flash`): the right
+>   page among the host's candidates 51 → 65 of 72, the host's answers unchanged (mentions 47–48 of 48, changed rules 24 of 24,
+>   no replaced rule stated as current); every registered line met. The same messages and host against Hindsight (set 58):
+>   the same answers at about a quarter of the prompt tokens a message (3,265 vs 13,611; 4,445 vs 14,511), and 13–14 of 48
+>   quiet messages touched against 48. LongMemEval's held-out half, 100 questions, the same reader, judged blind by Sonnet 5.5
+>   (set 59): KRouter 89, Hindsight 90, paired 95% CI [−7, +5], no difference shown; Hindsight spent 99 million tokens
+>   extracting while retaining, KRouter called no model; the reader read 15,716 tokens a question from KRouter and 6,744 from
+>   Hindsight. Semantic recall against BM25 at the same page count (set 57 A) is still running. Cost: a lookup in the resident
+>   MCP server 0.2 → 3.8 s, the hook 0.5 → 1.7 s a message (8 GB M2).
 > - **Held-out bench** (200 questions on a synthetic 110-page vault, never tuned on; *not* real traffic). **With 2.3.0's
 >   defaults**, where the host model decides from the receipt's passages: 0 wrong citations, 80 of 80 unanswerable
 >   refused, 117 of 120 answerable right (sets 55 and 56; Claude Sonnet 5.5 as the host; the same 200 answers in two
@@ -36,7 +46,7 @@
 > - **Lessons across tasks** (held-out; the host model judges from a digest of the cards): the right lesson offered on
 >   14 / 14 (Sonnet 5.5) and 11 / 14 (Haiku 5.5) Chinese tasks with a new subject, 14 / 14 and 13 / 14 in English,
 >   none of the 14 quiet tasks disturbed; cards the agent writes itself passed on set 23 (13 / 16, faithful 92%).
-> - **Releases:** 2.3.0 (2026-11-28): the host model decides what a lookup and a mention bring, with no key and
+> - **Releases:** 3.0.0 (2026-11-30): optional semantic recall and passage reranking, on once set up; the front page on one screen. 2.3.0 (2026-11-28): the host model decides what a lookup and a mention bring, with no key and
 >   nothing sent anywhere (on by default: `KROUTER_ASK_HOST`, `KROUTER_HOOK_HOST`, `KROUTER_INDEX_PAGES`; set 55: on
 >   heldout3 0 wrong citations and 80 of 80 refused, on set 45's held-out half 47 of 48 mentions); no daily cap on
 >   model calls unless you set one. 2.2.1 (2026-11-27): on PyPI as `krouter-memory` (`pip install krouter-memory`; the command is

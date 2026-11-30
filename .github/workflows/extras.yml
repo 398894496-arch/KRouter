@@ -1,0 +1,38 @@
+name: extras
+
+# `semantic.py setup` for real on each OS: the extras' environment, both models downloaded and checked, then semantic
+# recall with the real models and the plain-python3 entry points switching to that environment (scripts/extras_smoke.py).
+on:
+  pull_request:
+    paths:
+      - "skill/krouter/scripts/semantic.py"
+      - "skill/krouter/scripts/rerank.py"
+      - "skill/krouter/scripts/krouter_home.py"
+      - "skill/krouter/scripts/pyfind.sh"
+      - "skill/krouter/scripts/recall_index.py"
+      - "skill/krouter/scripts/route_knowledge.py"
+      - "skill/krouter/scripts/session_hook.py"
+      - "skill/krouter/scripts/mcp_server.py"
+      - "scripts/extras_smoke.py"
+      - ".github/workflows/extras.yml"
+  workflow_dispatch:
+
+jobs:
+  setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: semantic.py setup (environment, fastembed, both models)
+        run: python skill/krouter/scripts/semantic.py setup
+      - name: status
+        run: python skill/krouter/scripts/semantic.py status
+      - name: smoke (real models, plain-python3 entry points)
+        run: python scripts/extras_smoke.py

@@ -545,6 +545,9 @@ def _choose(vault: Path, found: list[dict], today: date) -> list[dict]:
                                                    f["span"][0]))
 
 
+HOOK_RERANK_BUDGET = 5.0  # 秒；钩子总超时 10 秒（hooks.json）
+HOOK_RERANK = "0"  # 第 45 套开发半：钩子里重排对候选没有帮助（40/20 对 40/20），还要多 3 秒
+HOOK_PAGES = 10  # `KROUTER_HOOK_RERANK=0`：钩子里不做段落重排
 _RANKED: dict = {}  # 同一句话在一次钩子里会被问两回（钩子自己的全文一路、给模型挑候选）：只查一遍
 
 
@@ -562,7 +565,21 @@ def _ranked(vault: Path, said: str) -> dict | None:
     if _RANKED.get("key") == key:
         return _RANKED["res"]
     try:
-        res = ri.recall(vault, said, refresh_first=False, assoc=False, conflict=True)
+        import rerank
+
+        # 钩子有固定超时：段落重排每页只读最好的一段，连加载模型最多 HOOK_RERANK_BUDGET 秒，超了就用关键词排序
+        try:
+            budget = float(os.environ.get("KROUTER_HOOK_RERANK_BUDGET") or HOOK_RERANK_BUDGET)
+        except ValueError:
+            budget = HOOK_RERANK_BUDGET
+        import semantic
+
+        hook_rr = os.environ.get("KROUTER_HOOK_RERANK", HOOK_RERANK).strip() != "0"
+        # 语义一路在钩子里只用已经算好的向量（新页由查询、夜间任务或 semantic.py build 补算），不在这里现算
+        with rerank.limits(passages=1, budget=budget, off=not hook_rr), semantic.limits(budget=0):
+            # 前 10 页：直接递页只看第一页（_recall_hits），给宿主的候选要跳过日志、会话摘录后还剩三页（语义一路
+            # 会带来这类页）
+            res = ri.recall(vault, said, limit=HOOK_PAGES, refresh_first=False, assoc=False, conflict=True)
     except Exception:  # noqa: BLE001
         res = None
     _RANKED.update(key=key, res=res)
@@ -721,22 +738,63 @@ def candidates(vault: Path, said: str, have: set[str], k: int = JUDGE_K, today: 
     if not said or len(said) > PROSE_MAX or weight(said) < JUDGE_MIN_WEIGHT:
         return []
     res = _ranked(vault, said) or {}
-    out: list[dict] = []
-    for h in res.get("hits") or []:
-        if h.get("tier") in ("log", "dead"):
-            continue
-        cur = current(vault, zones.real(vault, h["rel"]), today)
-        if cur is None or cur[0] in have or any(c["real"] == cur[0] for c in out):
-            continue
-        fm = (page(vault, cur[0]) or ({}, ""))[0]
-        if (fm.get("type") or "").lower() in LOG_TYPES:
-            continue
-        d = describe(vault, cur[0], "", "", today)
-        out.append({"rel": d["rel"], "real": cur[0], "how": d["how"],
-                    "title": re.sub(r"\s+", " ", str(fm.get("title") or Path(cur[0]).stem)).strip()})
-        if len(out) >= k:
-            break
+
+    def allowed(rels, limit: int) -> list[dict]:
+        got: list[dict] = []
+        for rel, tier in rels:
+            if tier in ("log", "dead"):
+                continue
+            cur = current(vault, zones.real(vault, rel), today)
+            if cur is None or cur[0] in have or any(c["real"] == cur[0] for c in got):
+                continue
+            fm = (page(vault, cur[0]) or ({}, ""))[0]
+            if (fm.get("type") or "").lower() in LOG_TYPES:
+                continue
+            d = describe(vault, cur[0], "", "", today)
+            got.append({"rel": d["rel"], "real": cur[0], "how": d["how"],
+                        "title": re.sub(r"\s+", " ", str(fm.get("title") or Path(cur[0]).stem)).strip()})
+            if len(got) >= limit:
+                break
+        return got
+
+    sem = _semantic_pages(vault, said)
+    hits = res.get("hits") or []
+    if sem:
+        hits = sorted(hits, key=lambda h: -(h.get("score") or 0.0))  # 字面这一路按字面分数排，语义单独算一路
+    out = allowed(((h["rel"], h.get("tier")) for h in hits), k)
+    if sem:
+        # 语义一路（semantic.py）：两边都先去掉不能当候选的页（日志、会话摘录、失效页），再按名次倒数合并（RRF）
+        near = allowed(((r, None) for r in sem), k)
+        score: dict[str, float] = {}
+        pick: dict[str, dict] = {}
+        for lst in (out, near):
+            for i, c in enumerate(lst):
+                score[c["real"]] = score.get(c["real"], 0.0) + 1.0 / (60 + i + 1)
+                pick.setdefault(c["real"], c)
+        out = [pick[r] for r in sorted(score, key=lambda r: -score[r])][:k]
     return out
+
+
+def _semantic_pages(vault: Path, said: str) -> list[str]:
+    """The semantic arm's closest pages to the message, from what is already embedded (nothing is embedded here)."""
+    import sqlite3
+
+    import recall_index as ri
+    import semantic
+
+    if not semantic.available():
+        return []
+    db = ri.cache_path(vault)
+    try:
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    except sqlite3.Error:
+        return []
+    try:
+        with semantic.limits(budget=0):
+            got = semantic.search(vault, said, con, db, k=20)
+    finally:
+        con.close()
+    return [r for r, _ in got or []]
 
 
 def judge_prompt(text: str, cands: list[dict], lang: str) -> str:
