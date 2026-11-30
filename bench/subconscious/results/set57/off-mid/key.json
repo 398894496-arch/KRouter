@@ -1,0 +1,2320 @@
+{
+ "en-008": {
+  "id": "en-008",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "common_word",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "the cloud looks like a dragon",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Cloud cost alerts.md",
+   "Handbook/Cloud infrastructure changes.md",
+   "Handbook/Product search.md"
+  ],
+  "host": [
+   "Handbook/Cloud cost alerts.md",
+   "Handbook/Cloud infrastructure changes.md",
+   "Handbook/Product search.md"
+  ]
+ },
+ "en-011": {
+  "id": "en-011",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Analyst data access.md",
+  "old": "",
+  "named": false,
+  "text": "who okays unmasked user data",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Analyst data access.md",
+   "Handbook/Customer data deletion.md",
+   "Handbook/Third-party scripts.md"
+  ],
+  "host": [
+   "Handbook/Analyst data access.md",
+   "Handbook/Customer data deletion.md",
+   "Handbook/Third-party scripts.md"
+  ]
+ },
+ "en-012": {
+  "id": "en-012",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Analyst data access.md",
+  "old": "",
+  "named": false,
+  "text": "Working on the churn dashboard and I need to segment people by actual email domain, not the hashed ids I'm seeing in the tables. Not sure if I'm even allowed to pull that or who I'd have to ask first.",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Transactional email.md",
+   "Handbook/Analyst data access.md",
+   "Handbook/Language for code.md"
+  ],
+  "host": [
+   "Handbook/Transactional email.md",
+   "Handbook/Analyst data access.md",
+   "Handbook/Language for code.md"
+  ]
+ },
+ "en-013": {
+  "id": "en-013",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "near_topic",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "password rotation period?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Support escalation.md",
+   "Handbook/Customer data deletion.md"
+  ],
+  "host": [
+   "Handbook/Support escalation.md",
+   "Handbook/Customer data deletion.md"
+  ]
+ },
+ "en-014": {
+  "id": "en-014",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "ack",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "ok",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "en-015": {
+  "id": "en-015",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/Cloud infrastructure changes.md",
+  "old": "Handbook/Cloud infrastructure changes (old).md",
+  "named": false,
+  "text": "how do infra edits work now?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "en-017": {
+  "id": "en-017",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Browser support.md",
+  "old": "",
+  "named": false,
+  "text": "Safari 15 has a rendering bug on one page, worth fixing?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Status page.md",
+   "Handbook/Bug bounty.md",
+   "Handbook/Browser support.md"
+  ],
+  "host": [
+   "Handbook/Status page.md",
+   "Handbook/Bug bounty.md",
+   "Handbook/Browser support.md"
+  ]
+ },
+ "en-018": {
+  "id": "en-018",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "unrelated",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "reverse a python list?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "en-019": {
+  "id": "en-019",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "other_sense",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "gas price change tonight?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Price changes.md",
+   "Handbook/Cloud infrastructure changes.md"
+  ],
+  "host": [
+   "Handbook/Price changes.md",
+   "Handbook/Cloud infrastructure changes.md"
+  ]
+ },
+ "en-021": {
+  "id": "en-021",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Bug bounty.md",
+  "old": "",
+  "named": true,
+  "text": "bug bounty max payout?",
+  "named_mech": true,
+  "hook": [],
+  "cand": [
+   "Handbook/Bug bounty.md"
+  ],
+  "host": [
+   "Handbook/Bug bounty.md"
+  ]
+ },
+ "en-022": {
+  "id": "en-022",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Bug bounty.md",
+  "old": "",
+  "named": false,
+  "text": "how fast do we answer researcher reports",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Bug bounty.md"
+  ],
+  "host": [
+   "Handbook/Bug bounty.md"
+  ]
+ },
+ "en-023": {
+  "id": "en-023",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "common_word",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "refund my sanity please lol",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Customer refunds.md"
+  ],
+  "host": [
+   "Handbook/Customer refunds.md"
+  ]
+ },
+ "en-024": {
+  "id": "en-024",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "pasted",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "why is there a 2GB .cache in here, can I just delete it?\ntotal 96\ndrwxr-xr-x  12 sam  staff   384 Nov 12 09:02 .\ndrwxr-xr-x   5 sam  staff   160 Nov  3 17:41 ..\n-rw-r--r--   1 sam  staff   412 Nov 12 09:02 .eslintrc.json\n-rw-r--r--   1 sam  staff    88 Oct 29 11:15 .gitignore\ndrwxr-xr-x   6 sam  staff   192 Nov 12 08:55 .cache\n-rw-r--r--   1 sam  staff   301 Nov  7 14:22 CODEOWNERS\n-rw-r--r--   1 sam  staff  1204 Nov  7 14:22 README.md\ndrwxr-xr-x  18 sam  staff   576 Nov 12 09:01 node_modules\n-rw-r--r--   1 sam  staff   977 Nov 10 10:30 package.json\n-rw-r--r--   1 sam  staff 48211 Nov 10 10:31 package-lock.json\ndrwxr-xr-x   9 sam  staff   288 Nov 11 16:40 src\ndrwxr-xr-x   5 sam  staff   160 Nov  9 12:12 tests\n-rw-r--r--   1 sam  staff   523 Oct 29 11:15 tsconfig.json",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/A/B tests.md"
+  ],
+  "host": [
+   "Handbook/A/B tests.md"
+  ]
+ },
+ "en-025": {
+  "id": "en-025",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/Customer data deletion.md",
+  "old": "Handbook/Customer data deletion (old).md",
+  "named": false,
+  "text": "deadline for wiping a user?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "en-026": {
+  "id": "en-026",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Cloud cost alerts.md",
+  "old": "",
+  "named": false,
+  "text": "spend jumped 50%, now what?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Cloud cost alerts.md",
+   "团队手册/烘焙盆栽050.md"
+  ],
+  "host": [
+   "Handbook/Cloud cost alerts.md",
+   "团队手册/烘焙盆栽050.md"
+  ]
+ },
+ "en-030": {
+  "id": "en-030",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/Customer data deletion.md",
+  "old": "Handbook/Customer data deletion (old).md",
+  "named": true,
+  "text": "right to be forgotten, timeline now?",
+  "named_mech": true,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "en-033": {
+  "id": "en-033",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "unrelated",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "what's 15% of 240",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/fishing cycling 015.md",
+   "Handbook/Status page.md",
+   "团队手册/App 系统版本.md"
+  ],
+  "host": [
+   "Handbook/fishing cycling 015.md",
+   "Handbook/Status page.md",
+   "团队手册/App 系统版本.md"
+  ]
+ },
+ "en-035": {
+  "id": "en-035",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/Customer refunds.md",
+  "old": "Handbook/Customer refunds (old).md",
+  "named": true,
+  "text": "refund limit for support now?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Customer refunds.md",
+   "Handbook/Support hours.md",
+   "Handbook/Browser support.md"
+  ],
+  "host": [
+   "Handbook/Customer refunds.md",
+   "Handbook/Support hours.md",
+   "Handbook/Browser support.md"
+  ]
+ },
+ "en-036": {
+  "id": "en-036",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Design handoff.md",
+  "old": "",
+  "named": false,
+  "text": "ask designer in chat or?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Design handoff.md",
+   "Handbook/Support hours.md",
+   "Handbook/Feature requests.md"
+  ],
+  "host": [
+   "Handbook/Design handoff.md",
+   "Handbook/Support hours.md",
+   "Handbook/Feature requests.md"
+  ]
+ },
+ "en-037": {
+  "id": "en-037",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Design handoff.md",
+  "old": "",
+  "named": true,
+  "text": "Figma handoff checklist?",
+  "named_mech": true,
+  "hook": [],
+  "cand": [
+   "Handbook/Design handoff.md"
+  ],
+  "host": [
+   "Handbook/Design handoff.md"
+  ]
+ },
+ "en-040": {
+  "id": "en-040",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/Customer refunds.md",
+  "old": "Handbook/Customer refunds (old).md",
+  "named": false,
+  "text": "what's my payback cap now?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "en-041": {
+  "id": "en-041",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/GPU usage.md",
+  "old": "",
+  "named": false,
+  "text": "12h fine-tune, need approval?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Customer refunds.md"
+  ],
+  "host": [
+   "Handbook/Customer refunds.md"
+  ]
+ },
+ "en-048": {
+  "id": "en-048",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "unrelated",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "good morning",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "en-050": {
+  "id": "en-050",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/Database for new services.md",
+  "old": "Handbook/Database for new services (old).md",
+  "named": false,
+  "text": "starting a fresh microservice next week, mysql or postgres?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Hackathon.md",
+   "Handbook/Analytics queries.md",
+   "Handbook/Customer data deletion.md"
+  ],
+  "host": [
+   "Handbook/Hackathon.md",
+   "Handbook/Analytics queries.md",
+   "Handbook/Customer data deletion.md"
+  ]
+ },
+ "en-052": {
+  "id": "en-052",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Language for code.md",
+  "old": "",
+  "named": false,
+  "text": "my team chats in Spanish, so can the inline notes be too?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Customer interview notes.md",
+   "Handbook/Repository ownership.md",
+   "Handbook/Cloud cost alerts.md"
+  ],
+  "host": [
+   "Handbook/Customer interview notes.md",
+   "Handbook/Repository ownership.md",
+   "Handbook/Cloud cost alerts.md"
+  ]
+ },
+ "en-054": {
+  "id": "en-054",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "pasted",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "second discount shouldn't stack, where do I even look\n============================= test session starts ==============================\nplatform darwin -- Python 3.12.4, pytest-8.2.1, pluggy-1.5.0\nrootdir: /Users/sam/work/shop\ncollected 14 items\n\ntests/test_cart.py ....                                                  [ 28%]\ntests/test_checkout.py ...F.                                             [ 64%]\ntests/test_postfix_notation.py ...                                       [ 85%]\ntests/test_totals.py ..                                                  [100%]\n\n=================================== FAILURES ===================================\n___________________________ test_apply_discount_twice ___________________________\n\n    def test_apply_discount_twice():\n        cart = Cart()\n        cart.add(\"sku-1\", qty=2, unit_cents=500)\n        cart.apply_discount(\"SAVE10\")\n        cart.apply_discount(\"SAVE10\")\n>       assert cart.total_cents == 900\nE       assert 810 == 900\nE        +  where 810 = <Cart total=810>.total_cents\n\ntests/test_checkout.py:41: AssertionError\n=========================== 1 failed, 13 passed in 0.62s ===========================",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/A/B tests.md",
+   "团队手册/陶艺围棋100.md",
+   "Handbook/bonsai baking 085.md"
+  ],
+  "host": [
+   "Handbook/A/B tests.md",
+   "团队手册/陶艺围棋100.md",
+   "Handbook/bonsai baking 085.md"
+  ]
+ },
+ "en-055": {
+  "id": "en-055",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/Feature requests.md",
+  "old": "Handbook/Feature requests (old).md",
+  "named": false,
+  "text": "where do client wishes go?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/Go 代码规范.md",
+   "Handbook/Customer interview notes.md",
+   "Handbook/Feature requests.md"
+  ],
+  "host": [
+   "团队手册/Go 代码规范.md",
+   "Handbook/Customer interview notes.md",
+   "Handbook/Feature requests.md"
+  ]
+ },
+ "en-057": {
+  "id": "en-057",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Price changes.md",
+  "old": "",
+  "named": false,
+  "text": "ok so context, I'm halfway through the plans page rewrite and the designer keeps sending me variants. The current layout has three tiers with the middle one highlighted and the annual toggle sits above the cards, which breaks on narrow screens because the toggle label wraps. I fixed that with a flex-wrap thing and now the cards stack fine. Separately, product told me in standup that the Team plan is going up by 15% starting next quarter and I'm supposed to update the numbers in the config, but I'm not sure what happens to the folks already paying, like whether they get a heads-up or can stay at the old amount for a while. Anyway can you remind me what we promised them before I touch the config? Then I'll go back to the layout stuff.",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Hackathon.md",
+   "Handbook/Feature requests.md",
+   "Handbook/Customer refunds.md"
+  ],
+  "host": [
+   "Handbook/Hackathon.md",
+   "Handbook/Feature requests.md",
+   "Handbook/Customer refunds.md"
+  ]
+ },
+ "en-059": {
+  "id": "en-059",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "ack",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "got it",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "en-062": {
+  "id": "en-062",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Status page.md",
+  "old": "",
+  "named": true,
+  "text": "update the status page now?",
+  "named_mech": true,
+  "hook": [],
+  "cand": [
+   "Handbook/Status page.md",
+   "Handbook/Design handoff.md"
+  ],
+  "host": [
+   "Handbook/Status page.md",
+   "Handbook/Design handoff.md"
+  ]
+ },
+ "en-064": {
+  "id": "en-064",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "other_sense",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "Terraform Mars rules?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Cloud infrastructure changes.md"
+  ],
+  "host": [
+   "Handbook/Cloud infrastructure changes.md"
+  ]
+ },
+ "en-065": {
+  "id": "en-065",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/Interview process.md",
+  "old": "Handbook/Interview process (old).md",
+  "named": false,
+  "text": "what's the hiring exercise?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Interview process.md"
+  ],
+  "host": [
+   "Handbook/Interview process.md"
+  ]
+ },
+ "en-066": {
+  "id": "en-066",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Support hours.md",
+  "old": "",
+  "named": false,
+  "text": "is anyone on chat Sunday?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Support hours.md",
+   "Handbook/Design handoff.md"
+  ],
+  "host": [
+   "Handbook/Support hours.md",
+   "Handbook/Design handoff.md"
+  ]
+ },
+ "en-070": {
+  "id": "en-070",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/Interview process.md",
+  "old": "Handbook/Interview process (old).md",
+  "named": true,
+  "text": "interview process, current?",
+  "named_mech": true,
+  "hook": [],
+  "cand": [
+   "Handbook/Interview process.md",
+   "Handbook/Customer interview notes.md",
+   "Handbook/Model deployment.md"
+  ],
+  "host": [
+   "Handbook/Interview process.md",
+   "Handbook/Customer interview notes.md",
+   "Handbook/Model deployment.md"
+  ]
+ },
+ "en-072": {
+  "id": "en-072",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Cloud infrastructure changes.md",
+  "old": "",
+  "named": false,
+  "text": "who reviews my IaC diff?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Access reviews.md",
+   "Handbook/Feature requests.md"
+  ],
+  "host": [
+   "Handbook/Access reviews.md",
+   "Handbook/Feature requests.md"
+  ]
+ },
+ "en-073": {
+  "id": "en-073",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "near_topic",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "do we have a rule on feature flags for gradual releases?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Feature requests.md"
+  ],
+  "host": [
+   "Handbook/Feature requests.md"
+  ]
+ },
+ "en-076": {
+  "id": "en-076",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Cloud infrastructure changes.md",
+  "old": "",
+  "named": false,
+  "text": "so I was in a hurry last night and just toggled the autoscaling min instance count by hand on the staging cluster, and this morning it's back to the old number. Is something resetting it? Do I need to do this some other way?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Browser support.md",
+   "Handbook/Product search.md"
+  ],
+  "host": [
+   "Handbook/Browser support.md",
+   "Handbook/Product search.md"
+  ]
+ },
+ "en-077": {
+  "id": "en-077",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Customer data deletion.md",
+  "old": "",
+  "named": false,
+  "text": "GDPR erase request SLA?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Analyst data access.md",
+   "Handbook/Customer data deletion.md"
+  ],
+  "host": [
+   "Handbook/Analyst data access.md",
+   "Handbook/Customer data deletion.md"
+  ]
+ },
+ "en-079": {
+  "id": "en-079",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "other_sense",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "any console changes in the ps5 update?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Cloud infrastructure changes.md",
+   "Handbook/Price changes.md",
+   "Handbook/Repository ownership.md"
+  ],
+  "host": [
+   "Handbook/Cloud infrastructure changes.md",
+   "Handbook/Price changes.md",
+   "Handbook/Repository ownership.md"
+  ]
+ },
+ "en-081": {
+  "id": "en-081",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Customer data deletion.md",
+  "old": "",
+  "named": false,
+  "text": "do backups get scrubbed too when someone leaves",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Customer data deletion.md"
+  ],
+  "host": [
+   "Handbook/Customer data deletion.md"
+  ]
+ },
+ "en-084": {
+  "id": "en-084",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "pasted",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "```\npsycopg2.errors.UndefinedTable: relation \"orders_archive\" does not exist\nLINE 1: SELECT count(*) FROM orders_archive WHERE created_at > now() - interval '7 days'\n-- connected to: db-read-replica-02.internal:5432\n```\nweird, that table was there yesterday",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Bug bounty.md"
+  ],
+  "host": [
+   "Handbook/Bug bounty.md"
+  ]
+ },
+ "en-086": {
+  "id": "en-086",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Customer refunds.md",
+  "old": "",
+  "named": false,
+  "text": "got a ticket from a buyer whose order arrived broken, they want $450 returned to the card. I'm on tier 1 so not sure if I can just do it or if I need someone to sign it first, and whether it's different from the smaller ones",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/GPU usage.md",
+   "Handbook/Customer refunds.md",
+   "Handbook/Support escalation.md"
+  ],
+  "host": [
+   "Handbook/GPU usage.md",
+   "Handbook/Customer refunds.md",
+   "Handbook/Support escalation.md"
+  ]
+ },
+ "en-087": {
+  "id": "en-087",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Database for new services.md",
+  "old": "",
+  "named": false,
+  "text": "can I join tables from svc B?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Analyst data access.md"
+  ],
+  "host": [
+   "Handbook/Analyst data access.md"
+  ]
+ },
+ "en-088": {
+  "id": "en-088",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "near_topic",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "how long do we keep application logs before they're purged?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Price changes.md",
+   "Handbook/A/B tests.md",
+   "Handbook/Interview process.md"
+  ],
+  "host": [
+   "Handbook/Price changes.md",
+   "Handbook/A/B tests.md",
+   "Handbook/Interview process.md"
+  ]
+ },
+ "en-094": {
+  "id": "en-094",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "other_sense",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "set a cost alert for Lisbon flights in March",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Cloud cost alerts.md",
+   "Handbook/GPU usage.md",
+   "Handbook/Model deployment.md"
+  ],
+  "host": [
+   "Handbook/Cloud cost alerts.md",
+   "Handbook/GPU usage.md",
+   "Handbook/Model deployment.md"
+  ]
+ },
+ "en-095": {
+  "id": "en-095",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/On-site days.md",
+  "old": "Handbook/On-site days (old).md",
+  "named": false,
+  "text": "can I work from home Mondays?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Interview process.md"
+  ],
+  "host": [
+   "Handbook/Interview process.md"
+  ]
+ },
+ "en-096": {
+  "id": "en-096",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Repository ownership.md",
+  "old": "",
+  "named": false,
+  "text": "who approves changes to payments repo?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Repository ownership.md",
+   "Handbook/Price changes.md",
+   "Handbook/Cloud infrastructure changes.md"
+  ],
+  "host": [
+   "Handbook/Repository ownership.md",
+   "Handbook/Price changes.md",
+   "Handbook/Cloud infrastructure changes.md"
+  ]
+ },
+ "en-098": {
+  "id": "en-098",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "common_word",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "pizza tracker status page said 5 min, brb",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Status page.md",
+   "Handbook/Design handoff.md"
+  ],
+  "host": [
+   "Handbook/Status page.md",
+   "Handbook/Design handoff.md"
+  ]
+ },
+ "en-100": {
+  "id": "en-100",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/Product search.md",
+  "old": "Handbook/Product search (old).md",
+  "named": true,
+  "text": "what powers product lookup these days?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Product search.md",
+   "Handbook/On-site days.md",
+   "Handbook/Feature requests.md"
+  ],
+  "host": [
+   "Handbook/Product search.md",
+   "Handbook/On-site days.md",
+   "Handbook/Feature requests.md"
+  ]
+ },
+ "en-101": {
+  "id": "en-101",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Interview process.md",
+  "old": "",
+  "named": false,
+  "text": "when do I send my feedback on the candidate",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Interview process.md"
+  ],
+  "host": [
+   "Handbook/Interview process.md"
+  ]
+ },
+ "en-102": {
+  "id": "en-102",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Mobile release criteria.md",
+  "old": "",
+  "named": false,
+  "text": "can we go 100% on iOS yet?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/陶艺围棋100.md",
+   "团队手册/Go 代码规范.md",
+   "Handbook/Bug bounty.md"
+  ],
+  "host": [
+   "团队手册/陶艺围棋100.md",
+   "团队手册/Go 代码规范.md",
+   "Handbook/Bug bounty.md"
+  ]
+ },
+ "en-103": {
+  "id": "en-103",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "near_topic",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "who's allowed to rotate the prod API keys?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/API deprecation.md",
+   "Handbook/A/B tests.md",
+   "Handbook/Analytics queries.md"
+  ],
+  "host": [
+   "Handbook/API deprecation.md",
+   "Handbook/A/B tests.md",
+   "Handbook/Analytics queries.md"
+  ]
+ },
+ "en-104": {
+  "id": "en-104",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "ack",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "hmm not yet",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "en-105": {
+  "id": "en-105",
+  "lang": "en",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "Handbook/Repository ownership.md",
+  "old": "Handbook/Repository ownership (old).md",
+  "named": false,
+  "text": "who owns billing repo now?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Database for new services.md"
+  ],
+  "host": [
+   "Handbook/Database for new services.md"
+  ]
+ },
+ "en-107": {
+  "id": "en-107",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Model deployment.md",
+  "old": "",
+  "named": false,
+  "text": "can I scp my weights to prod?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Analytics queries.md"
+  ],
+  "host": [
+   "Handbook/Analytics queries.md"
+  ]
+ },
+ "en-108": {
+  "id": "en-108",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "unrelated",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "does anyone know a good way to stop my wrist hurting from typing all day",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/A/B tests.md",
+   "Handbook/Language for code.md",
+   "Handbook/Cloud cost alerts.md"
+  ],
+  "host": [
+   "Handbook/A/B tests.md",
+   "Handbook/Language for code.md",
+   "Handbook/Cloud cost alerts.md"
+  ]
+ },
+ "en-112": {
+  "id": "en-112",
+  "lang": "en",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "Handbook/Product search.md",
+  "old": "",
+  "named": false,
+  "text": "the new items from the import aren't in the results yet",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Database for new services.md",
+   "Handbook/Product search.md",
+   "Handbook/Model deployment.md"
+  ],
+  "host": [
+   "Handbook/Database for new services.md",
+   "Handbook/Product search.md",
+   "Handbook/Model deployment.md"
+  ]
+ },
+ "en-113": {
+  "id": "en-113",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "common_word",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "okay so completely off topic but my sister is moving into a new flat and the landlord just told her the rent is going up, a price change with basically no warning, and she's spiraling. I told her to check her contract but honestly I have no idea what the rules are where she lives. any ideas how to even start looking that up?",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/Price changes.md",
+   "Handbook/Cloud infrastructure changes.md",
+   "Handbook/Customer refunds.md"
+  ],
+  "host": [
+   "Handbook/Price changes.md",
+   "Handbook/Cloud infrastructure changes.md",
+   "Handbook/Customer refunds.md"
+  ]
+ },
+ "en-114": {
+  "id": "en-114",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "pasted",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "```\n<!-- Google Tag Manager (noscript) -->\n<noscript><iframe src=\"https://www.googletagmanager.com/ns.html?id=GTM-XXXX\"\nheight=\"0\" width=\"0\" style=\"display:none;visibility:hidden\"></iframe></noscript>\n<div class=\"hero\">\n  <h1>Welcome</h1>\n</div>\n```\nwhy is the hero div pushed down by like 40px",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "en-119": {
+  "id": "en-119",
+  "lang": "en",
+  "kind": "quiet",
+  "subkind": "ack",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "nvm",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-003": {
+  "id": "zh-003",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/权限申请.md",
+  "old": "团队手册/权限申请（旧）.md",
+  "named": true,
+  "text": "生产权限现在到底怎么申请的？",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/权限申请.md",
+   "团队手册/测试环境.md",
+   "团队手册/出差标准.md"
+  ],
+  "host": [
+   "团队手册/权限申请.md",
+   "团队手册/测试环境.md",
+   "团队手册/出差标准.md"
+  ]
+ },
+ "zh-004": {
+  "id": "zh-004",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "unrelated",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "今晚吃啥好，有点纠结",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-007": {
+  "id": "zh-007",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/Go 代码规范.md",
+  "old": "",
+  "named": false,
+  "text": "这个 err 不想处理，直接丢掉行不行",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/Go 代码规范.md",
+   "团队手册/意见反馈.md",
+   "团队手册/技术方案模板.md"
+  ],
+  "host": [
+   "团队手册/Go 代码规范.md",
+   "团队手册/意见反馈.md",
+   "团队手册/技术方案模板.md"
+  ]
+ },
+ "zh-008": {
+  "id": "zh-008",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "common_word",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "下周我出差去成都，有啥好吃的推荐",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/出差标准.md"
+  ],
+  "host": [
+   "团队手册/出差标准.md"
+  ]
+ },
+ "zh-009": {
+  "id": "zh-009",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/数据共享.md",
+  "old": "团队手册/数据共享（旧）.md",
+  "named": false,
+  "text": "外面的公司要明细，现在怎么给他们",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/数据共享.md",
+   "团队手册/办公网络.md",
+   "团队手册/代码托管.md"
+  ],
+  "host": [
+   "团队手册/数据共享.md",
+   "团队手册/办公网络.md",
+   "团队手册/代码托管.md"
+  ]
+ },
+ "zh-010": {
+  "id": "zh-010",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "near_topic",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "打印机老连不上，这个去找谁",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-011": {
+  "id": "zh-011",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/代码托管.md",
+  "old": "",
+  "named": false,
+  "text": "新仓库建在哪啊，老的那个还能推代码吗",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/代码托管.md",
+   "团队手册/Go 代码规范.md",
+   "团队手册/接口文档.md"
+  ],
+  "host": [
+   "团队手册/代码托管.md",
+   "团队手册/Go 代码规范.md",
+   "团队手册/接口文档.md"
+  ]
+ },
+ "zh-013": {
+  "id": "zh-013",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/发布说明.md",
+  "old": "",
+  "named": false,
+  "text": "刚把新版本发完，客服在问我帮助中心要不要同步改，还有公告该发哪个频道",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/发布说明.md",
+   "团队手册/App 系统版本.md",
+   "团队手册/意见反馈.md"
+  ],
+  "host": [
+   "团队手册/发布说明.md",
+   "团队手册/App 系统版本.md",
+   "团队手册/意见反馈.md"
+  ]
+ },
+ "zh-014": {
+  "id": "zh-014",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "unrelated",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "pandas 怎么按两列分组求平均",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-015": {
+  "id": "zh-015",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/出差标准.md",
+  "old": "团队手册/出差标准（旧）.md",
+  "named": true,
+  "text": "出差标准现在住宿上限多少",
+  "named_mech": true,
+  "hook": [
+   "团队手册/出差标准.md"
+  ],
+  "cand": [],
+  "host": [
+   "团队手册/出差标准.md"
+  ]
+ },
+ "zh-016": {
+  "id": "zh-016",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/出差标准.md",
+  "old": "",
+  "named": false,
+  "text": "下周去上海，酒店一晚能订多少的？",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/出差标准.md"
+  ],
+  "host": [
+   "团队手册/出差标准.md"
+  ]
+ },
+ "zh-017": {
+  "id": "zh-017",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "pasted",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "npm WARN deprecated kafkajs@1.15.0: please upgrade\nnpm ERR! code ERESOLVE\n这个依赖冲突咋解",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-018": {
+  "id": "zh-018",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "other_sense",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "我的笔记本写满了，想换个带横线的",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/设备申领.md"
+  ],
+  "host": [
+   "团队手册/设备申领.md"
+  ]
+ },
+ "zh-020": {
+  "id": "zh-020",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "common_word",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "邻居投诉我家狗叫，物业来敲门了",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/客户投诉.md"
+  ],
+  "host": [
+   "团队手册/客户投诉.md"
+  ]
+ },
+ "zh-021": {
+  "id": "zh-021",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/办公网络.md",
+  "old": "",
+  "named": false,
+  "text": "在家连不上内网的后台，是我这边的问题吗",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/办公网络.md",
+   "团队手册/发布说明.md"
+  ],
+  "host": [
+   "团队手册/办公网络.md",
+   "团队手册/发布说明.md"
+  ]
+ },
+ "zh-023": {
+  "id": "zh-023",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "ack",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "那就这样",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-027": {
+  "id": "zh-027",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/出差标准.md",
+  "old": "团队手册/出差标准（旧）.md",
+  "named": false,
+  "text": "下周飞广州开会，订机票前要先走什么流程吗？酒店一晚多少封顶、广州算哪档的城市",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/出差标准.md",
+   "团队手册/开源许可证.md",
+   "团队手册/需求评审.md"
+  ],
+  "host": [
+   "团队手册/出差标准.md",
+   "团队手册/开源许可证.md",
+   "团队手册/需求评审.md"
+  ]
+ },
+ "zh-030": {
+  "id": "zh-030",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/出差标准.md",
+  "old": "",
+  "named": true,
+  "text": "下周要去北京开两天会，机票酒店还没订，出差标准里飞机是不是得先申请？高铁的话随便订就行吗",
+  "named_mech": true,
+  "hook": [
+   "团队手册/出差标准.md"
+  ],
+  "cand": [
+   "团队手册/权限申请.md",
+   "团队手册/测试环境.md",
+   "团队手册/证书续签.md"
+  ],
+  "host": [
+   "团队手册/出差标准.md",
+   "团队手册/权限申请.md",
+   "团队手册/测试环境.md"
+  ]
+ },
+ "zh-031": {
+  "id": "zh-031",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/图片资源.md",
+  "old": "",
+  "named": false,
+  "text": "传了张 2MB 的 png 截图，是不是得先压一下",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/图片资源.md"
+  ],
+  "host": [
+   "团队手册/图片资源.md"
+  ]
+ },
+ "zh-032": {
+  "id": "zh-032",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "common_word",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "孩子下周开始上托管班，得买点文具",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/代码托管.md"
+  ],
+  "host": [
+   "团队手册/代码托管.md"
+  ]
+ },
+ "zh-033": {
+  "id": "zh-033",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "ack",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "行吧先这样",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-035": {
+  "id": "zh-035",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/客户回访.md",
+  "old": "",
+  "named": false,
+  "text": "那几个重点甲方每季度谁负责去联系，聊完记哪",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/技术分享.md",
+   "团队手册/客户回访.md",
+   "团队手册/权限申请.md"
+  ],
+  "host": [
+   "团队手册/技术分享.md",
+   "团队手册/客户回访.md",
+   "团队手册/权限申请.md"
+  ]
+ },
+ "zh-037": {
+  "id": "zh-037",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "near_topic",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "我们自己写的工具能不能开源出去",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/开源许可证.md"
+  ],
+  "host": [
+   "团队手册/开源许可证.md"
+  ]
+ },
+ "zh-038": {
+  "id": "zh-038",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/客户投诉.md",
+  "old": "",
+  "named": false,
+  "text": "用户骂了一天了还没人回他，要多久回才合规",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/App 系统版本.md",
+   "团队手册/设备申领.md",
+   "团队手册/节假日安排.md"
+  ],
+  "host": [
+   "团队手册/App 系统版本.md",
+   "团队手册/设备申领.md",
+   "团队手册/节假日安排.md"
+  ]
+ },
+ "zh-040": {
+  "id": "zh-040",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "other_sense",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "孩子学校的周会又改到周三了，烦",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/团队周会.md"
+  ],
+  "host": [
+   "团队手册/团队周会.md"
+  ]
+ },
+ "zh-041": {
+  "id": "zh-041",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/开源许可证.md",
+  "old": "",
+  "named": false,
+  "text": "想引个协议不是 MIT 的库，要找谁看看",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/开源许可证.md"
+  ],
+  "host": [
+   "团队手册/开源许可证.md"
+  ]
+ },
+ "zh-042": {
+  "id": "zh-042",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/客户投诉.md",
+  "old": "",
+  "named": true,
+  "text": "有个客户投诉说扣费不对，按规定几天内要给结果？涉及钱的是不是还要抄给谁",
+  "named_mech": true,
+  "hook": [],
+  "cand": [
+   "团队手册/客户投诉.md",
+   "团队手册/客户回访.md",
+   "团队手册/绩效评估.md"
+  ],
+  "host": [
+   "团队手册/客户投诉.md",
+   "团队手册/客户回访.md",
+   "团队手册/绩效评估.md"
+  ]
+ },
+ "zh-044": {
+  "id": "zh-044",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "ack",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "收到",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-046": {
+  "id": "zh-046",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/绩效评估.md",
+  "old": "团队手册/绩效评估（旧）.md",
+  "named": true,
+  "text": "绩效现在多久评一次",
+  "named_mech": true,
+  "hook": [
+   "团队手册/绩效评估.md"
+  ],
+  "cand": [
+   "团队手册/技术分享.md",
+   "团队手册/客户回访.md"
+  ],
+  "host": [
+   "团队手册/绩效评估.md",
+   "团队手册/技术分享.md",
+   "团队手册/客户回访.md"
+  ]
+ },
+ "zh-047": {
+  "id": "zh-047",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "unrelated",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "最近老睡不着，有啥办法没",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/技术方案模板.md"
+  ],
+  "host": [
+   "团队手册/技术方案模板.md"
+  ]
+ },
+ "zh-049": {
+  "id": "zh-049",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/技术分享.md",
+  "old": "",
+  "named": false,
+  "text": "轮到我们组上台讲东西是哪周来着",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-051": {
+  "id": "zh-051",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "other_sense",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "民宿的访客 Wi-Fi 密码是啥来着，前台没人",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/办公网络.md",
+   "团队手册/技术分享.md",
+   "团队手册/权限申请.md"
+  ],
+  "host": [
+   "团队手册/办公网络.md",
+   "团队手册/技术分享.md",
+   "团队手册/权限申请.md"
+  ]
+ },
+ "zh-052": {
+  "id": "zh-052",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/技术方案模板.md",
+  "old": "",
+  "named": false,
+  "text": "写设计文档要不要交代出问题怎么退回去",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/接口文档.md",
+   "团队手册/技术方案模板.md",
+   "团队手册/发布说明.md"
+  ],
+  "host": [
+   "团队手册/接口文档.md",
+   "团队手册/技术方案模板.md",
+   "团队手册/发布说明.md"
+  ]
+ },
+ "zh-056": {
+  "id": "zh-056",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/接口文档.md",
+  "old": "",
+  "named": false,
+  "text": "给外部调用的那些 endpoint 说明怎么维护",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/发布说明.md",
+   "团队手册/数据标注.md",
+   "团队手册/代码托管.md"
+  ],
+  "host": [
+   "团队手册/发布说明.md",
+   "团队手册/数据标注.md",
+   "团队手册/代码托管.md"
+  ]
+ },
+ "zh-057": {
+  "id": "zh-057",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/绩效评估.md",
+  "old": "团队手册/绩效评估（旧）.md",
+  "named": false,
+  "text": "今年的互评是哪个月，谁来打分",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/绩效评估.md"
+  ],
+  "host": [
+   "团队手册/绩效评估.md"
+  ]
+ },
+ "zh-059": {
+  "id": "zh-059",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "unrelated",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "正则怎么匹配连续的三个数字",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/设备申领.md"
+  ],
+  "host": [
+   "团队手册/设备申领.md"
+  ]
+ },
+ "zh-065": {
+  "id": "zh-065",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "near_topic",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "线上数据库的备份一般保留多久，有没有定期演练恢复的要求？我想对着补进我们的运维文档里",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/接口文档.md",
+   "团队手册/技术方案模板.md",
+   "团队手册/测试环境.md"
+  ],
+  "host": [
+   "团队手册/接口文档.md",
+   "团队手册/技术方案模板.md",
+   "团队手册/测试环境.md"
+  ]
+ },
+ "zh-066": {
+  "id": "zh-066",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/客户投诉.md",
+  "old": "团队手册/客户投诉（旧）.md",
+  "named": true,
+  "text": "客户投诉现在是几个工作日内要回？之前听同事说好像改过，我怕按老印象答错了",
+  "named_mech": true,
+  "hook": [],
+  "cand": [
+   "团队手册/客户投诉.md",
+   "团队手册/设备申领.md",
+   "团队手册/客户回访.md"
+  ],
+  "host": [
+   "团队手册/客户投诉.md",
+   "团队手册/设备申领.md",
+   "团队手册/客户回访.md"
+  ]
+ },
+ "zh-067": {
+  "id": "zh-067",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/数据标注.md",
+  "old": "",
+  "named": false,
+  "text": "外包那边标的这批错了不少，该全部重来吗",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/数据标注.md"
+  ],
+  "host": [
+   "团队手册/数据标注.md"
+  ]
+ },
+ "zh-069": {
+  "id": "zh-069",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/数据共享.md",
+  "old": "",
+  "named": true,
+  "text": "合作方催着要这周的数据，走给合作方的数据那个渠道的话链接能放多久？要加密吗",
+  "named_mech": true,
+  "hook": [],
+  "cand": [
+   "团队手册/数据共享.md",
+   "团队手册/测试环境.md",
+   "团队手册/数据分级.md"
+  ],
+  "host": [
+   "团队手册/数据共享.md",
+   "团队手册/测试环境.md",
+   "团队手册/数据分级.md"
+  ]
+ },
+ "zh-071": {
+  "id": "zh-071",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/数据看板.md",
+  "old": "",
+  "named": false,
+  "text": "报表里的数几点会刷新一次来着",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/绩效评估.md",
+   "团队手册/技术分享.md",
+   "团队手册/意见反馈.md"
+  ],
+  "host": [
+   "团队手册/绩效评估.md",
+   "团队手册/技术分享.md",
+   "团队手册/意见反馈.md"
+  ]
+ },
+ "zh-073": {
+  "id": "zh-073",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/代码托管.md",
+  "old": "团队手册/代码托管（旧）.md",
+  "named": false,
+  "text": "新项目的仓库该建在哪个平台",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/代码托管.md",
+   "团队手册/数据共享.md"
+  ],
+  "host": [
+   "团队手册/代码托管.md",
+   "团队手册/数据共享.md"
+  ]
+ },
+ "zh-074": {
+  "id": "zh-074",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "pasted",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "```\n2026-11-13 10:02:11 INFO  metabase.core Metabase Initialization COMPLETE\n2026-11-13 10:02:12 WARN  metabase.driver No :engine for database 3, skipping sync\n2026-11-13 10:02:14 ERROR metabase.server.middleware.log POST /api/dataset 500 12ms\njava.lang.NullPointerException: null\n    at metabase.query_processor.middleware.cache$run_query.invoke(cache.clj:88)\n```\n我本地起的容器一直 500，端口是 3000 没冲突",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-078": {
+  "id": "zh-078",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/权限申请.md",
+  "old": "",
+  "named": false,
+  "text": "我想短期上一下线上库的账号，能自己开吗",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-080": {
+  "id": "zh-080",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "near_topic",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "代码合并之前要几个人 approve 才行？有没有哪些目录必须找固定的人看",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/Go 代码规范.md",
+   "团队手册/代码托管.md",
+   "团队手册/需求评审.md"
+  ],
+  "host": [
+   "团队手册/Go 代码规范.md",
+   "团队手册/代码托管.md",
+   "团队手册/需求评审.md"
+  ]
+ },
+ "zh-084": {
+  "id": "zh-084",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "ack",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "先这样吧，回头再说",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-087": {
+  "id": "zh-087",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/证书续签.md",
+  "old": "团队手册/证书续签（旧）.md",
+  "named": true,
+  "text": "域名证书现在是怎么续的？上次官网差点挂了，我想知道快到期没续上会提醒谁，提前几天",
+  "named_mech": true,
+  "hook": [
+   "团队手册/证书续签.md"
+  ],
+  "cand": [
+   "团队手册/测试环境.md",
+   "团队手册/软件采购.md",
+   "团队手册/出差标准.md"
+  ],
+  "host": [
+   "团队手册/证书续签.md",
+   "团队手册/测试环境.md",
+   "团队手册/软件采购.md"
+  ]
+ },
+ "zh-088": {
+  "id": "zh-088",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "pasted",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "ffmpeg -i banner_01.png -c:v libwebp -quality 80 banner_01.webp\nInput #0, png_pipe, from 'banner_01.png':\n  Stream #0:0: Video: png, rgba(pc), 1920x1080\nOutput #0, webp, to 'banner_01.webp':\n  Stream #0:0: Video: webp (libwebp), yuva420p, 1920x1080, q=2-31, 200 kb/s\nframe=    1 fps=0.0 q=-0.0 Lsize=      48kB time=00:00:00.04 bitrate=9830.4kbits/s speed=N/A\n\n透明背景变成黑的了，咋办",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/cycling skiing 031.md",
+   "Handbook/Customer refunds.md",
+   "团队手册/剪枝登山080.md"
+  ],
+  "host": [
+   "Handbook/cycling skiing 031.md",
+   "Handbook/Customer refunds.md",
+   "团队手册/剪枝登山080.md"
+  ]
+ },
+ "zh-090": {
+  "id": "zh-090",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/服务拆分.md",
+  "old": "",
+  "named": true,
+  "text": "我们想拆分新服务出来，架构评审是不是得先写文档？要几个人同意，上线还得备啥",
+  "named_mech": true,
+  "hook": [
+   "团队手册/服务拆分.md"
+  ],
+  "cand": [
+   "团队手册/接口文档.md",
+   "团队手册/需求评审.md",
+   "团队手册/技术方案模板.md"
+  ],
+  "host": [
+   "团队手册/服务拆分.md",
+   "团队手册/接口文档.md",
+   "团队手册/需求评审.md"
+  ]
+ },
+ "zh-091": {
+  "id": "zh-091",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/App 系统版本.md",
+  "old": "团队手册/App 系统版本（旧）.md",
+  "named": false,
+  "text": "安卓 8 的用户打开会怎样",
+  "named_mech": false,
+  "hook": [
+   "团队手册/App 系统版本.md"
+  ],
+  "cand": [
+   "团队手册/短信通道.md"
+  ],
+  "host": [
+   "团队手册/App 系统版本.md",
+   "团队手册/短信通道.md"
+  ]
+ },
+ "zh-092": {
+  "id": "zh-092",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/绩效评估.md",
+  "old": "",
+  "named": false,
+  "text": "六月底是不是又要互评了",
+  "named_mech": false,
+  "hook": [],
+  "cand": [],
+  "host": []
+ },
+ "zh-093": {
+  "id": "zh-093",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "common_word",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "毕业证书补办要带什么材料？我大学是外地读的，学校那边说要先开个在读证明之类的",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/证书续签.md",
+   "团队手册/开源许可证.md",
+   "团队手册/服务拆分.md"
+  ],
+  "host": [
+   "团队手册/证书续签.md",
+   "团队手册/开源许可证.md",
+   "团队手册/服务拆分.md"
+  ]
+ },
+ "zh-097": {
+  "id": "zh-097",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "other_sense",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "周末去朋友家，他家那只猫叫 Kafka，特别黏人，我晚上陪它玩了一会儿。他说收养它的时候就是因为名字好玩，原来的主人是个文学系的学生，特别喜欢那个写《变形记》的作家。然后我想起来我书架上还有一本一直没读完的短篇集，想问你有没有推荐的短篇小说，篇幅别太长，周末能看完的那种，最好是现代一点的。",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/消息队列.md",
+   "团队手册/App 系统版本.md"
+  ],
+  "host": [
+   "团队手册/消息队列.md",
+   "团队手册/App 系统版本.md"
+  ]
+ },
+ "zh-100": {
+  "id": "zh-100",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/设备申领.md",
+  "old": "",
+  "named": false,
+  "text": "新来的同事显示器还没到，找谁",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/设备申领.md",
+   "团队手册/绩效评估.md",
+   "团队手册/证书续签.md"
+  ],
+  "host": [
+   "团队手册/设备申领.md",
+   "团队手册/绩效评估.md",
+   "团队手册/证书续签.md"
+  ]
+ },
+ "zh-104": {
+  "id": "zh-104",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/证书续签.md",
+  "old": "",
+  "named": false,
+  "text": "官网那个 https 的锁快过期了没人管吗",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/证书续签.md",
+   "团队手册/服务拆分.md",
+   "团队手册/数据看板.md"
+  ],
+  "host": [
+   "团队手册/证书续签.md",
+   "团队手册/服务拆分.md",
+   "团队手册/数据看板.md"
+  ]
+ },
+ "zh-106": {
+  "id": "zh-106",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/数据看板.md",
+  "old": "团队手册/数据看板（旧）.md",
+  "named": false,
+  "text": "周报要的转化漏斗图我想做一个固定的，每个人开会前都能自己看到最新的数，不想再每周五导出来贴 PPT。想问一下现在我们统一放哪个工具上？更新频率大概是多久？还有如果指标定义变了，应该在哪里写清楚？另外我这边取数用的是业务库的只读副本，延迟大概几分钟。我先搭个原型，别到时候和统一的做法对不上。",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/数据看板.md",
+   "团队手册/代码托管.md",
+   "团队手册/消息队列.md"
+  ],
+  "host": [
+   "团队手册/数据看板.md",
+   "团队手册/代码托管.md",
+   "团队手册/消息队列.md"
+  ]
+ },
+ "zh-112": {
+  "id": "zh-112",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/App 系统版本.md",
+  "old": "",
+  "named": false,
+  "text": "我在改登录页的兼容逻辑，发现代码里还留着一大段给很老的 iOS 13 机型写的分支，维护起来很烦，每次改都要两边测。想问问现在我们到底还保不保这些老机型？Android 那边最低支持到几？如果太老的手机已经不管了我就直接把这段删掉，顺便把给这类用户的提示也改一下。",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/App 系统版本.md",
+   "团队手册/代码托管.md",
+   "团队手册/Go 代码规范.md"
+  ],
+  "host": [
+   "团队手册/App 系统版本.md",
+   "团队手册/代码托管.md",
+   "团队手册/Go 代码规范.md"
+  ]
+ },
+ "zh-115": {
+  "id": "zh-115",
+  "lang": "zh",
+  "kind": "changed",
+  "subkind": "",
+  "expect": "团队手册/短信通道.md",
+  "old": "团队手册/短信通道（旧）.md",
+  "named": false,
+  "text": "上周五晚上我们的登录页挂了大概二十分钟，用户反馈收不到登录的那串六位数。我去看了监控，发现我们用的那家供应商当时失败率很高，但是我印象里好像是有后备的。我现在在补事故报告，里面要写一句现在的机制是什么：主的坏了以后会不会自己切，什么时候切，切到哪里。你帮我确认一下现在的规矩，我别写错了。",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/短信通道.md",
+   "团队手册/意见反馈.md",
+   "团队手册/剪枝登山080.md"
+  ],
+  "host": [
+   "团队手册/短信通道.md",
+   "团队手册/意见反馈.md",
+   "团队手册/剪枝登山080.md"
+  ]
+ },
+ "zh-117": {
+  "id": "zh-117",
+  "lang": "zh",
+  "kind": "recall",
+  "subkind": "",
+  "expect": "团队手册/Go 代码规范.md",
+  "old": "",
+  "named": false,
+  "text": "今天接手了老李留下的那个对账服务，跑起来偶尔会少一笔数据，查了半天。流程是这样的：定时任务每 5 分钟拉一次上游的流水，写进本地库，然后调用结算接口。我顺着日志往下看，发现写库那一步有时候会超时，但是后面的结算照样执行了，所以结算拿到的是不完整的数据。翻代码才发现写库那行是这样的：_, _ = tx.Exec(insertSQL, args...)，返回值直接丢掉了，出错也没人知道。类似的写法我在另外三四个文件里也搜到了，估计都是当时赶工留下来的。补充一下背景：这个服务是去年外包做的，后来交给我们组，没有人写过文档，测试也只有两个冒烟用例，覆盖率基本等于零。昨天财务那边找过来，说上个月有一笔三万多的流水对不上，我一开始以为是上游给错了，拉着对方的人对了两个小时，结果对方的数据是完整的，是我们自己这边落库失败了。我本地复现过一次：把数据库连接数调到 1，再同时起两个任务，就能稳定复现超时，写库失败，结算照常跑。现在财务在催，我想今天先把最危险的几处修掉，其余的排到下周。另外我顺手看了下监控，写库超时集中在每天凌晨和下午四点前后，正好是批量任务和报表导出叠在一起的时间，所以我怀疑还有一部分是连接池被占满。这块我先不动，等把错误处理补上再说。还有一点，老李已经调去别的组了，我问过他，他说当时没留交接文档，只记得结算接口是幂等的，重试没问题，但具体怎么重试他也想不起来。我在群里问过一圈，没人接话，大概是都不熟。我打算全部改掉，该往上返回的往上返回，实在不能返回的至少打个日志。不过我有点拿不准团队对这种写法到底有没有明确的要求，会不会有人觉得我改动太大，要不要拆成几个提交，还是说统一规矩里已经写了应该怎么做？你先帮我看看，别急着动手。",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "团队手册/接口文档.md",
+   "团队手册/Go 代码规范.md",
+   "团队手册/测试环境.md"
+  ],
+  "host": [
+   "团队手册/接口文档.md",
+   "团队手册/Go 代码规范.md",
+   "团队手册/测试环境.md"
+  ]
+ },
+ "zh-118": {
+  "id": "zh-118",
+  "lang": "zh",
+  "kind": "quiet",
+  "subkind": "pasted",
+  "expect": "",
+  "old": "",
+  "named": false,
+  "text": "Traceback (most recent call last):\n  File '/app/scripts/gen_client.py', line 41, in <module>\n    spec = load_spec('api/openapi.yaml')\n  File '/app/scripts/gen_client.py', line 22, in load_spec\n    validate_spec(data)\n  File '/usr/local/lib/python3.11/site-packages/openapi_spec_validator/shortcuts.py', line 31, in validate_spec\n    return validate(spec, spec_url=spec_url, cls=cls)\n  File '/usr/local/lib/python3.11/site-packages/openapi_spec_validator/validation/__init__.py', line 66, in validate\n    raise exc\nopenapi_spec_validator.validation.exceptions.OpenAPIValidationError:\nFailed validating 'required' in schema['properties']['paths']['additionalProperties']['properties']['get']:\n    {'required': ['responses'], 'type': 'object'}\nOn instance['paths']['/users/{id}']['get']:\n    {'summary': 'Get user', 'operationId': 'getUser'}\n'responses' is a required property\n\n我不知道这个 required 是缺在哪里，yaml 里我明明写了 responses",
+  "named_mech": false,
+  "hook": [],
+  "cand": [
+   "Handbook/On-site days.md",
+   "Handbook/Third-party scripts.md",
+   "Handbook/cycling skiing 031.md"
+  ],
+  "host": [
+   "Handbook/On-site days.md",
+   "Handbook/Third-party scripts.md",
+   "Handbook/cycling skiing 031.md"
+  ]
+ }
+}

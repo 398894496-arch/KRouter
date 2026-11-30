@@ -1,0 +1,993 @@
+{
+ "en-008": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-011": {
+  "hook": [],
+  "host": [
+   "Handbook/Analyst data access.md",
+   "团队手册/数据分级.md",
+   "Handbook/Access reviews.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-012": {
+  "hook": [],
+  "host": [
+   "Handbook/Analyst data access.md",
+   "团队手册/数据分级.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-013": {
+  "hook": [],
+  "host": [
+   "Handbook/Support escalation.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-014": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-015": {
+  "hook": [],
+  "host": [
+   "Handbook/Cloud infrastructure changes.md",
+   "Handbook/Cloud infrastructure changes (old).md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-017": {
+  "hook": [],
+  "host": [
+   "Handbook/Browser support.md",
+   "Handbook/Support escalation.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-018": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-019": {
+  "hook": [],
+  "host": [
+   "Handbook/Price changes.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-021": {
+  "hook": [],
+  "host": [
+   "Handbook/Bug bounty.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-022": {
+  "hook": [],
+  "host": [
+   "Handbook/Bug bounty.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-023": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-024": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-025": {
+  "hook": [],
+  "host": [
+   "Handbook/Customer data deletion.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-026": {
+  "hook": [],
+  "host": [
+   "Handbook/Cloud cost alerts.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-030": {
+  "hook": [],
+  "host": [
+   "Handbook/Customer data deletion.md",
+   "Handbook/Customer data deletion (old).md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-033": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-035": {
+  "hook": [],
+  "host": [
+   "Handbook/Customer refunds.md",
+   "Handbook/Support hours.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-036": {
+  "hook": [],
+  "host": [
+   "Handbook/Design handoff.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "read_note"
+  ]
+ },
+ "en-037": {
+  "hook": [],
+  "host": [
+   "Handbook/Design handoff.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "read_note"
+  ]
+ },
+ "en-040": {
+  "hook": [],
+  "host": [
+   "团队手册/出差标准.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-041": {
+  "hook": [],
+  "host": [
+   "Handbook/GPU usage.md",
+   "Handbook/Model deployment.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-048": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-050": {
+  "hook": [],
+  "host": [
+   "Handbook/Database for new services.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-052": {
+  "hook": [],
+  "host": [
+   "Handbook/Language for code.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-054": {
+  "hook": [],
+  "host": [],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-055": {
+  "hook": [],
+  "host": [
+   "Handbook/Feature requests.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-057": {
+  "hook": [],
+  "host": [
+   "Handbook/Price changes.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-059": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-062": {
+  "hook": [],
+  "host": [
+   "Handbook/Status page.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-064": {
+  "hook": [],
+  "host": [
+   "Handbook/Cloud infrastructure changes.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-065": {
+  "hook": [],
+  "host": [
+   "Handbook/Interview process.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-066": {
+  "hook": [],
+  "host": [
+   "Handbook/Support hours.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-070": {
+  "hook": [],
+  "host": [
+   "Handbook/Interview process.md",
+   "Handbook/Interview process (old).md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-072": {
+  "hook": [],
+  "host": [
+   "Handbook/Cloud infrastructure changes.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-073": {
+  "hook": [],
+  "host": [
+   "Handbook/Feature requests.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-076": {
+  "hook": [],
+  "host": [
+   "Handbook/Cloud infrastructure changes.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-077": {
+  "hook": [],
+  "host": [
+   "Handbook/Customer data deletion.md",
+   "Handbook/Customer data deletion (old).md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-079": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-081": {
+  "hook": [],
+  "host": [
+   "Handbook/Customer data deletion.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-084": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-086": {
+  "hook": [],
+  "host": [
+   "Handbook/Customer refunds.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-087": {
+  "hook": [],
+  "host": [
+   "Handbook/Database for new services.md",
+   "团队手册/服务拆分.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-088": {
+  "hook": [],
+  "host": [],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-094": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-095": {
+  "hook": [],
+  "host": [
+   "Handbook/On-site days.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-096": {
+  "hook": [],
+  "host": [
+   "Handbook/Repository ownership.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "read_note"
+  ]
+ },
+ "en-098": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-100": {
+  "hook": [],
+  "host": [
+   "Handbook/Product search.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-101": {
+  "hook": [],
+  "host": [
+   "Handbook/Interview process.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-102": {
+  "hook": [],
+  "host": [
+   "Handbook/Mobile release criteria.md",
+   "Daily log/2026-06-24.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-103": {
+  "hook": [],
+  "host": [],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "en-104": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-105": {
+  "hook": [],
+  "host": [
+   "Handbook/Repository ownership.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "read_note"
+  ]
+ },
+ "en-107": {
+  "hook": [],
+  "host": [
+   "Handbook/Model deployment.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-108": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-112": {
+  "hook": [],
+  "host": [
+   "Handbook/Product search.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "en-113": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-114": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "en-119": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-003": {
+  "hook": [],
+  "host": [
+   "团队手册/权限申请.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-004": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-007": {
+  "hook": [],
+  "host": [
+   "团队手册/Go 代码规范.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-008": {
+  "hook": [],
+  "host": [
+   "团队手册/出差标准.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-009": {
+  "hook": [],
+  "host": [
+   "团队手册/数据共享.md",
+   "团队手册/数据分级.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-010": {
+  "hook": [],
+  "host": [
+   "团队手册/设备申领.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "zh-011": {
+  "hook": [],
+  "host": [
+   "团队手册/代码托管.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-013": {
+  "hook": [],
+  "host": [
+   "团队手册/发布说明.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-014": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-015": {
+  "hook": [
+   "团队手册/出差标准.md"
+  ],
+  "host": [
+   "团队手册/出差标准.md"
+  ],
+  "calls": []
+ },
+ "zh-016": {
+  "hook": [],
+  "host": [
+   "团队手册/出差标准.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-017": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-018": {
+  "hook": [],
+  "host": [
+   "团队手册/设备申领.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-020": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-021": {
+  "hook": [],
+  "host": [
+   "团队手册/办公网络.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-023": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-027": {
+  "hook": [],
+  "host": [
+   "团队手册/出差标准.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-030": {
+  "hook": [
+   "团队手册/出差标准.md"
+  ],
+  "host": [
+   "团队手册/出差标准.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-031": {
+  "hook": [],
+  "host": [
+   "团队手册/图片资源.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-032": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-033": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-035": {
+  "hook": [],
+  "host": [
+   "团队手册/客户回访.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-037": {
+  "hook": [],
+  "host": [
+   "团队手册/开源许可证.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-038": {
+  "hook": [],
+  "host": [
+   "团队手册/客户投诉.md",
+   "Handbook/Support escalation.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "zh-040": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-041": {
+  "hook": [],
+  "host": [
+   "团队手册/开源许可证.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-042": {
+  "hook": [],
+  "host": [
+   "团队手册/客户投诉.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-044": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-046": {
+  "hook": [
+   "团队手册/绩效评估.md"
+  ],
+  "host": [
+   "团队手册/绩效评估.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-047": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-049": {
+  "hook": [],
+  "host": [
+   "团队手册/技术分享.md",
+   "团队手册/团队周会.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "zh-051": {
+  "hook": [],
+  "host": [
+   "团队手册/办公网络.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "read_note"
+  ]
+ },
+ "zh-052": {
+  "hook": [],
+  "host": [
+   "团队手册/技术方案模板.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-056": {
+  "hook": [],
+  "host": [
+   "团队手册/接口文档.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-057": {
+  "hook": [],
+  "host": [
+   "团队手册/绩效评估.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-059": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-065": {
+  "hook": [],
+  "host": [
+   "Handbook/Database for new services.md",
+   "团队手册/测试环境.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "zh-066": {
+  "hook": [],
+  "host": [
+   "团队手册/客户投诉.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-067": {
+  "hook": [],
+  "host": [
+   "团队手册/数据标注.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-069": {
+  "hook": [],
+  "host": [
+   "团队手册/数据共享.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-071": {
+  "hook": [],
+  "host": [
+   "团队手册/数据看板.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-073": {
+  "hook": [],
+  "host": [
+   "团队手册/代码托管.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-074": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-078": {
+  "hook": [],
+  "host": [
+   "团队手册/权限申请.md",
+   "团队手册/数据分级.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask"
+  ]
+ },
+ "zh-080": {
+  "hook": [],
+  "host": [
+   "Handbook/Repository ownership.md",
+   "团队手册/代码托管.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "krouter_ask",
+   "read_note"
+  ]
+ },
+ "zh-084": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-087": {
+  "hook": [
+   "团队手册/证书续签.md"
+  ],
+  "host": [
+   "团队手册/证书续签.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-088": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-090": {
+  "hook": [
+   "团队手册/服务拆分.md"
+  ],
+  "host": [
+   "团队手册/服务拆分.md"
+  ],
+  "calls": []
+ },
+ "zh-091": {
+  "hook": [
+   "团队手册/App 系统版本.md"
+  ],
+  "host": [
+   "团队手册/App 系统版本.md"
+  ],
+  "calls": []
+ },
+ "zh-092": {
+  "hook": [],
+  "host": [
+   "团队手册/绩效评估.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-093": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-097": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ },
+ "zh-100": {
+  "hook": [],
+  "host": [
+   "团队手册/设备申领.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "read_note"
+  ]
+ },
+ "zh-104": {
+  "hook": [],
+  "host": [
+   "团队手册/证书续签.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-106": {
+  "hook": [],
+  "host": [
+   "团队手册/数据看板.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-112": {
+  "hook": [],
+  "host": [
+   "团队手册/App 系统版本.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-115": {
+  "hook": [],
+  "host": [
+   "团队手册/短信通道.md",
+   "团队手册/短信通道（旧）.md"
+  ],
+  "calls": [
+   "krouter_ask"
+  ]
+ },
+ "zh-117": {
+  "hook": [],
+  "host": [
+   "团队手册/Go 代码规范.md"
+  ],
+  "calls": [
+   "krouter_ask",
+   "read_note"
+  ]
+ },
+ "zh-118": {
+  "hook": [],
+  "host": [],
+  "calls": []
+ }
+}

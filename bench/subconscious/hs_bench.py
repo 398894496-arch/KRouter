@@ -34,14 +34,19 @@ def pages(v: Path) -> list[str]:
 def serve(work: Path) -> int:
     from hindsight import HindsightServer
 
-    with HindsightServer(llm_provider="deepseek", llm_model="deepseek-flash",
-                         llm_api_key=os.environ["DEEPSEEK_API_KEY"], log_level="warning") as server:
+    server = HindsightServer(llm_provider="deepseek", llm_model="deepseek-flash",
+                             llm_api_key=os.environ["DEEPSEEK_API_KEY"], log_level="warning")
+    t = time.time()
+    server.start(timeout=900)  # 默认只等 30 秒；第一次要建库、载入两个本地模型，这台机器上不够
+    try:
         (work / "hs_url").write_text(server.url, encoding="utf-8")
-        print(f"hindsight up at {server.url}", flush=True)
+        print(f"hindsight up at {server.url} after {time.time() - t:.0f}s", flush=True)
         stop = {"now": False}
         signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
         while not stop["now"]:
             time.sleep(1)
+    finally:
+        server.stop()
     return 0
 
 
@@ -58,7 +63,15 @@ def load(work: Path) -> int:
     todo = [r for r in rels if r not in done]
     t0 = time.time()
 
+    import threading
+
+    local = threading.local()
+    url = (work / "hs_url").read_text(encoding="utf-8").strip()
+
     def one(rel: str) -> str:
+        if not hasattr(local, "c"):  # 客户端底层是异步的，不能跨线程共用：每个线程一个
+            local.c = HindsightClient(base_url=url)
+        c = local.c
         text = (v / rel).read_text(encoding="utf-8")
         m = re.search(r"(?m)^(?:date|updated|created)\s*:\s*['\"]?(\d{4}-\d{2}-\d{2})", text[:600])
         for attempt in range(4):
