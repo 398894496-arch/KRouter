@@ -93,7 +93,15 @@ def retain(out: Path, url: str, workers: int) -> int:
     items = heldout()
     done_file = out / "hs_retained.jsonl"
     done = {(r["qid"], r["sid"]) for r in jsonl(done_file)}
-    todo = [(it, i) for it in items for i in range(len(it["haystack_session_ids"]))
+    # 题型轮流存（每类按题号顺序）：钱在哪里用完，已存完的题都仍按比例分层（第 59 套日志 2026-11-30）
+    by: dict[str, list[dict]] = {}
+    for it in items:
+        by.setdefault(it["question_type"], []).append(it)
+    rr, k = [], 0
+    while any(k < len(v) for v in by.values()):
+        rr += [by[t][k] for t in sorted(by) if k < len(by[t])]
+        k += 1
+    todo = [(it, i) for it in rr for i in range(len(it["haystack_session_ids"]))
             if (it["question_id"], it["haystack_session_ids"][i]) not in done]
     local, lock, t0 = threading.local(), threading.Lock(), time.time()
     print(f"{len(todo)} sessions to retain ({len(done)} done)", flush=True)
