@@ -22,6 +22,7 @@ turns it off. Any failure: lexical recall alone, as before.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sqlite3
 import sys
@@ -121,6 +122,8 @@ def connect(recall_db: Path) -> sqlite3.Connection:
                           "CREATE TABLE vec(rel TEXT, i INTEGER, b BLOB, PRIMARY KEY(rel, i));")
         con.execute("INSERT OR REPLACE INTO meta VALUES('model', ?)", (MODEL_NAME,))
         con.commit()
+    # 一页算到一半时间到了：已算的段落留着，记下是哪一版的页，下次从这里接着算
+    con.execute("CREATE TABLE IF NOT EXISTS partial(rel TEXT PRIMARY KEY, mtime_ns INTEGER, size INTEGER)")
     return con
 
 
@@ -155,38 +158,60 @@ def page_passages(vault: Path, rel: str) -> list[str] | None:
 
 def sync(vault: Path, recall_con: sqlite3.Connection, recall_db: Path, budget: float | None) -> dict:
     """Embed the pages the recall index knows that are new or changed, until `budget` seconds are used (None: all);
-    drop the ones it no longer has. Returns {embedded, dropped, waiting}."""
+    drop the ones it no longer has. The time is checked between batches of passages, not only between pages, and a
+    page stopped half way keeps what was embedded and carries on from there next time. Returns
+    {embedded, dropped, waiting}."""
     import numpy as np
 
     con = connect(recall_db)
     try:
         want = {rel: (m, s) for rel, m, s in recall_con.execute("SELECT rel, mtime_ns, size FROM files")}
         have = {rel: (m, s) for rel, m, s in con.execute("SELECT rel, mtime_ns, size FROM pages")}
-        gone = [r for r in have if r not in want]
+        part = {rel: (m, s) for rel, m, s in con.execute("SELECT rel, mtime_ns, size FROM partial")}
+        gone = [r for r in have if r not in want] + [r for r in part if r not in want and r not in have]
         for r in gone:
             con.execute("DELETE FROM pages WHERE rel = ?", (r,))
+            con.execute("DELETE FROM partial WHERE rel = ?", (r,))
             con.execute("DELETE FROM vec WHERE rel = ?", (r,))
         todo = sorted((r for r in want if have.get(r) != want[r]), key=lambda r: -want[r][0])  # 新改的先算
         if budget is not None and budget <= 0:
             con.commit()
             return {"embedded": 0, "dropped": len(gone), "waiting": len(todo)}
         start = time.monotonic()
+        over = lambda: budget is not None and time.monotonic() - start > budget  # noqa: E731
+        batch = 4 if budget is not None else 8  # 查询里小批，超时最多多花一批的时间
         done = 0
+        touched = bool(gone)
         for r in todo:
-            if budget is not None and time.monotonic() - start > budget:
+            if over():
                 break
             ps = page_passages(vault, r)
-            con.execute("DELETE FROM vec WHERE rel = ?", (r,))
-            if ps:
-                vs = list(_model().embed(ps, batch_size=8))
-                con.executemany("INSERT INTO vec VALUES (?, ?, ?)",
-                                [(r, i, np.asarray(v, dtype=np.float16).tobytes()) for i, v in enumerate(vs)])
-            con.execute("INSERT OR REPLACE INTO pages VALUES (?, ?, ?)", (r, *want[r]))
-            done += 1
-            if done % 20 == 0:
+            if part.get(r) == want[r]:
+                at = con.execute("SELECT COUNT(*) FROM vec WHERE rel = ?", (r,)).fetchone()[0]
+            else:
+                at = 0
+                con.execute("DELETE FROM vec WHERE rel = ?", (r,))
+                con.execute("DELETE FROM pages WHERE rel = ?", (r,))
+                con.execute("INSERT OR REPLACE INTO partial VALUES (?, ?, ?)", (r, *want[r]))
+            ps = ps or []
+            while at < len(ps):
+                vs = list(_model().embed(ps[at:at + batch], batch_size=batch))
+                con.executemany("INSERT OR REPLACE INTO vec VALUES (?, ?, ?)",
+                                [(r, at + i, np.asarray(v, dtype=np.float16).tobytes()) for i, v in enumerate(vs)])
+                at += len(vs)
                 con.commit()
+                touched = True
+                if at < len(ps) and over():
+                    break
+            if at < len(ps):
+                break
+            con.execute("DELETE FROM partial WHERE rel = ?", (r,))
+            con.execute("INSERT OR REPLACE INTO pages VALUES (?, ?, ?)", (r, *want[r]))
+            con.commit()
+            touched = True
+            done += 1
         con.commit()
-        if done or gone:
+        if touched:
             _STATE.pop("matrix", None)
         return {"embedded": done, "dropped": len(gone), "waiting": len(todo) - done}
     finally:
@@ -368,6 +393,29 @@ def build(vault: Path) -> int:
     return 0
 
 
+NIGHTLY_BUDGET = 1800.0  # 夜间补算最多半小时；第一次整库要一两个小时，分几晚算完（或手动 semantic.py build）
+
+
+def nightly(vault: Path) -> int:
+    """The nightly step: embed what changed since the last lookups, so the hook (which embeds nothing) sees today's
+    pages. One JSON line for nightly.py; off, not failed, when semantic recall is not installed."""
+    import recall_index as ri
+
+    if not available():
+        print(json.dumps({"embed": "off"}))
+        return 0
+    db = ri.cache_path(vault)
+    con = ri.connect(db)
+    try:
+        ri.refresh(vault, con)
+        t = time.monotonic()
+        got = sync(vault, con, db, float(os.environ.get("KROUTER_SEMANTIC_NIGHTLY") or NIGHTLY_BUDGET))
+    finally:
+        con.close()
+    print(json.dumps({"embed": "done", **got, "seconds": round(time.monotonic() - t)}))
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if argv[:1] == ["fetch"]:
         src = argv[1] if len(argv) > 1 else os.environ.get("KROUTER_SEMANTIC_SOURCE", "huggingface")
@@ -389,16 +437,23 @@ def main(argv: list[str]) -> int:
             print("usage: semantic.py build VAULT (or OBSIDIAN_VAULT)", file=sys.stderr)
             return 2
         return build(vault)
+    if argv[:1] == ["nightly"]:
+        rest = [a for a in argv[1:] if a != "--vault"]
+        vault = Path(rest[0] if rest else os.environ.get("OBSIDIAN_VAULT", "")).expanduser()
+        if not str(vault) or not vault.is_dir():
+            print("usage: semantic.py nightly --vault VAULT", file=sys.stderr)
+            return 2
+        return nightly(vault)
     if argv[:1] == ["status"]:
         print(f"semantic: {'on' if available() else 'off'}; model {model_dir()}")
         return 0
     print("usage: semantic.py setup [--source=auto|huggingface|modelscope] [VAULT] | fetch [huggingface|modelscope]"
-          " | build VAULT | status", file=sys.stderr)
+          " | build VAULT | nightly --vault VAULT | status", file=sys.stderr)
     return 2
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] and sys.argv[1] in ("status", "build"):  # 和钩子、查询一样：用系统的 python3 运行时切到专用环境，免得 status 说 off
+    if sys.argv[1:2] and sys.argv[1] in ("status", "build", "nightly"):  # 和钩子、查询一样：用系统的 python3 运行时切到专用环境，免得 status 说 off
         import krouter_home
 
         krouter_home.reexec_with_extras(str(Path(__file__).resolve()), sys.argv[1:])

@@ -2,14 +2,16 @@
 """Nightly upkeep runner: the five steps in order, each one's outcome written where the host can see it.
 
 import_sessions → import_claude_mem → compile_subconscious → learn_mentions → reconsolidate → consolidate_topics →
-answer_cards → skills → checkup → cocite → backup. `learn_mentions` turns pages the agent fetched when the prompt hook
+answer_cards → skills → checkup → cocite → backup → embed. `learn_mentions` turns pages the agent fetched when the prompt hook
 said nothing into provisional trigger words (no model; after `compile_subconscious`, whose triggers it adds to).
 `skills` promotes and withdraws skill drafts on their use records (no model) and drafts new ones from experience cards
 through the host lane (skipped quietly with no lane; `skills.py`); it runs after the import, which records the day's
 uses of cards and skills. `cocite` strengthens the recall cache's co-citation edges from the day's confident lookups (no model,
 writes outside the vault).
 The last writes an encrypted, restore-checked archive of the vault into the backup folder when one is set
-(`backup.py init --dir`), and is `off` otherwise. The first one
+(`backup.py init --dir`), and is `off` otherwise. `embed` brings semantic recall's vectors up to date with a local
+model (`semantic.py nightly`, at most half an hour a night), so the per-message hook, which embeds nothing, sees the
+day's pages; `off` when semantic recall is not installed. The first one
 imports yesterday's agent sessions only after the host said yes (`import_sessions.py --consent`), the second
 re-imports claude-mem's memory the same way; until then they are `off`, which is not a problem to report. Each step is a
 separate process; one failing does not stop the others. Outcomes (ran / skipped / partial / failed,
@@ -40,7 +42,7 @@ import notify  # noqa: E402
 import zones  # noqa: E402
 
 STEPS = ("import_sessions", "import_claude_mem", "compile_subconscious", "learn_mentions", "reconsolidate", "consolidate_topics",
-         "answer_cards", "skills", "checkup", "cocite", "backup")
+         "answer_cards", "skills", "checkup", "cocite", "backup", "embed")
 MODEL_STEPS = {"import_sessions", "import_claude_mem", "reconsolidate", "consolidate_topics", "answer_cards", "skills"}
 REPORT = "90 系统文件/自动化/夜间维护.md"
 HEALTH = "90 系统文件/自动化/日更健康.md"
@@ -76,6 +78,8 @@ def classify(rc: int, out: str) -> tuple[str, str]:
             return "ok", ""
     if '"backup": "partial"' in out:
         return "partial", "备份只写成了一部分位置：" + out.split('"errors": ', 1)[-1][:160]
+    if '"embed": "off"' in out:
+        return "off", "语义检索没装（semantic.py setup 开启）"
     if '"backup": "off"' in out:
         return "off", "备份没开（backup.py init --dir <会同步到别处的文件夹> 开启）"
     if '"claude_mem": "off"' in out or '"claude_mem": "absent"' in out:
@@ -138,10 +142,11 @@ def overall(results: list[dict]) -> str:
 
 
 def run_step(step: str, vault: Path, extra: list[str], dry: bool) -> dict:
-    path = HERE / f"{step}.py"
+    path = HERE / ("semantic.py" if step == "embed" else f"{step}.py")
     if not path.is_file():
         return {"step": step, "state": "missing", "reason": "script not found"}
-    argv = [sys.executable, str(path), "--vault", str(vault)]
+    # embed：补算语义向量（semantic.py nightly），没装语义检索就是 off；它自己切到装了 fastembed 的环境
+    argv = [sys.executable, str(path), *(["nightly"] if step == "embed" else []), "--vault", str(vault)]
     if step in ("import_sessions", "import_claude_mem"):
         argv.append("--nightly")
     if step in MODEL_STEPS:
@@ -154,6 +159,9 @@ def run_step(step: str, vault: Path, extra: list[str], dry: bool) -> dict:
             if step == "learn_mentions":
                 return {"step": step, "state": "dry-run", "sends": "nothing (no model)",
                         "writes": ["90 系统文件/自动化/下意识触发词-待验证.psv, when the hook missed a page the agent used"]}
+            if step == "embed":
+                return {"step": step, "state": "dry-run", "sends": "nothing (no model call; a local embedding model)",
+                        "writes": ["semantic vectors in the cache directory (outside the vault)"]}
             if step == "cocite":
                 return {"step": step, "state": "dry-run", "sends": "nothing (no model)",
                         "writes": ["co-citation weights in the state directory (outside the vault)"]}
