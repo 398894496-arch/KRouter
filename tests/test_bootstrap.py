@@ -84,20 +84,19 @@ def test_chinese_template_alias_table_is_consistent():
     assert res.returncode == 0 and "failures=0" in res.stdout, res.stdout + res.stderr
 
 
-def test_nightly_job_needs_an_explicit_yes(tmp_path):
-    """Default → local capture on (no model, no nightly job), and it says how to stop it and how to turn the nightly
-    job on; `--no-import` → lookup only; `--ask` with no terminal → no nightly job; `--timer` → installed. The nightly
-    job is never installed silently."""
+def test_default_profile_installs_nightly_and_explicit_switches_still_win(tmp_path):
+    """The second-brain default installs the nightly job and imports sessions; explicit no/ask switches still win."""
     env = {**_env(tmp_path), "KROUTER_NO_PROMPT": "1"}
     plist = tmp_path / "home/Library/LaunchAgents/local.dsh-krouter.daily-evolution.plist"
     res, out = _boot(env, "--lang", "en", "--vault", str(tmp_path / "v0"), "--no-import")
     assert res.returncode == 0 and "lookup only" in res.stdout and "keeps up by itself" not in res.stdout
     res, out = _boot(env, "--lang", "en", "--vault", str(tmp_path / "v1"))
-    assert res.returncode == 0 and out["timer"] is False and out["distilled"] == 0
-    assert "keeps up by itself" in res.stdout and "--revoke" in res.stdout and "--ask" in res.stdout
-    res, out = _boot(env, "--lang", "en", "--vault", str(tmp_path / "v1"), "--ask")
+    assert res.returncode == 0 and out["timer"] is True and out["distilled"] == 0
+    assert "keeps up by itself" in res.stdout and "--revoke" in res.stdout
+    res, out = _boot(env, "--lang", "en", "--vault", str(tmp_path / "v-ask"), "--ask")
     assert res.returncode == 0 and out["timer"] is False and "needs your yes" in res.stdout
-    assert not plist.exists() and not (tmp_path / "home/.config/systemd").exists()
+    if sys.platform == "darwin":
+        assert plist.is_file()
     res, out = _boot(env, "--lang", "en", "--vault", str(tmp_path / "v2"), "--timer")
     assert res.returncode == 0 and out["timer"] is True
     if sys.platform == "darwin":
