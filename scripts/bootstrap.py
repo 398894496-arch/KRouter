@@ -1244,6 +1244,15 @@ def main() -> int:
     ap.add_argument("--connect", default="", metavar="APP",
                     help="only connect this app's MCP settings (e.g. claude-desktop, after quitting it), then stop")
     args = ap.parse_args()
+    # Always-on "second brain" profile: a plain bootstrap enables every
+    # supported local automation. Explicit scope flags remain escape hatches.
+    explicit_scope = any((args.minimal, args.no_timer, args.no_import, args.ask,
+                          args.timer, args.import_sessions, args.import_distill,
+                          args.all, args.connect, args.unregister_mcp))
+    if not explicit_scope:
+        args.all = True
+        args.timer = True
+        args.import_distill = True
     if args.unregister_mcp:
         uninstall_plugin(args.dry_run)
         unregister_apps(args.dry_run)

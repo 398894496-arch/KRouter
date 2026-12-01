@@ -191,6 +191,18 @@ else
         else
           printf '%s\n' "self-evolution timer plist written: $DST"
         fi
+        INTRADAY_DST="$HOME/Library/LaunchAgents/local.krouter.intraday-capture.plist"
+        PYTHON=$(command -v python3)
+        sed -e "s|__PYTHON__|$PYTHON|g" -e "s|__INTRADAY_PY__|$ROOT/extras/host-daily-evolution/intraday_capture.py|g" \
+          -e "s|__VAULT__|$VAULT|g" -e "s|__HOME__|$HOME|g" \
+          -e "s|__ROUTER__|$ROUTER|g" -e "s|__KEYS_ENV__|$KEYS_ENV|g" -e "s|__PATH__|$TIMER_PATH|g" \
+          "$ROOT/extras/host-daily-evolution/launchd.intraday.example.plist" > "$INTRADAY_DST"
+        launchctl bootout "gui/$uid/local.krouter.intraday-capture" >/dev/null 2>&1 || true
+        if launchctl bootstrap "gui/$uid" "$INTRADAY_DST" >/dev/null 2>&1 || launchctl load "$INTRADAY_DST" >/dev/null 2>&1; then
+          printf '%s\n' "intraday capture timer loaded: $INTRADAY_DST vault=$VAULT"
+        else
+          printf '%s\n' "intraday capture timer plist written: $INTRADAY_DST"
+        fi
       fi
       ;;
     Linux)

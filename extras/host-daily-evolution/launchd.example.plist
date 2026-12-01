@@ -29,6 +29,34 @@
     <string>__WRITER__</string>
     <key>KROUTER_KEYS_ENV</key>
     <string>__KEYS_ENV__</string>
+    <key>KROUTER_ALLOW_CODEX</key>
+    <string>1</string>
+    <key>KROUTER_NIGHTLY</key>
+    <string>1</string>
+    <key>KROUTER_EXPERIENCE</key>
+    <string>1</string>
+    <key>KROUTER_KB_AUTO</key>
+    <string>1</string>
+    <key>KROUTER_RECALL_INDEX</key>
+    <string>1</string>
+    <key>KROUTER_RECALL_PROMPT</key>
+    <string>1</string>
+    <key>KROUTER_RECALL_LEARN</key>
+    <string>1</string>
+    <key>KROUTER_RECALL_JUDGE</key>
+    <string>1</string>
+    <key>KROUTER_ASK_JUDGE</key>
+    <string>1</string>
+    <key>KROUTER_RERANK</key>
+    <string>1</string>
+    <key>KROUTER_SEMANTIC</key>
+    <string>1</string>
+    <key>KROUTER_SEMANTIC_NIGHTLY</key>
+    <string>1</string>
+    <key>KROUTER_TOPICS</key>
+    <string>1</string>
+    <key>KROUTER_SKILLS</key>
+    <string>1</string>
     <key>HOME</key>
     <string>__HOME__</string>
     <key>PATH</key>
