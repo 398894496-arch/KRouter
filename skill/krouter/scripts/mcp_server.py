@@ -25,7 +25,10 @@ never the question; questions are not written to the query log either, unless `-
 Lookups run in a few resident processes per vault (`route_worker.py`; `--workers N`, default 4 over HTTP, 1 over
 stdio, created as callers arrive), so a lookup does not start Python, and they re-check the vault's files at most
 every `--refresh-every` seconds (default 2; a write through `krouter_note` makes the next lookup re-check at once).
-`--workers 0` is the old way: one process per lookup, re-checking every file each time.
+`--workers 0` is the old way: one process per lookup, re-checking every file each time. Each resident process holds
+its own copy of the semantic and rerank models (1-3 GB), so one idle for `--worker-idle` seconds (default 600) is
+closed, and all vaults together keep at most `--max-workers` (default: one per 3 GB of memory); when that is full the
+least recently used idle one is closed to make room.
 """
 
 from __future__ import annotations
@@ -327,11 +330,87 @@ METRICS = Metrics()
 WORKERS = 0                # 每个库常驻几个查询进程；0 = 每次查询起一个进程（老办法）
 REFRESH_EVERY = 2.0        # 常驻进程最多每隔几秒重新检查一次库里的文件
 LOOKUP_TIMEOUT = 120
+# 每个常驻进程各自装一份语义模型和重排模型（实测 1–3 GB 一个），WORKERS 又是按库算的：库一多，进程数是
+# 库数 × WORKERS，只涨不落。所以闲久了就关掉，所有库加起来也有上限，满了先关最久没用的那个。
+IDLE_SECONDS = 600.0       # 常驻进程闲置多久就关掉（模型内存随进程还回去）；0 = 不关
+MAX_WORKERS = 0            # 所有库加起来最多几个常驻进程；0 = 不限（main() 按内存给默认值）
+_LIVE: list = []           # 活着的常驻进程，跨所有库
+_LIVE_COND = threading.Condition()
+_REAPER: list = []         # 回收线程（起过就放进来，只起一个）
+
+
+def default_max_workers() -> int:
+    """About one resident process per 3 GB of memory (16 GB: 5), at least 1; 0 (no cap) when the size is unknown."""
+    try:
+        ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    except (AttributeError, ValueError, OSError):
+        return 0
+    return max(1, ram // (3 << 30)) if ram > 0 else 0
+
+
+def _retire_locked(w: "Worker") -> None:
+    """Under `_LIVE_COND`: take `w` out of the count and mark it dead; the caller closes it after letting go."""
+    w.retired = True
+    if w in _LIVE:
+        _LIVE.remove(w)
+
+
+def _reap_idle() -> None:
+    while True:
+        time.sleep(max(1.0, min(30.0, IDLE_SECONDS / 4 if IDLE_SECONDS > 0 else 30.0)))
+        if IDLE_SECONDS <= 0:
+            continue
+        now, gone = time.monotonic(), []
+        with _LIVE_COND:
+            for w in list(_LIVE):
+                if not w.busy and now - w.used > IDLE_SECONDS:
+                    _retire_locked(w)
+                    gone.append(w)
+            if gone:
+                _LIVE_COND.notify_all()
+        for w in gone:
+            w.close()
+
+
+def _start_worker(vault: str) -> "Worker":
+    """A new resident process for `vault`, marked busy, once there is room under MAX_WORKERS: makes room by closing
+    the least recently used idle process (of any vault), else waits for one to come free."""
+    deadline = time.monotonic() + LOOKUP_TIMEOUT
+    gone: list = []
+    try:
+        with _LIVE_COND:
+            if not _REAPER:
+                t = threading.Thread(target=_reap_idle, daemon=True)
+                t.start()
+                _REAPER.append(t)
+            while True:
+                _LIVE[:] = [w for w in _LIVE if w.alive()]
+                if MAX_WORKERS <= 0 or len(_LIVE) < MAX_WORKERS:
+                    w = Worker(vault)
+                    w.busy, w.used = True, time.monotonic()
+                    _LIVE.append(w)
+                    return w
+                free = sorted((w for w in _LIVE if not w.busy), key=lambda w: w.used)
+                if free:
+                    _retire_locked(free[0])
+                    gone.append(free[0])
+                    continue
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise TimeoutError
+                _LIVE_COND.wait(timeout=left)
+    finally:
+        for w in gone:
+            w.close()
 
 
 class Worker:
     """One resident `route_worker.py` for one vault. A reader thread hands its reply lines over, so a lookup that
     hangs times out (and the process is killed) instead of holding a server thread forever."""
+
+    busy = False      # 正在答一问（回收和腾位置都不碰它）
+    used = 0.0        # 上一次用完的时间（time.monotonic）
+    retired = False   # 被回收了：哪怕进程还没退干净，也当它死了
 
     def __init__(self, vault: str) -> None:
         env = {**os.environ, "OBSIDIAN_VAULT": vault, "KROUTER_REFRESH_EVERY": str(REFRESH_EVERY),
@@ -350,7 +429,7 @@ class Worker:
         self.replies.put(None)
 
     def alive(self) -> bool:
-        return self.proc.poll() is None
+        return not self.retired and self.proc.poll() is None
 
     def ask(self, argv: list[str], env: dict, timeout: float) -> dict:
         req = {"argv": argv, "env": env, "refresh": self.stale, "touched": sorted(getattr(self, "touched", ()))}
@@ -375,6 +454,9 @@ class Worker:
 
     def close(self) -> None:
         """Kill the process and wait for it, so `alive()` is false by the time this returns."""
+        with _LIVE_COND:
+            _retire_locked(self)
+            _LIVE_COND.notify_all()
         try:
             self.proc.kill()
             self.proc.wait(timeout=5)
@@ -400,12 +482,21 @@ class Pool:
         except queue.Empty:
             raise TimeoutError from None
         try:
-            if w is None or not w.alive():
-                w = Worker(self.vault)
+            with _LIVE_COND:  # 拿到手就标成在用，回收线程和别的库腾位置都不会关掉它
+                if w is not None and w.alive():
+                    w.busy = True
+                else:
+                    w = None
+            if w is None:
+                w = _start_worker(self.vault)
                 with self.lock:
                     self.started = [x for x in self.started if x.alive()] + [w]
             return w.ask(argv, env, LOOKUP_TIMEOUT)
         finally:
+            if w is not None:
+                with _LIVE_COND:
+                    w.busy, w.used = False, time.monotonic()
+                    _LIVE_COND.notify_all()
             self.idle.put(w if w is not None and w.alive() else None)
 
     def mark_stale(self, paths: list[str] | None = None) -> None:
@@ -1073,7 +1164,7 @@ def serve_http(addr: str, token_file: str, allowed_origins: list[str], log_queri
 
 
 def main(argv: list[str] | None = None) -> int:
-    global LABEL, WRITE, WORKERS, REFRESH_EVERY, USERS, HTTP
+    global LABEL, WRITE, WORKERS, REFRESH_EVERY, USERS, HTTP, IDLE_SECONDS, MAX_WORKERS
     ap = argparse.ArgumentParser(description="KRouter MCP server: stdio by default, HTTP with --http.")
     ap.add_argument("--http", metavar="HOST:PORT", help="serve Streamable HTTP on this address instead of stdio")
     ap.add_argument("--token-file", default="", help="file holding the bearer token clients must send")
@@ -1087,6 +1178,12 @@ def main(argv: list[str] | None = None) -> int:
                     help="resident lookup processes per vault (default 4 over HTTP, 1 over stdio; 0: one process per lookup)")
     ap.add_argument("--refresh-every", type=float, default=None, metavar="SECONDS",
                     help="re-check the vault's files at most this often (default 2; 0: before every lookup)")
+    ap.add_argument("--max-workers", type=int, default=None, metavar="N",
+                    help="resident lookup processes across all vaults, at most (each holds its own copy of the "
+                         "models, 1-3 GB; default: one per 3 GB of memory; 0: no cap). When full, the least "
+                         "recently used idle one is closed")
+    ap.add_argument("--worker-idle", type=float, default=None, metavar="SECONDS",
+                    help="close a resident lookup process idle this long (default 600; 0: never)")
     ap.add_argument("--bank", action="append", default=[], metavar="NAME=PATH",
                     help="HTTP: serve this vault at /mcp/NAME (repeat for several; each is isolated: its own index, "
                          "its own label on every receipt)")
@@ -1102,6 +1199,14 @@ def main(argv: list[str] | None = None) -> int:
                   int(env_workers) if env_workers.isdigit() else (4 if args.http else 1))
     REFRESH_EVERY = max(0.0, args.refresh_every if args.refresh_every is not None else
                         float(os.environ.get("KROUTER_REFRESH_EVERY") or 2))
+    env_max = os.environ.get("KROUTER_MAX_WORKERS", "")
+    MAX_WORKERS = max(0, args.max_workers if args.max_workers is not None else
+                      int(env_max) if env_max.isdigit() else default_max_workers())
+    try:
+        env_idle = float(os.environ.get("KROUTER_WORKER_IDLE") or 600)
+    except ValueError:
+        env_idle = 600.0
+    IDLE_SECONDS = max(0.0, args.worker_idle if args.worker_idle is not None else env_idle)
     WRITE = (not args.http) or args.allow_write
     BANKS.clear()
     tokens = dict(t.split("=", 1) for t in args.bank_token if "=" in t)

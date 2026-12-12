@@ -151,6 +151,37 @@ def test_a_worker_that_replies_garbage_is_not_used_again(vault, monkeypatch, tmp
     assert not err and "API port" in text and "someone else" not in text
 
 
+def test_all_vaults_together_keep_at_most_max_workers(vault, monkeypatch, tmp_path):
+    other = tmp_path / "other-vault"
+    shutil.copytree(vault, other)
+    monkeypatch.setattr(mcp_server, "WORKERS", 2)
+    monkeypatch.setattr(mcp_server, "POOLS", {})
+    monkeypatch.setattr(mcp_server, "MAX_WORKERS", 1)
+    monkeypatch.setattr(mcp_server, "_LIVE", [])
+    for v in (vault, other, vault):  # 换库问：满了就关掉另一个库闲着的那个，再起自己的
+        assert "API port" in mcp_server.pool_for(str(v)).ask(["search", "what port does the api use"], {})["out"]
+        assert sum(p.count() for p in mcp_server.POOLS.values()) == 1
+    assert mcp_server.POOLS[str(other)].count() == 0 and mcp_server.POOLS[str(vault)].count() == 1
+
+
+def test_an_idle_worker_is_closed_and_the_next_lookup_starts_a_new_one(vault, monkeypatch):
+    monkeypatch.setattr(mcp_server, "WORKERS", 1)
+    monkeypatch.setattr(mcp_server, "POOLS", {})
+    monkeypatch.setattr(mcp_server, "MAX_WORKERS", 0)
+    monkeypatch.setattr(mcp_server, "_LIVE", [])
+    monkeypatch.setattr(mcp_server, "_REAPER", [])
+    monkeypatch.setattr(mcp_server, "IDLE_SECONDS", 1.0)
+    assert "API port" in mcp_server._route("search", "what port does the api use", None)[0]
+    pool = mcp_server.POOLS[str(vault)]
+    first = pool.started[0]
+    deadline = time.monotonic() + 15
+    while pool.count() and time.monotonic() < deadline:
+        time.sleep(0.2)
+    assert pool.count() == 0 and first.proc.poll() is not None  # 闲了就关，进程真的退了
+    text, err = mcp_server._route("search", "what port does the api use", None)
+    assert not err and "API port" in text and pool.count() == 1
+
+
 def test_a_note_is_found_by_the_very_next_lookup(vault, monkeypatch):
     monkeypatch.setattr(mcp_server, "WORKERS", 1)
     monkeypatch.setattr(mcp_server, "POOLS", {})
@@ -248,12 +279,20 @@ def test_when_recall_fails_the_literal_search_reads_the_whole_scope(vault, monke
 def test_server_flags_set_the_pool(monkeypatch):
     seen = {}
     monkeypatch.setattr(mcp_server, "serve_stdio", lambda: seen.setdefault("mode", "stdio") and 0)
+    for name in ("WORKERS", "REFRESH_EVERY", "MAX_WORKERS", "IDLE_SECONDS"):  # main() 改的全局，测完还原
+        monkeypatch.setattr(mcp_server, name, getattr(mcp_server, name))
     monkeypatch.delenv("KROUTER_WORKERS", raising=False)
     monkeypatch.delenv("KROUTER_REFRESH_EVERY", raising=False)
     mcp_server.main([])
     assert (mcp_server.WORKERS, mcp_server.REFRESH_EVERY) == (1, 2.0)
     mcp_server.main(["--workers", "0", "--refresh-every", "0"])
     assert (mcp_server.WORKERS, mcp_server.REFRESH_EVERY) == (0, 0.0)
+    monkeypatch.delenv("KROUTER_MAX_WORKERS", raising=False)
+    monkeypatch.delenv("KROUTER_WORKER_IDLE", raising=False)
+    mcp_server.main([])
+    assert mcp_server.MAX_WORKERS == mcp_server.default_max_workers() and mcp_server.IDLE_SECONDS == 600.0
+    mcp_server.main(["--max-workers", "3", "--worker-idle", "0"])
+    assert (mcp_server.MAX_WORKERS, mcp_server.IDLE_SECONDS) == (3, 0.0)
 
 
 def test_processes_that_find_the_same_changes_at_once_index_each_page_once(vault, tmp_path):
