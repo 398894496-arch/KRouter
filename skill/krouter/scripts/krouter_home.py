@@ -121,8 +121,6 @@ def in_extras() -> bool:
 def reexec_with_extras(script: str, argv: list[str]) -> None:
     """Run `script` again under the extras' Python when there is one and this process is not already it (the MCP
     server starts as plain `python3`). Returns only when there is nothing to do."""
-    import sys
-
     py = extras_python()
     if py is None or os.environ.get("KROUTER_EXTRAS_ACTIVE") == "1" or in_extras():
         return

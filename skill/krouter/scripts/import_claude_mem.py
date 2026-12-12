@@ -39,6 +39,7 @@ import zones  # noqa: E402
 from krouter_home import project_root, vault_path  # noqa: E402
 import hashlib  # noqa: E402
 from krouter_redact import redact  # noqa: E402
+from import_sessions import frontmatter  # noqa: E402  (same page format)
 
 MARK = "krouter-claude-mem"
 LOG_FOLDER = "05 时间日志/claude-mem"
@@ -169,21 +170,6 @@ def read(con: sqlite3.Connection, since: datetime | None) -> dict[str, dict]:
                 if str(sid_val) in sessions:
                     sessions[str(sid_val)]["root"] = project_root(str(cwd))
     return {k: v for k, v in sessions.items() if v["start"]}
-
-
-def frontmatter(path: Path) -> dict[str, str]:
-    try:
-        text = path.read_text(encoding="utf-8")[:800].replace("\r\n", "\n")
-    except OSError:
-        return {}
-    if not text.startswith("---\n"):
-        return {}
-    meta = {}
-    for line in text[4:].split("\n---", 1)[0].splitlines():
-        if ":" in line:
-            k, v = line.split(":", 1)
-            meta[k.strip()] = v.strip()
-    return meta
 
 
 def write(path: Path, text: str, dry: bool) -> str:

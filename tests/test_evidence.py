@@ -35,8 +35,9 @@ def test_answer_types_and_their_text():
     assert ev.answer_type("服务器多少钱一个月") == "money"
     assert ev.answer_type("我一周去几次健身房？") == "count"
     assert ev.answer_type("What is the name of my hamster?") is None  # 拿不准的类型不检查
-    assert ev.has_type("I stayed for two weeks", "duration") and not ev.has_type("I loved it", "duration")
-    assert ev.has_type("花了 300 元", "money") and ev.tags_have(ev.type_tags("every Sunday"), "freq")
+    has = lambda text, typ: ev.tags_have(ev.type_tags(text), typ)  # noqa: E731
+    assert has("I stayed for two weeks", "duration") and not has("I loved it", "duration")
+    assert has("花了 300 元", "money") and has("every Sunday", "freq")
 
 
 def test_time_window():

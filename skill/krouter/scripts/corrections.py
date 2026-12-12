@@ -22,7 +22,6 @@ LINE = re.compile(r"^- （(\d{2}:\d{2})）(.*) — 项目 (.*?)，会话 `(?:cla
 LINE_EN = re.compile(r"^- \((\d{2}:\d{2})\) (.*) — project (.*?), session `(?:claude|codex|cursor):([0-9A-Za-z?-]+)`, "
                      r"cue \"(.*?)\", (.+)$")
 PAGE = re.compile(r"^(\d{4}-\d{2}-\d{2})｜(?:纠正候选|Correction candidates)\.md$")
-PAGE_NAME = {"zh": "纠正候选", "en": "Correction candidates"}
 MIN_CJK = 3         # 没有共同的专有词时，至少要共有这么多个中文词组
 MIN_SHARE = 0.3     # 而且占候选词组的这么大比例
 # 纠正用语和虚词不算内容："改成"两边都有，说明不了是同一件事（2026-11 本机倒推：10 条判定 7 条挂错了行）
