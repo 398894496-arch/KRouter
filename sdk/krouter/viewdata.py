@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import contextlib
 import json
-import os
 import re
 import subprocess
 import sys
@@ -33,7 +32,6 @@ PEER_CAP = 12         # pages of the same session / day listed per shared value
 REPORT = "90 系统文件/自动化/夜间维护.md"  # nightly.REPORT (a test keeps the two equal)
 CORRECTIONS = "90 系统文件/Agent记忆/纠错与取代记录.md"  # corrections.LOG_PAGE
 LEARNED = "90 系统文件/自动化/下意识触发词-自学习.psv"  # reconsolidate.DEFAULT_OUT
-CANDIDATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})｜(?:纠正候选|Correction candidates)\.md$")
 
 _MODS: SimpleNamespace | None = None
 

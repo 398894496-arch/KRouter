@@ -94,7 +94,6 @@ def on() -> bool:
 
 STEP_RE = re.compile(r"^\s*(\d+)[.、)]\s*(.+)$")
 HEAD_STEPS = ("## 做法", "## Steps")
-HEAD_SOURCES = ("## 出处", "## Sources")
 WHEN_LINE = re.compile(r"^\*\*(?:什么时候用|When to use)\*\*\s*[:：]\s*(.+)$", re.M)
 
 
@@ -419,17 +418,9 @@ def page_text(vault: Path, draft: dict, sid: str, cards: list[dict], used: dict,
 
 
 def _set_status(path: Path, fields: dict[str, str]) -> None:
-    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-    end = text.index("\n---", 4)
-    lines = text[4:end].splitlines()
-    for key, val in fields.items():
-        for i, line in enumerate(lines):
-            if line.startswith(key + ":"):
-                lines[i] = f"{key}: {val}"
-                break
-        else:
-            lines.append(f"{key}: {val}")
-    path.write_text("---\n" + "\n".join(lines) + text[end:], encoding="utf-8")
+    from corrections import _frontmatter_set
+
+    path.write_text(_frontmatter_set(path.read_text(encoding="utf-8"), fields), encoding="utf-8")
 
 
 def _commit(vault: Path, rid: str, path: Path, summary: str, entry: str) -> str:

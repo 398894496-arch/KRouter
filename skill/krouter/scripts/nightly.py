@@ -113,21 +113,14 @@ def lane(vault: Path) -> str:
 
 
 def set_frontmatter(path: Path, fields: dict[str, str]) -> None:
+    """Set these fields on a page that has frontmatter; a page without any is left alone."""
+    from corrections import _frontmatter_set
+
     if not path.is_file():
         return
     text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-    if not text.startswith("---\n") or "\n---" not in text[4:]:
-        return
-    end = text.index("\n---", 4)
-    lines = text[4:end].splitlines()
-    for key, val in fields.items():
-        for i, line in enumerate(lines):
-            if line.startswith(key + ":"):
-                lines[i] = f"{key}: {val}"
-                break
-        else:
-            lines.append(f"{key}: {val}")
-    path.write_text("---\n" + "\n".join(lines) + text[end:], encoding="utf-8")
+    if text.startswith("---\n") and "\n---" in text[4:]:
+        path.write_text(_frontmatter_set(text, fields), encoding="utf-8")
 
 
 def overall(results: list[dict]) -> str:

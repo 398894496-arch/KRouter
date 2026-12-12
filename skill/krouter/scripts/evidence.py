@@ -162,11 +162,6 @@ def answer_type(question: str) -> str | None:
     return None
 
 
-def has_type(text: str, typ: str) -> bool:
-    rx = TYPE_TEXT.get(typ)
-    return bool(rx and rx.search(unicodedata.normalize("NFKC", text or "")))
-
-
 TAG = {"count": "c", "duration": "d", "date": "t", "money": "$", "freq": "f", "age": "a"}
 
 
