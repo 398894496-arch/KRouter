@@ -2709,3 +2709,48 @@ set.
 | 2026-11-30 | Registered (this entry), with the rule committed as `69c0c0a`, before the held-out half was run with it. Development half on vault3 with 1,000 distractor pages (`--crowd 1000`) started before registration, result logged when read. |
 | 2026-11-30 | **Development half with 1,000 distractor pages** (`set45.py run set45dev --embed --crowd 1000`, started before registration, read after it): mentions 19 of 48 (13 of 42 unnamed), changed 16 of 24, quiet loud 4 of 48, wrong 1, old 0. |
 | 2026-11-30 | **Held-out half, run once on `e0b91f7`** (the rule as committed in `69c0c0a`; `set45.py run set45held --embed`, the extras' Python, both 3.0 models; brought pages in `bench/subconscious/results/set60/held-on.jsonl` and `held-off.jsonl`, the printed reports beside them). **Rule on: mentions right 16 of 48** (zh 10 / 24, en 6 / 24; unnamed 9 of 41, named 7 of 7), **changed rules 15 of 24, quiet messages loud 3 of 48** (other sense 2, common word 1), **wrong 0, old 0**; pages brought: alias 13, reranker 17, full-text recall 4. **Rule off, same run:** 8 of 48 (unnamed 2 of 41), changed 7 of 24, quiet loud 2 of 48, wrong 0, old 0. **Against the lines** (at least 14, at most 4 loud, at most 1 wrong, 0 old): **all met; ships on by default with semantic recall installed.** **Time,** the maintainer's 1,668-page vault, a fresh process a message as the hook runs, an 8 GB M2 at load 8.8: 1.2–1.9 s with the rule off, 4.6–5.4 s on (loading the reranker and scoring ten passages; bounded by the hook's 5-second rerank budget, past which the hook brings nothing by this route). Read with: T and D were chosen on the development half; the messages were written by Claude; vault3 is small (110 pages); the host was not run. |
+
+## Set 61: where semantic recall and the reranker meet the gate — keep the lexical leaders in front, and let the reranker answer a lexical refusal (registered 2026-12-12, before any development or held-out run of either rule)
+
+**Why, and what prompted it (said plainly, since it decides which data can still check it).** An outside review scored
+KRouter's accuracy below Hindsight's. Set 59 measured the two level (89 and 90 of 100), so the maintainer asked where
+KRouter's own misses are. Reading set 59's six questions only Hindsight got right against set 57 A's mechanical record
+of the same held-out questions: two were refused by the lexical gate although `gate=False` recall handed over every
+answer session (`25e5aa4f`, `d3ab962e`); two lost an answer session that the lexical order alone had handed over,
+pushed out after fusion and reranking (`75f70248`, `gpt4_45189cb4`); two were plain retrieval misses. **Because the
+two rules below come from LongMemEval's held-out half, that half no longer checks them:** it is rerun and reported,
+but it decides nothing.
+
+**The rules (`recall_index.py`, both off by default in the commit that registers this set; module constants, no new
+`KROUTER_*` variable):**
+
+- **Anchor K** (`LEX_ANCHOR`): after semantic fusion and reranking, the first K pages of the lexical order stay among
+  the first three places, in the reranked order among themselves; the pages they displace move down, none is dropped.
+- **Rescue T** (`RESCUE_RR`): when the lexical gate refuses (not a clipping, crowded or asked-before refusal, not the
+  knowledge base), and the reranker's best passage among the first three pages scores at least T, the answer is given
+  at confidence `low` (receipt flag `rerank_rescued`). No reranker, no rescue.
+
+**Development (choosing K and T), mechanical, no model** (`bench/fusion/set61.py`), the extras' Python, every vault
+embedded in full first: LongMemEval S development half (235 answerable; `dev`), the same questions with their answer
+sessions deleted (`lme.make_ablated`, 235; `abl`: refusing is right), and LongMemEval's 30 unanswerable questions
+(`abs`, a development set since set 7). Pages handed over are `hits` then `more`, as set 59's reader got them;
+associated pages are reported beside. **Grid:** K ∈ {0, 1, 2} × T ∈ {off, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9}.
+**Choice rule, fixed now:** among configurations that lose at most 2 refusals on `abl` and at most 1 on `abs` against
+K = 0, T = off, the one with the most `dev` questions whose every answer session is handed over and not refused; ties
+go to the smaller K, then the higher T. If that is K = 0, T = off, nothing changes and the set ends here.
+
+**Held-out check, run once on the chosen configuration: LoCoMo** (set 10's conversion, 10 conversations, 1,986
+questions, all sessions of a conversation in one vault; no rule was ever chosen on it, and it played no part in the
+diagnosis above). Answerable questions (categories 1–4): at least one evidence session handed over and not refused;
+answerable questions refused. Category 5 (446 adversarial questions, the right answer is "not mentioned"): refused.
+**Pass lines, all three needed, chosen against shipped (K = 0, T = off), paired:** evidence handed over not lower;
+answerable refusals not higher; adversarial refusals lower by at most 9 (2 points of 446). **Pass:** the chosen
+values become the defaults. **Any line missed:** they stay off, and the page says which line. **Reported whatever it
+shows:** each rule alone on LoCoMo; the paired 95% intervals; LongMemEval's held-out half rerun with the chosen values
+(set 57 A's protocol, plus refusals), marked as the data the rules came from.
+
+### Log, set 61
+
+| Date | Event |
+|---|---|
+| 2026-12-12 | Registered (this entry) with both rules committed off and `set61.py`. Before registration: the development half's vaults were being embedded (`heldout57.py run --split dev`, which also records its four set 57 A configurations; not read), and LoCoMo's ten vaults embedded, with two questions recalled to check the output's shape (no score computed). |

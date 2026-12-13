@@ -516,6 +516,10 @@ def note_touched(paths) -> None:
 PAGES = 5         # 一次查询交给 agent 的页数：前 3 页是直接命中，后 2 页留给联想（没有就给后面的直接命中）
 DIRECT_FIRST = 3
 AGG_PAGES = 8     # 加总题、列举题（evidence.aggregate）交这么多页（第 39 套开发部分定）
+# 第 61 套：语义召回和重排之后，字面排序的前 LEX_ANCHOR 页仍留在前 DIRECT_FIRST 位（0 = 不锚定）；
+# 字面门拒答、而重排给前 DIRECT_FIRST 页里最好一段的分数不低于 RESCUE_RR 时，改为低置信作答（None = 不救回）
+LEX_ANCHOR = 0
+RESCUE_RR: float | None = None
 
 
 def recall(vault: Path, query: str, scope: str = "", limit: int = PAGES, refresh_first: bool = True,
@@ -650,6 +654,8 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
         rr = rerank.order(vault, query, order if order is not None else hits, tokens)
         if rr is not None:
             order = rr
+    if order is not None and LEX_ANCHOR:
+        order = anchored(order, hits, LEX_ANCHOR)
     out = _decide(*args, hits, assoc, conflict, rival=rival, crowded=crowded, order=order, assoc_cap=cap,
                   ev_gate=ev_on)
     if lib:
@@ -660,6 +666,18 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
     if study is not None:
         out["study"] = study
     return out
+
+
+def anchored(order: list[dict], lexical: list[dict], k: int) -> list[dict]:
+    """`order` with the first `k` pages of the lexical order among its first DIRECT_FIRST places (in `order`'s own
+    order); the pages they displace move down, nothing is dropped."""
+    top = {id(h) for h in lexical[:min(k, DIRECT_FIRST)]}
+    first = {id(h) for h in order[:DIRECT_FIRST]}
+    missing = {i for i in top if i not in first}
+    if not missing:
+        return order
+    head = {id(h) for h in order[:DIRECT_FIRST - len(missing)]} | missing
+    return [h for h in order if id(h) in head] + [h for h in order if id(h) not in head]
 
 
 def fuse(lexical: list[dict], sem_rank: list[str], k: int = 60) -> list[dict] | None:
@@ -780,6 +798,9 @@ def _decide(con: sqlite3.Connection, vault: Path, query: str, limit: int, stats:
                 conf = "none"
         elif gate and ev_gate and refuse and not clipped and not crowded and not asked and evidence.rescue(top3):
             conf, rescued = "low", "1"
+        if (conf == "none" and gate and refuse and RESCUE_RR is not None and not library and not clipped
+                and not crowded and not asked and max((h["rr"] for h in top3 if "rr" in h), default=-1.0) >= RESCUE_RR):
+            conf, rescued = "low", "rerank"
         if conf == "high" and hits and hits[0] is not first:
             conf = "medium"  # 整页排第一的不是证据最好的那页：不说「直接」
     found = None
@@ -818,7 +839,9 @@ def _decide(con: sqlite3.Connection, vault: Path, query: str, limit: int, stats:
         out["hits"], out["more"] = hits[:cut], hits[cut:]
     if ev_none:
         out["evidence_none"] = ev_none
-    if rescued:
+    if rescued == "rerank":
+        out["rerank_rescued"] = True
+    elif rescued:
         out["evidence_rescued"] = True
     if picks:
         out["assoc"] = picks
