@@ -37,6 +37,7 @@ sys.path.insert(0, str(REPO / "bench/longmemeval"))
 
 ROOT = Path(os.path.expanduser("~/.cache/krouter-eval/set61"))
 DEV_CACHE = Path(os.path.expanduser("~/.cache/krouter-eval/set61dev/cache"))
+HELD_CACHE = Path(os.path.expanduser("~/.cache/krouter-eval/set57a/cache"))  # set 57 A's held-out vectors
 LOCOMO_STATE = Path(os.path.expanduser("~/.local/state/krouter-eval/locomo"))
 LOCOMO_DATA = Path(os.path.expanduser("~/.cache/krouter-eval/locomo-data/locomo10.json"))
 ANCHORS = (0, 1, 2)
@@ -66,6 +67,10 @@ def rows(part: str) -> list[dict]:
         if part == "abs" and sp[it["id"]] == "abs":
             out.append({"id": it["id"], "q": it["q"], "vault": Path(it["vault"]), "cache": ROOT / "abs" / it["id"],
                         "answer": None, "sid": {r: m["sid"] for r, m in it["pages"].items()}})
+        elif part == "held" and sp[it["id"]] == "heldout":  # the rules' source data: reported, decides nothing
+            out.append({"id": it["id"], "q": it["q"], "type": it["type"], "vault": Path(it["vault"]),
+                        "cache": HELD_CACHE / it["id"], "answer": set(it["answer_sessions"]),
+                        "sid": {r: m["sid"] for r, m in it["pages"].items()}})
         elif part in ("dev", "abl") and sp[it["id"]] == "dev":
             abl = part == "abl"
             out.append({"id": it["id"], "q": it["q"], "type": it["type"],
@@ -74,6 +79,12 @@ def rows(part: str) -> list[dict]:
                         "answer": None if abl else set(it["answer_sessions"]),
                         "sid": {r: m["sid"] for r, m in it["pages"].items()}})
     return out
+
+
+def cache_name(vault: Path) -> str:
+    import recall_index as ri
+
+    return ri.cache_path(vault).name
 
 
 def embed(vault: Path, cache: Path) -> None:
@@ -102,6 +113,14 @@ def prep(part: str) -> None:
                 continue
             it["cache"].parent.mkdir(parents=True, exist_ok=True)
             subprocess.run(["cp", "-c", "-R", str(src), str(it["cache"])], check=True)
+            # the cache file is named by the vault's path: give dev's the ablated vault's name or it is never read
+            want = cache_name(it["vault"])
+            for old in it["cache"].glob("recall-*.sqlite"):
+                if old.name != want and not (it["cache"] / want).exists():
+                    old.rename(it["cache"] / want)
+                    sem = old.with_name(old.name.replace("recall-", "semantic-", 1))
+                    if sem.exists():
+                        sem.rename(it["cache"] / want.replace("recall-", "semantic-", 1))
             embed(it["vault"], it["cache"])
         return
     if part == "locomo" and not (LOCOMO_STATE / "questions.jsonl").exists():
@@ -212,24 +231,26 @@ def paired(a: list[int], b: list[int]) -> tuple[float, float]:
     return means[int(0.025 * RESAMPLES)], means[int(0.975 * RESAMPLES) - 1]
 
 
-def heldout(anchor: int, t: float | None) -> None:
+def heldout(anchor: int, t: float | None, part: str = "locomo") -> None:
     for name, (k, tt) in {"shipped": (0, None), "chosen": (anchor, t), "anchor only": (anchor, None),
                           "rescue only": (0, t)}.items():
         if name != "shipped" and (k, tt) == (0, None):
             continue
         try:
-            o = simulate("locomo", k, tt)
+            o = simulate(part, k, tt)
         except FileNotFoundError:
             continue
         x = tally(o)
         print(f"{name:12s} K={k} T={tt}: evidence handed {x['complete']}/{x['n']} (with assoc {x['complete_assoc']}), "
               f"answerable refused {x['refused']}, adversarial refused {x['un_refused']}/{x['n_un']}")
-    s, c = simulate("locomo", 0, None), simulate("locomo", anchor, t)
+    s, c = simulate(part, 0, None), simulate(part, anchor, t)
     ids = sorted(s.keys() & c.keys())
     ans = [i for i in ids if s[i]["answerable"]]
     un = [i for i in ids if not s[i]["answerable"]]
     for label, pool, field in (("evidence handed", ans, "complete"), ("answerable refused", ans, "refused"),
                                ("adversarial refused", un, "refused")):
+        if not pool:
+            continue
         a, b = [int(c[i][field]) for i in pool], [int(s[i][field]) for i in pool]
         lo, hi = paired(a, b)
         print(f"  chosen - shipped, {label}: {sum(a) - sum(b):+d} of {len(pool)}, paired 95% CI [{lo:+d}, {hi:+d}]")
@@ -238,7 +259,7 @@ def heldout(anchor: int, t: float | None) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["prep", "capture", "report", "heldout"])
-    ap.add_argument("--part", choices=["dev", "abl", "abs", "locomo"], default="dev")
+    ap.add_argument("--part", choices=["dev", "abl", "abs", "locomo", "held"], default="dev")
     ap.add_argument("--anchor", type=int, default=0)
     ap.add_argument("--rescue", default="off", help="capture: off|force; heldout: off or a threshold")
     args = ap.parse_args()
@@ -250,7 +271,7 @@ def main() -> int:
     elif args.cmd == "report":
         report(args.part)
     else:
-        heldout(args.anchor, None if args.rescue == "off" else float(args.rescue))
+        heldout(args.anchor, None if args.rescue == "off" else float(args.rescue), args.part if args.part != "dev" else "locomo")
     return 0
 
 

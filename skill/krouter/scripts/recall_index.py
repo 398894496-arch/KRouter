@@ -517,8 +517,9 @@ PAGES = 5         # 一次查询交给 agent 的页数：前 3 页是直接命�
 DIRECT_FIRST = 3
 AGG_PAGES = 8     # 加总题、列举题（evidence.aggregate）交这么多页（第 39 套开发部分定）
 # 第 61 套：语义召回和重排之后，字面排序的前 LEX_ANCHOR 页仍留在前 DIRECT_FIRST 位（0 = 不锚定）；
-# 字面门拒答、而重排给前 DIRECT_FIRST 页里最好一段的分数不低于 RESCUE_RR 时，改为低置信作答（None = 不救回）
-LEX_ANCHOR = 0
+# 字面门拒答、而重排给前 DIRECT_FIRST 页里最好一段的分数不低于 RESCUE_RR 时，改为低置信作答（None = 不救回）。
+# 开发半选出 K = 1、救回不开（每个起作用的阈值都超出拒答预算）；LoCoMo 留出验收证据交付 +69/1540，拒答不变
+LEX_ANCHOR = 1
 RESCUE_RR: float | None = None
 
 

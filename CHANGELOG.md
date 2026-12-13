@@ -11,6 +11,13 @@ notice, then the details.
 
 ## Unreleased
 
+- **Semantic recall no longer pushes the best full-text page out of the first three** ([set 61](bench/memory_honesty/HELDOUT.md),
+  registered before its held-out run): after fusion and reranking, the first page of the full-text order stays among
+  the first three handed over; the page it displaces moves down, none is dropped. Held-out on LoCoMo (1,986 questions,
+  never used to choose a rule): evidence handed over 1,208 → **1,277 of 1,540** answerable (+69, paired 95% CI
+  [+52, +86]); refusals unchanged (answerable 137, adversarial 37 of 446). A second rule, answering a full-text refusal
+  when the reranker scores a passage high, stays off: on the development half every threshold that recovered a wrong
+  refusal also answered questions whose answer had been deleted.
 - Docs: set 57 A's result (LongMemEval's held-out half, retrieval only): the default lookup hands over every answer session for 218 of 235 questions, plain BM25 given as many sessions 202 (+16, paired 95% CI [+6, +26]); semantic recall's own gain over the 2.3.0 engine (+6) missed its registered line. The comparison pages no longer say KRouter has no vector search.
 
 ## 3.1.0 — 2026-11-30
