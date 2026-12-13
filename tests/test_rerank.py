@@ -165,3 +165,41 @@ def test_a_lookup_reads_one_passage_a_page_unless_asked(tmp_path, fake, monkeypa
     monkeypatch.setenv("KROUTER_RERANK_PASSAGES", "3")
     rerank.order(tmp_path, "coffee", hits, ri.tokens)
     assert len(fake.seen) == 3
+
+
+def test_anchored_keeps_the_first_lexical_pages_in_the_first_three_places():
+    lex = [{"rel": f"p{i}"} for i in range(8)]
+    order = [lex[5], lex[6], lex[7], *lex[:5]]
+    rels = lambda o: [h["rel"] for h in o]  # noqa: E731
+    assert rels(ri.anchored(order, lex, 1)) == ["p5", "p6", "p0", "p7", "p1", "p2", "p3", "p4"]
+    assert rels(ri.anchored(order, lex, 2)) == ["p5", "p0", "p1", "p6", "p7", "p2", "p3", "p4"]
+    assert rels(ri.anchored(lex, lex, 2)) == rels(lex)  # 已经在前面：不动
+    assert sorted(rels(ri.anchored(order, lex, 3))) == sorted(rels(order))  # 只挪位置，不丢页
+
+
+def rescue_vault(v: Path) -> None:
+    page(v, "a/morning.md", "# Morning\n\nEvery morning I drink coffee coffee at the cafe near work.")
+    page(v, "a/garden.md", "# Garden\n\nThe tomatoes need water twice a week.")
+    page(v, "a/books.md", "# Books\n\nReading list for the winter.")
+
+
+def test_a_lexical_refusal_is_answered_when_the_reranker_reads_a_good_passage(tmp_path, fake, monkeypatch):
+    monkeypatch.setenv("KROUTER_CACHE_DIR", str(tmp_path / "cache"))
+    v = tmp_path / "vault"
+    rescue_vault(v)
+    q = "which beverage do I have at the cafe"
+    assert ri.recall(v, q, assoc=False)["confidence"] == "none"  # 默认：只看字面，拒答
+    monkeypatch.setattr(ri, "RESCUE_RR", 0.5)
+    res = ri.recall(v, q, assoc=False)
+    assert res["confidence"] == "low" and res.get("rerank_rescued") and res["hits"][0]["rel"] == "a/morning.md"
+    monkeypatch.setattr(ri, "RESCUE_RR", 0.999)  # 最好的一段也不够高：照旧拒答
+    assert ri.recall(v, q, assoc=False)["confidence"] == "none"
+
+
+def test_no_reranker_no_rescue(tmp_path, fake, monkeypatch):
+    monkeypatch.setenv("KROUTER_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("KROUTER_RERANK", "0")
+    monkeypatch.setattr(ri, "RESCUE_RR", 0.0)
+    v = tmp_path / "vault"
+    rescue_vault(v)
+    assert ri.recall(v, "which beverage do I have at the cafe", assoc=False)["confidence"] == "none"
