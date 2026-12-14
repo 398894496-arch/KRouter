@@ -1,7 +1,7 @@
 # Changelog
 
 **Release pace.** 1.1.x was held to fixes from 2026-10-15; 1.2.0 shipped on 2026-10-19, ahead of the planned
-2026-11-12, at the maintainer's call; 1.3.0 on 2026-11-09; 2.0.0 on 2026-11-10; 2.1.0 on 2026-11-11; 2.1.1 on 2026-11-12; 2.1.2 on 2026-11-13; 2.2.0 and 2.2.1 on 2026-11-27; 2.3.0 on 2026-11-28, a Saturday, at the maintainer's call; 3.0.0 and 3.1.0 on 2026-11-30; 3.2.0 on 2026-12-13, a Sunday, at the maintainer's call. The early weeks shipped many versions a day; that pace was development, not a
+2026-11-12, at the maintainer's call; 1.3.0 on 2026-11-09; 2.0.0 on 2026-11-10; 2.1.0 on 2026-11-11; 2.1.1 on 2026-11-12; 2.1.2 on 2026-11-13; 2.2.0 and 2.2.1 on 2026-11-27; 2.3.0 on 2026-11-28, a Saturday, at the maintainer's call; 3.0.0 and 3.1.0 on 2026-11-30; 3.2.0 on 2026-12-14, a Monday, at the maintainer's call. The early weeks shipped many versions a day; that pace was development, not a
 support promise.
 
 From 2026-11-27, a release every Friday when `main` has changed since the last one; a patch in between only for a fix that cannot wait. 1.0.0 to
@@ -13,7 +13,7 @@ notice, then the details.
 
 Nothing yet.
 
-## 3.2.0 — 2026-12-13
+## 3.2.0 — 2026-12-14
 
 - **Semantic recall no longer pushes the best full-text page out of the first three** ([set 61](bench/memory_honesty/HELDOUT.md),
   registered before its held-out run): after fusion and reranking, the first page of the full-text order stays among
@@ -27,6 +27,11 @@ Nothing yet.
   deployment reached 12 processes and 13.9 GB on a 15 GB machine. A process idle for `--worker-idle` seconds
   (`KROUTER_WORKER_IDLE`, default 600) is now closed, and all vaults together keep at most `--max-workers`
   (`KROUTER_MAX_WORKERS`, default one per 3 GB of memory); when that is full the least recently used idle one makes room.
+- **Fix: the optional Cursor exec-gate hook let most changes to Clippings through** (#126). It matched the vault path
+  as a string and knew only `mv`/`rm`-style commands, so a relative path, `..`, a symlink, `cp`, `sed -i`,
+  `find -delete`, a redirect or an interpreter got past it, and a payload it could not read was allowed. Paths are now
+  resolved first, any command touching Clippings is denied unless it is read-only, an unreadable payload is denied,
+  and with no vault set it says so on stderr. Still an accident guard, not a security boundary.
 - Internal: one frontmatter writer instead of three, unused names and imports removed (48 lines). A skill page without
   frontmatter now gets one when its status changes, where it used to raise. Retrieval unchanged (set 57 A rerun: 0
   differences in four configurations).
