@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import random
@@ -97,9 +98,15 @@ def ask(store: Path, todo: dict[str, str], max_tokens: int, workers: int) -> dic
     need = {h(p): p for p in todo.values() if h(p) not in have}
     lock = threading.Lock()
 
+    failed = []
+
     def one(item: tuple[str, str]) -> None:
         k, p = item
-        text, use = lme_hs.call(p, max_tokens)
+        try:
+            text, use = lme_hs.call(p, max_tokens)
+        except (OSError, RuntimeError, http.client.HTTPException) as e:  # 网络断了（set 59 的 call 已重试 6 次）：留给下一轮，不拖垮整批
+            failed.append(f"{type(e).__name__}: {e}")
+            return
         with lock, store.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps({"hash": k, "response": text, "chars": len(p), "usage": use}, ensure_ascii=False) + "\n")
         have[k] = text
@@ -107,6 +114,8 @@ def ask(store: Path, todo: dict[str, str], max_tokens: int, workers: int) -> dic
     print(f"{len(todo)} prompts, {len(need)} to ask", flush=True)
     with ThreadPoolExecutor(workers) as ex:
         list(ex.map(one, need.items()))
+    if failed:
+        raise SystemExit(f"{len(failed)} of {len(need)} failed this pass (first: {failed[0]}); run again to resume")
     return {i: have.get(h(p), "") for i, p in todo.items()}
 
 
