@@ -1,0 +1,20 @@
+1986 prompts, 1942 to ask
+http.client.IncompleteRead: IncompleteRead(0 bytes read)
+http.client.IncompleteRead: IncompleteRead(0 bytes read)
+pass 1 failed, again Sun Dec 13 21:45:44 PST 2026
+1986 prompts, 1267 to ask
+answer a0 done Sun Dec 13 21:54:57 PST 2026
+1986 prompts, 394 to ask
+answer a1 done Sun Dec 13 21:58:40 PST 2026
+1986 prompts, 1975 to ask
+judge a0 done Sun Dec 13 22:03:01 PST 2026
+1986 prompts, 403 to ask
+judge a1 done Sun Dec 13 22:03:57 PST 2026
+all: K=0 1427/1986 (71.9%), K=1 1484/1986 (74.7%), K=1 - K=0 +57, paired 95% CI [+40, +75]
+categories 1-4: K=0 1018/1540 (66.1%), K=1 1075/1540 (69.8%), K=1 - K=0 +57, paired 95% CI [+41, +74]
+category 5 (adversarial): K=0 409/446 (91.7%), K=1 409/446 (91.7%), K=1 - K=0 +0, paired 95% CI [-4, +4]
+  category 1: K=0 89/282, K=1 95/282
+  category 2: K=0 196/321, K=1 211/321
+  category 3: K=0 30/96, K=1 32/96
+  category 4: K=0 703/841, K=1 737/841
+  category 5: K=0 409/446, K=1 409/446
