@@ -45,7 +45,7 @@ container runs as user 10001, so give it the token file (`chown 10001 /etc/krout
 ```bash
 docker run -d --name krouter-team --restart unless-stopped -p 8787:8787 \
   -v /srv/team-vault:/vault:ro -v /etc/krouter/token:/run/secrets/krouter_token:ro \
-  ghcr.io/398894496-arch/krouter:v3.1.0
+  ghcr.io/398894496-arch/krouter:v3.2.0
 ```
 
 Keep the vault current with a pull every few minutes (cron, a systemd timer, or a CI job):
@@ -98,7 +98,10 @@ server has tokens, it takes any of them (`authorization: {credentials_file: …}
 idle bank holds one), and each re-checks its vault's files at most every 2 seconds (`--refresh-every`). A note written
 through the server makes the next lookup re-check at once. A lookup that hangs for 120 s is cut off and its process
 replaced; a process that dies is replaced on the next call (that call runs the old way, one process). `--workers 0`
-is the old way for every call.
+is the old way for every call. Each process holds its own copy of the semantic and rerank models (1–3 GB), so since
+3.2.0 one idle for `--worker-idle` seconds (`KROUTER_WORKER_IDLE`, default 600) is closed, and all banks together
+keep at most `--max-workers` (`KROUTER_MAX_WORKERS`, default one per 3 GB of memory); when that is full, the least
+recently used idle process is closed to make room.
 
 **Compose, Kubernetes, systemd.** [`deploy/docker-compose.yml`](../deploy/docker-compose.yml) runs the server with
 two banks, read-only and as user 10001, next to a small container that pulls each vault every five minutes.
