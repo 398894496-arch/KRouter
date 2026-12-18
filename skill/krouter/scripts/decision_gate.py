@@ -55,10 +55,10 @@ def _http_session():
     """Lazy keep-alive session when `requests` is installed; returns None to fall back to urllib."""
     global _SESSION
     if _SESSION is not None:
-        return _SESSION
+        return _SESSION or None
     with _SESSION_LOCK:
         if _SESSION is not None:
-            return _SESSION
+            return _SESSION or None
         try:
             import requests
             from requests.adapters import HTTPAdapter
@@ -194,10 +194,19 @@ def _call(c: dict, payload: dict) -> dict:
     }
     sess = _http_session()
     if sess is not None:
-        resp = sess.post(c["url"], headers=headers, json=payload, timeout=c["timeout"])
-        if resp.status_code != 200:
-            raise RuntimeError(f"HTTP_{resp.status_code}")
-        return resp.json()
+        last_exc: Exception | None = None
+        for _ in range(2):
+            try:
+                resp = sess.post(c["url"], headers=headers, json=payload, timeout=c["timeout"])
+                if resp.status_code != 200:
+                    raise RuntimeError(f"HTTP_{resp.status_code}")
+                return resp.json()
+            except RuntimeError:
+                raise
+            except Exception as exc:  # noqa: BLE001  Keep-Alive 连接被远端关闭时自动重连一次
+                last_exc = exc
+        assert last_exc is not None
+        raise last_exc
 
     raw = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(c["url"], data=raw, headers=headers, method="POST")

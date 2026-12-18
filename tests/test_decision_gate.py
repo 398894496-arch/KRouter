@@ -115,6 +115,15 @@ def test_secret_page_and_redaction_before_sending(box):
 def test_decide_over_local_mock_http_picks_and_refuses(box, monkeypatch):
     import decision_gate as dg
 
+    # 同时验证 requests 路径与纯标准库 urllib 兜底路径（CI 环境无 requests）
+    for use_urllib in (False, True):
+        monkeypatch.setattr(dg, "_SESSION", False if use_urllib else None)
+        _run_mock_http_roundtrip(box, monkeypatch)
+
+
+def _run_mock_http_roundtrip(box, monkeypatch):
+    import decision_gate as dg
+
     box["keys"].write_text("GEMINI_API_KEY=AQ.localmock\n", encoding="utf-8")
     seen: list[dict] = []
     reply_mode = {"mode": "pick"}
@@ -125,9 +134,13 @@ def test_decide_over_local_mock_http_picks_and_refuses(box, monkeypatch):
             body = json.loads(self.rfile.read(length).decode("utf-8"))
             seen.append({"path": self.path, "key": self.headers.get("x-goog-api-key"), "body": body})
             if reply_mode["mode"] == "429":
+                err_out = b'{"error":{"message":"rate limit"}}'
                 self.send_response(429)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(err_out)))
+                self.send_header("Connection", "close")
                 self.end_headers()
-                self.wfile.write(b'{"error":{"message":"rate limit"}}')
+                self.wfile.write(err_out)
                 return
             qs = body["questions"]
             if reply_mode["mode"] == "refuse":
@@ -141,6 +154,8 @@ def test_decide_over_local_mock_http_picks_and_refuses(box, monkeypatch):
             out = json.dumps({"answers": ans}).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(out)))
+            self.send_header("Connection", "close")
             self.end_headers()
             self.wfile.write(out)
 
