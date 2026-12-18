@@ -11,7 +11,8 @@ notice, then the details.
 
 ## Unreleased
 
-- **Docs / Bench:** recorded two independent Windows third-party reproductions of `heldout3` local baselines (`@RN0817` and `@BiaoBB`, issue #125) in `docs/NUMBERS.md` and `docs/NUMBERS.zh.md`; unified set 62 `heldout3` baseline numbers across README, STATUS, NUMBERS, and `HELDOUT.md` on `run.py`'s strict Top-1 metric (`102 → 117/120`, `26.1% → 2.5%`, Chinese `34.5% → 3.3%`, after they caught the earlier `gold in cited` 104 / 24.6% discrepancy); added `--adapter krouter-decision` and `--by-lang` to `bench/memory_honesty/run.py`.
+- **Docs / Bench:** recorded three independent Windows third-party reproductions of `heldout3` on v3.3.0 (`@RN0817` & `@BiaoBB` local baselines; `@lunbinzhang1-lab` local baselines plus all 200 live `gemini-decision-2` calls matching `117/120`, `78/80`, `2.5%`, `84,852/0` tokens, issue #125) in `docs/NUMBERS.md` and `docs/NUMBERS.zh.md`; unified set 62 `heldout3` baseline numbers across README, STATUS, NUMBERS, and `HELDOUT.md` on `run.py`'s strict Top-1 metric (`102 → 117/120`, `26.1% → 2.5%`, Chinese `34.5% → 3.3%`, after they caught the earlier `gold in cited` 104 / 24.6% discrepancy); added `--adapter krouter-decision` and `--by-lang` to `bench/memory_honesty/run.py`.
+- **Security (`krouter_redact.py`):** added explicit `AQ\.[A-Za-z0-9_-]{30,}` matching to `KNOWN` so Google AI Studio `AQ.` keys are redacted even when unlabelled and lacking digits.
 
 ## 3.3.0 — 2026-12-18
 

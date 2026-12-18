@@ -172,9 +172,11 @@ talk to external services only after you turn them on. [`SECURITY.md`](SECURITY.
   each message's hook 4.6–5.4 s instead of 1.2–1.9 s (`KROUTER_HOOK_RERANKED=0` for the old speed); the first
   embedding of a large vault takes an hour or more on a CPU.
 - On Cursor there is no per-message layer.
-- Most benchmarks are ours, registered before each run and reproducible: two independent third parties have reproduced
-  the `heldout3` local baselines on Windows ([issue #125](https://github.com/398894496-arch/KRouter/issues/125),
-  [`docs/NUMBERS.md`](docs/NUMBERS.md)); `decision_gate`, LongMemEval and LoCoMo runs are still open for outside reruns.
+- Most benchmarks are ours, registered before each run and reproducible: three independent Windows runs have
+  reproduced the `heldout3` local baselines to the exact question, and one completed all 200 live
+  `gemini-decision-2` calls matching `117/120` hits, `78/80` refusals, `2.5%` wrong citations and `84,852/0`
+  tokens ([issue #125](https://github.com/398894496-arch/KRouter/issues/125), [`docs/NUMBERS.md`](docs/NUMBERS.md));
+  LongMemEval and LoCoMo runs are still open for outside reruns.
 
 ## Measured, not claimed
 

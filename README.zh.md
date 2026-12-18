@@ -118,7 +118,7 @@ uvx --from git+https://github.com/398894496-arch/KRouter krouter demo --lang zh 
 - 在 LongMemEval 上，同样页数时答对率和 BM25 没有差别（第 55 套）；领先在交出哪些会话（235 题里 218 对 202，第 57 套 A），主要来自顺着库里的关系带出相关页（第 18 套）。语义召回本身在留出数据上对 2.3 引擎多 6 题，没过登记的线。
 - 语义召回会让查询变慢：在 8GB 的 M2 上，常驻 MCP 服务里每次约 3.8 秒（不开时 0.2 秒），每条消息的钩子 4.6–5.4 秒（原来 1.2–1.9 秒，`KROUTER_HOOK_RERANKED=0` 回到原来的速度）；大库第一次算向量在 CPU 上要一个多小时。
 - Cursor 上没有每条消息那一层。
-- 多数测评是我们自己做的，先登记、可复现：已有两份独立的第三方 Windows 复现零误差对齐了 `heldout3` 本地基线（[issue #125](https://github.com/398894496-arch/KRouter/issues/125)，[`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)）；`decision_gate`、LongMemEval 与 LoCoMo 仍欢迎第三方独立复现。
+- 多数测评是我们自己做的，先登记、可复现：已有三份独立的 Windows 复现零误差对齐了 `heldout3` 本地基线，其中一份并完整零误差复现了 200 题实时 `gemini-decision-2`（`117/120`、`78/80`、`2.5%`、`84,852/0` token，[issue #125](https://github.com/398894496-arch/KRouter/issues/125)，[`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)）；LongMemEval 与 LoCoMo 仍欢迎第三方独立复现。
 
 ## 自己复现
 

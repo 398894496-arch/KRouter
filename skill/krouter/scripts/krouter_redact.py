@@ -13,7 +13,7 @@ replaces with `<redacted>`
 - values after key-like labels, in either language and any separator (`DEEPSEEK_API_KEY=…`, `Key: …`, `密钥：…`,
   `凭据 …`, `password = …`, `token: …`), including inside table cells;
 - secret query parameters (`?key=…`, `&access_token=…`) and the password in a connection string (`user:…@host`);
-- bearer tokens and well-known key shapes (`sk-…`, `ghp_…`, `AKIA…`, `AIza…`, `xox…`, `hf_…`, …);
+- bearer tokens and well-known key shapes (`sk-…`, `ghp_…`, `AKIA…`, `AIza…`, `AQ.…`, `xox…`, `hf_…`, …);
 - and, as the backstop, any unbroken run with a piece of ≥ 16 characters mixing letters and digits (keys without a
   known prefix: Mistral, Together, 智谱, Fireworks, Perplexity, NVIDIA, Cerebras …). Long hashes are masked too; that
   only affects what is printed or sent — source pages are never edited, and receipt SHAs are computed by KRouter.
@@ -36,7 +36,7 @@ QUERY = re.compile(r"(?P<k>[?&](?:key|api_?key|apikey|token|access_token|secret|
 CONN = re.compile(r"(?P<k>\b[a-z][a-z0-9+.-]*://[^:/\s@]+:)(?P<v>[^@\s/]+)(?=@)", re.I)
 KNOWN = re.compile(
     r"(?<![A-Za-z0-9])(?:sk-(?:ant-|proj-|or-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
-    r"|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|glpat-[A-Za-z0-9_-]{20,}"
+    r"|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|AQ\.[A-Za-z0-9_-]{30,}|glpat-[A-Za-z0-9_-]{20,}"
     r"|hf_[A-Za-z0-9]{20,}|xai-[A-Za-z0-9]{20,}|gsk_[A-Za-z0-9]{20,}|pplx-[A-Za-z0-9]{20,}|nvapi-[A-Za-z0-9_-]{20,}"
     r"|csk-[A-Za-z0-9]{20,}|fw_[A-Za-z0-9]{16,})")
 BEARER = re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{16,}")
