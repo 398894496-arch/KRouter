@@ -1,0 +1,12 @@
+Set 62 end to end on LoCoMo (1,986 questions, deepseek-flash reader & judge, temperature 0):
+v3.3.0 decision_gate (T=0.10, PT=0.10) vs v3.2.0 (a1, LEX_ANCHOR=1)
+
+all: v3.2(a1) 1484/1986 (74.7%), v3.3(d2) 1560/1986 (78.5%), v3.3 - v3.2 +76, paired 95% CI [+53, +100]
+categories 1-4: v3.2(a1) 1075/1540 (69.8%), v3.3(d2) 1142/1540 (74.2%), v3.3 - v3.2 +67, paired 95% CI [+46, +89]
+category 5 (adversarial): v3.2(a1) 409/446 (91.7%), v3.3(d2) 418/446 (93.7%), v3.3 - v3.2 +9, paired 95% CI [+1, +17]
+  category 1: v3.2 95/282, v3.3 109/282 (+14)
+  category 2: v3.2 211/321, v3.3 236/321 (+25)
+  category 3: v3.2 32/96, v3.3 42/96 (+10)
+  category 4: v3.2 737/841, v3.3 755/841 (+18)
+  category 5: v3.2 409/446, v3.3 418/446 (+9)
+reader input tokens/q: v3.2 mean=3256 (median=3392, total=6,466,548) -> v3.3 mean=1182 (median=977, total=2,347,891, -63.7%)
