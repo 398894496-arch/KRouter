@@ -1,7 +1,7 @@
 # Changelog
 
 **Release pace.** 1.1.x was held to fixes from 2026-10-15; 1.2.0 shipped on 2026-10-19, ahead of the planned
-2026-11-12, at the maintainer's call; 1.3.0 on 2026-11-09; 2.0.0 on 2026-11-10; 2.1.0 on 2026-11-11; 2.1.1 on 2026-11-12; 2.1.2 on 2026-11-13; 2.2.0 and 2.2.1 on 2026-11-27; 2.3.0 on 2026-11-28, a Saturday, at the maintainer's call; 3.0.0 and 3.1.0 on 2026-11-30; 3.2.0 on 2026-12-14, a Monday, at the maintainer's call. The early weeks shipped many versions a day; that pace was development, not a
+2026-11-12, at the maintainer's call; 1.3.0 on 2026-11-09; 2.0.0 on 2026-11-10; 2.1.0 on 2026-11-11; 2.1.1 on 2026-11-12; 2.1.2 on 2026-11-13; 2.2.0 and 2.2.1 on 2026-11-27; 2.3.0 on 2026-11-28, a Saturday, at the maintainer's call; 3.0.0 and 3.1.0 on 2026-11-30; 3.2.0 on 2026-12-14, a Monday, at the maintainer's call; 3.3.0 on 2026-12-18, a Friday. The early weeks shipped many versions a day; that pace was development, not a
 support promise.
 
 From 2026-11-27, a release every Friday when `main` has changed since the last one; a patch in between only for a fix that cannot wait. 1.0.0 to
@@ -10,6 +10,10 @@ semantic versioning; what counts as the stable surface is listed in [`docs/DETAI
 notice, then the details.
 
 ## Unreleased
+
+Nothing yet.
+
+## 3.3.0 — 2026-12-18
 
 ### Added
 - **Gemini Decision 2 refusal gate & page filter (`decision_gate.py`, set 62).** Strongly recommended for accuracy: adding `GEMINI_API_KEY` to `~/.dsh-krouter-keys.env` automatically enables a single `POST /v1beta/decisions` (`gemini-decision-2`, 0 output tokens) pass on non-alias lookups to refuse unanswerable queries and drop noisy neighbour pages, with secret-page redaction, daily cap, metadata-only logging, and silent local fallback on missing key, network error, 429/402, or timeout (`KROUTER_DECISION_GATE=0` disables; ambient env requires `KROUTER_DECISION_GATE=1`). Held-out verified: `heldout3` (200 zh/en rules) wrong citations 24.6% → 2.5%, answerable 104 → 117/120, refusals 47 → 78/80; LoCoMo (1,986 questions) adversarial refusals 8.3% → 68.6% (+269, 95% CI [+249, +289]), answerable evidence +60 (1,277 → 1,337/1,540), average pages handed over 4.14 → 1.62 (−61%). Also recognizes Google's `AQ.` API key prefix in `llm.py` and prints a setup hint in `bootstrap.py`.
