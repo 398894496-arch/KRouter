@@ -2758,3 +2758,39 @@ shows:** each rule alone on LoCoMo; the paired 95% intervals; LongMemEval's held
 | 2026-12-13 | **Held-out check, LoCoMo, run once (K = 1, T = off) — passes all three lines.** Shipped → chosen, answerable 1,540, adversarial 446: evidence handed over 1,208 → **1,277** (+69, paired 95% CI [+52, +86]; with associated pages 1,281 → 1,313); answerable refused 137 → 137; adversarial refused 37 → 37. Anchor alone is the chosen configuration. Rescue alone was not run on LoCoMo: development chose T = off, so there was no threshold to test (its forced run was stopped unread to save an hour). **`LEX_ANCHOR = 1` becomes the default; `RESCUE_RR` stays off.** LongMemEval's held-out half, rerun with set 57 A's vectors and refusals counted (the data the rules came from; decides nothing): 193 → 194 of 235 complete (paired 95% CI [−4, +6]; with associated pages 210 → 210), refused 11 → 11; of the two questions that prompted the anchor, `75f70248` is now complete and `gpt4_45189cb4` is not; four questions gained, three lost. The two gate refusals that prompted the rescue (`25e5aa4f`, `d3ab962e`) stay refused. Full suite: the same 8 failures as `main`, 787 passed. |
 | 2026-12-13 | **Registered before any reader call: set 61 end to end on LoCoMo** (`bench/locomo/e2e61.py`), K = 0 against K = 1 on the pages the held-out captures already recorded (no new retrieval). Reader and judge as set 59 (`deepseek-flash`, temperature 0); the reader is LongMemEval's template read for a two-person conversation, no current date, plus "if the sessions do not say, answer that it is not mentioned"; categories 1–4 judged with LongMemEval's default judge against LoCoMo's answer, category 5 with its abstention judge. All 1,986 questions; 396 have a different prompt under K = 1, the rest share K = 0's answer. Reported: accuracy per arm overall, categories 1–4, category 5 and per category, and K = 1 − K = 0 with a paired 95% interval (seed 20261213). It changes no default: the anchor was decided by the retrieval check above; this measures what that buys in answers. |
 | 2026-12-13 | **End to end on LoCoMo, run once (as registered above).** Answer accuracy, K = 0 → K = 1: all 1,986 questions 1,427 (71.9%) → **1,484 (74.7%)**, +57, paired 95% CI [+40, +75]; categories 1–4 (1,540) 1,018 (66.1%) → 1,075 (69.8%), +57, CI [+41, +74]; category 5 (446, adversarial) 409 → 409 (91.7%), CI [−4, +4]. Per category: 1 89 → 95 of 282, 2 196 → 211 of 321, 3 30 → 32 of 96, 4 703 → 737 of 841. The retrieval check's +69 evidence handed over became +57 answers. Cost: reader 7.66 M input and 1.24 M output tokens, judge 0.61 M and 0.18 M. The first pass stopped on a dropped connection after 32 answers; `e2e61.py` now leaves a failed call for the next pass, and the run resumed from what was stored (no prompt was asked twice). Not compared with Hindsight: only KRouter ran. |
+
+## Set 62: `gemini-decision-2` refusal gate and per-page filter (`decision_gate.py`, registered 2026-12-18 before the LoCoMo run)
+
+**Why.** Set 61 showed that the local cross-encoder reranker cannot separate "the answer is in the pages" from "the
+pages only share a topic": every threshold that rescued one lexical refusal leaked 3–45 refusals on `abl` / `abs`.
+`decision_gate.py` sends the top K = 5 candidates (redacted; secret pages replaced with a placeholder; no file paths)
+in one `POST /v1beta/decisions` call (`gemini-decision-2`, 0 output tokens, 262k input) asking two `noul` questions:
+`answerable` (refuse when `< T`) and per-page `p1..pK` (keep pages `>= PT`, ordered by score; if all fall below `PT`
+while `answerable >= T`, keep the top-scoring page first). Opt-in by default when `GEMINI_API_KEY` is in
+`~/.dsh-krouter-keys.env` (`KROUTER_DECISION_GATE=0` disables; ambient env requires `KROUTER_DECISION_GATE=1`); any
+error, timeout, 429 or 402 falls back silently to the local lexical gate.
+
+**Development & short-rule check (thresholds fixed before LoCoMo):**
+- LongMemEval development half (`dev` 235 + `abl` 235 + `abs` 30, 500 questions, whole pages, 6.42 M input tokens,
+  $0.64, P50 976 ms): AUROC `dev` complete vs `abl` **0.9967**, vs `abs` **0.9973**. At `T = 0.10`: `dev` complete
+  198 → **199**/235 (only 1 of 200 retrievable-complete questions missed; 8 of 9 refusals are retrieval misses), `abl`
+  refused 103 (43.8%) → **229/235 (97.4%)**, `abs` refused 9 (30.0%) → **27/30 (90.0%)**.
+- Bilingual short-rule held-out (`heldout3`, 200 questions: 100 zh + 100 en, 120 answerable + 80 neighbour refusals,
+  84,852 input tokens, $0.0085, P50 324 ms): at `T = 0.10, PT = 0.10` vs local lexical gate (and set 54 DeepSeek
+  `ask_reader`): answerable right 104 → **117/120** (set 54: 111; zh 56 → 59/60, en 48 → 58/60); neighbour refusals
+  47 → **78/80** (set 54: 74; zh 13 → 39/40, en 34 → 39/40); wrong citations 24.6% → **2.5%** (set 54: 5.9%; zh
+  33.3% → 3.3%, en 11.1% → 1.7%).
+
+**Held-out check, run once on LoCoMo (1,986 questions: 1,540 answerable + 446 adversarial), fixed at `T = 0.10, PT = 0.10`:**
+on the top-5 pages already captured in `locomo.a1.off.jsonl` (v3.2.0 baseline: evidence handed over 1,277/1,540,
+answerable refused 137/1,540, adversarial refused 37/446). **Pass lines, paired against v3.2.0:** adversarial refusals
+materially higher (lower bound of 95% CI > 0) AND answerable evidence handed over not materially worse (or improved).
+Reported: evidence handed over, average pages kept, answerable refusals, adversarial refusals, paired 95% CIs (seed
+20261218), latency and token cost.
+
+### Log, set 62
+
+| Date | Event |
+|---|---|
+| 2026-12-18 | Registered (this entry) with `decision_gate.py` (`T = 0.10, PT = 0.10`) committed and tested. LoCoMo has not run yet. |
+| 2026-12-18 | **Held-out check, LoCoMo, run once (`T = 0.10, PT = 0.10`) — passes both lines.** Paired against v3.2.0 (`a1.off`), 1,540 answerable + 446 adversarial: evidence handed over 1,277 (82.9%) → **1,337 (86.8%)** (+60, paired 95% CI [+38, +82]); answerable refused 137 (8.9%) → **98 (6.4%)** (−39); adversarial refused 37 (8.3%) → **306 (68.6%)** (+269, paired 95% CI [+249, +289]); average pages handed over **4.14 → 1.62** (−61% context noise; `PT = 0.00` gives 1,340/1,540 at 4.14 pages). Cost: 7.98 M input / 0 output tokens ($0.80), P50 531 ms (P95 2,962 ms, 12 HTTP 429 retries at concurrency 10), wall 189 s. |

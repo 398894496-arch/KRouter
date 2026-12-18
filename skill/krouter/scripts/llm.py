@@ -531,8 +531,9 @@ PROVIDER_WORDS = (  # 标签里的厂商名 → 变量名（先长后短，`open
     ("mistral", "MISTRAL_API_KEY"), ("cerebras", "CEREBRAS_API_KEY"), ("nvidia", "NVIDIA_API_KEY"), ("perplexity", "PERPLEXITY_API_KEY"),
 )
 KEY_PREFIXES = (("sk-ant-", "ANTHROPIC_API_KEY"), ("sk-or-", "OPENROUTER_API_KEY"), ("AIza", "GEMINI_API_KEY"),
-                ("xai-", "XAI_API_KEY"), ("gsk_", "GROQ_API_KEY"), ("pplx-", "PERPLEXITY_API_KEY"),
-                ("nvapi-", "NVIDIA_API_KEY"), ("csk-", "CEREBRAS_API_KEY"), ("fw_", "FIREWORKS_API_KEY"))
+                ("AQ.", "GEMINI_API_KEY"), ("xai-", "XAI_API_KEY"), ("gsk_", "GROQ_API_KEY"),
+                ("pplx-", "PERPLEXITY_API_KEY"), ("nvapi-", "NVIDIA_API_KEY"), ("csk-", "CEREBRAS_API_KEY"),
+                ("fw_", "FIREWORKS_API_KEY"))
 NAMED_LINE = re.compile(r"^(?:export\s+)?([A-Z][A-Z0-9_]+)\s*[=:：]\s*[\"'`]?([^\s\"'`]+)[\"'`]?\s*$")
 PENDING = "KROUTER_PENDING_KEY_"
 

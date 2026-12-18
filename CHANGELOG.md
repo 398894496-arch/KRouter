@@ -11,7 +11,8 @@ notice, then the details.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- **Gemini Decision 2 refusal gate & page filter (`decision_gate.py`, set 62).** Strongly recommended for accuracy: adding `GEMINI_API_KEY` to `~/.dsh-krouter-keys.env` automatically enables a single `POST /v1beta/decisions` (`gemini-decision-2`, 0 output tokens) pass on non-alias lookups to refuse unanswerable queries and drop noisy neighbour pages, with secret-page redaction, daily cap, metadata-only logging, and silent local fallback on missing key, network error, 429/402, or timeout (`KROUTER_DECISION_GATE=0` disables; ambient env requires `KROUTER_DECISION_GATE=1`). Held-out verified: `heldout3` (200 zh/en rules) wrong citations 24.6% → 2.5%, answerable 104 → 117/120, refusals 47 → 78/80; LoCoMo (1,986 questions) adversarial refusals 8.3% → 68.6% (+269, 95% CI [+249, +289]), answerable evidence +60 (1,277 → 1,337/1,540), average pages handed over 4.14 → 1.62 (−61%). Also recognizes Google's `AQ.` API key prefix in `llm.py` and prints a setup hint in `bootstrap.py`.
 
 ## 3.2.0 — 2026-12-14
 
