@@ -466,6 +466,13 @@ def bounded_search(scope: Path, vault: Path, map_path: Path, route: str, query: 
         judged = ask_reader.decide(vault, query)
     except Exception:  # noqa: BLE001
         judged = None
+    if judged is None:
+        try:  # 已配 GEMINI_API_KEY（keys 文件默认开，或 KROUTER_DECISION_GATE=1）：单次 Decisions API 拒答 + 选页；出错退回本地
+            import decision_gate
+
+            judged = decision_gate.decide(vault, query)
+        except Exception:  # noqa: BLE001
+            judged = None
     if judged is not None:
         res = judged
     if judged is None and (res is None or not res["hits"] or res.get("confidence") == "none") and scope != vault:

@@ -30,3 +30,6 @@ os.environ.setdefault("KROUTER_TODAY", "2026-11-12")
 os.environ["KROUTER_NO_EXTRAS"] = "1"
 os.environ["KROUTER_SEMANTIC"] = "0"
 os.environ["KROUTER_RERANK"] = "0"
+# 本机 ~/.dsh-krouter-keys.env 配了真实 API key 时，测试绝不调用外网模型；测 decision_gate 的测试自己设临时 keys 文件
+os.environ.setdefault("KROUTER_KEYS_ENV", str(_ISOLATED / "no-keys.env"))
+os.environ["KROUTER_DECISION_GATE"] = "0"

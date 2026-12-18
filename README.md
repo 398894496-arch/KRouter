@@ -63,6 +63,21 @@ python3 ~/.agents/skills/krouter/scripts/semantic.py setup /path/to/your/vault
 
 From then on the hooks, lookups and MCP server use them by themselves; a page asked about in other words is found.
 `semantic.py setup` runs for real in CI on Linux, macOS and Windows: both models downloaded and checked, then a lookup with them.
+
+**Strongly recommended: Gemini Decision 2 refusal gate & page filter.** Add a Google AI Studio API key
+([get one here](https://aistudio.google.com/api-keys)) to `~/.dsh-krouter-keys.env`:
+
+```bash
+install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_KEY\n' >> ~/.dsh-krouter-keys.env
+```
+
+Once present in `~/.dsh-krouter-keys.env`, lookups automatically run a single `gemini-decision-2` pass (0 output tokens,
+$0.10 / 1M input tokens) to refuse unanswerable queries and drop unrelated neighbour pages ([set 62](bench/memory_honesty/HELDOUT.md)):
+on bilingual short rules (`heldout3`, 200 questions), wrong citations drop **24.6% → 2.5%** (Chinese **33.3% → 3.3%**) and
+answerable hits rise **104 → 117/120**; on LoCoMo (1,986 held-out questions), adversarial refusals jump **8.3% → 68.6%**
+(+269, 95% CI [+249, +289]), answerable evidence rises **+60** (1,277 → 1,337/1,540), and average pages handed over drop
+**4.14 → 1.62** (−61%). Without a key, offline, or on any API error, KRouter falls back silently to the local lexical gate
+(`KROUTER_DECISION_GATE=0` disables it anytime).
 The refusal still weighs your words only, so a near match never turns "not in the memory" into an answer.
 
 **See it in a few seconds, nothing installed, no key:**
@@ -139,8 +154,11 @@ explains one answer. [Details](docs/DETAILS.md#see-what-it-remembers-krouter-why
 
 ## What leaves your machine
 
-Lookups, hooks, semantic recall and the MCP server send nothing anywhere. Only the optional nightly distilling and
-the optional team server talk to anything else, and only after you turn them on. [`SECURITY.md`](SECURITY.md).
+Out of the box (with no API key), lookups, hooks, semantic recall and the MCP server send nothing anywhere.
+If you add `GEMINI_API_KEY` to `~/.dsh-krouter-keys.env`, lookups that do not match an exact alias send the redacted
+question and up to 5 non-secret candidate pages to Google's `gemini-decision-2` endpoint (`KROUTER_DECISION_GATE=0`
+turns it off; pages marked `secret: true` are never sent). The optional nightly distilling and the optional team server
+talk to external services only after you turn them on. [`SECURITY.md`](SECURITY.md).
 
 ## What it does not do
 

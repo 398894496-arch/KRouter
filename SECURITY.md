@@ -104,7 +104,8 @@ where data goes and how to report a problem.
 
 | Data | Where it goes | When |
 |---|---|---|
-| Router queries and answers | Nowhere: a local SQLite cache under `~/.cache/krouter/` and a local query log under `~/.local/state/krouter/` | Every query |
+| Router queries and answers | Nowhere: a local SQLite cache under `~/.cache/krouter/` and a local query log under `~/.local/state/krouter/` | Every query (default with no key) |
+| Redacted question and up to 5 non-secret candidate pages (no file paths; `secret: true` pages replaced by a placeholder) | Google Gemini Decisions API (`gemini-decision-2`, 0 output tokens) | Non-alias lookups, only when `GEMINI_API_KEY` is in `~/.dsh-krouter-keys.env` (or `KROUTER_DECISION_GATE=1`); `KROUTER_DECISION_GATE=0` disables and any error falls back locally |
 | Yesterday's logs and sessions | The model lane you chose (a logged-in AI coding CLI, or an API key) | The nightly job, only if you turned it on |
 | Your past Claude Code / Codex / Cursor agent sessions (questions and closing answers, redacted) | Pages in your vault, on this machine | At install and nightly, only after you said yes to the import (`import_sessions.py --consent`; `--revoke` stops it) |
 | The same session excerpts | The model lane, to write "what was decided" | Only if you also said yes to distilling; the install says how many characters first |
