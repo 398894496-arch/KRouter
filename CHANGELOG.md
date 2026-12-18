@@ -11,7 +11,7 @@ notice, then the details.
 
 ## Unreleased
 
-Nothing yet.
+- **Docs / Bench:** recorded two independent Windows third-party reproductions of `heldout3` local baselines (`@RN0817` and `@BiaoBB`, issue #125) in `docs/NUMBERS.md` and `docs/NUMBERS.zh.md`; unified set 62 `heldout3` baseline numbers across README, STATUS, NUMBERS, and `HELDOUT.md` on `run.py`'s strict Top-1 metric (`102 → 117/120`, `26.1% → 2.5%`, Chinese `34.5% → 3.3%`, after they caught the earlier `gold in cited` 104 / 24.6% discrepancy); added `--adapter krouter-decision` and `--by-lang` to `bench/memory_honesty/run.py`.
 
 ## 3.3.0 — 2026-12-18
 

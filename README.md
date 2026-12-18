@@ -73,8 +73,8 @@ install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_
 
 Once present in `~/.dsh-krouter-keys.env`, lookups automatically run a single `gemini-decision-2` pass (0 output tokens,
 $0.10 / 1M input tokens) to refuse unanswerable queries and drop unrelated neighbour pages ([set 62](bench/memory_honesty/HELDOUT.md)):
-on bilingual short rules (`heldout3`, 200 questions), wrong citations drop **24.6% → 2.5%** (Chinese **33.3% → 3.3%**) and
-answerable hits rise **104 → 117/120**; on LoCoMo (1,986 held-out questions), adversarial refusals jump **8.3% → 68.6%**
+on bilingual short rules (`heldout3`, 200 questions, strict Top-1), wrong citations drop **26.1% → 2.5%** (Chinese **34.5% → 3.3%**) and
+answerable hits rise **102 → 117/120**; on LoCoMo (1,986 held-out questions), adversarial refusals jump **8.3% → 68.6%**
 (+269, 95% CI [+249, +289]), answerable evidence rises **+60** (1,277 → 1,337/1,540), end-to-end answer accuracy rises
 **74.7% → 78.5%** (1,484 → **1,560/1,986**, +76, 95% CI [+53, +100]; adversarial **91.7% → 93.7%**), and reader input
 drops **3,256 → 1,182 tokens/question (−63.7%)** (average pages **4.14 → 1.62**). Without a key, offline, or on any API
@@ -172,8 +172,9 @@ talk to external services only after you turn them on. [`SECURITY.md`](SECURITY.
   each message's hook 4.6–5.4 s instead of 1.2–1.9 s (`KROUTER_HOOK_RERANKED=0` for the old speed); the first
   embedding of a large vault takes an hour or more on a CPU.
 - On Cursor there is no per-message layer.
-- The benchmarks are ours: registered before each run and reproducible, but no third party has rerun them yet
-  ([issue #115](https://github.com/398894496-arch/KRouter/issues/115)).
+- Most benchmarks are ours, registered before each run and reproducible: two independent third parties have reproduced
+  the `heldout3` local baselines on Windows ([issue #125](https://github.com/398894496-arch/KRouter/issues/125),
+  [`docs/NUMBERS.md`](docs/NUMBERS.md)); `decision_gate`, LongMemEval and LoCoMo runs are still open for outside reruns.
 
 ## Measured, not claimed
 
@@ -184,7 +185,7 @@ the numbers in one place: [`docs/NUMBERS.md`](docs/NUMBERS.md); what is and is n
 ## Check it yourself
 
 Each set's script and command are in its registration; [`docs/VERIFY.md`](docs/VERIFY.md) walks through rerunning
-them, and [issue #115](https://github.com/398894496-arch/KRouter/issues/115) collects outside results.
+them, and [issue #125](https://github.com/398894496-arch/KRouter/issues/125) collects outside results.
 
 ## More
 
