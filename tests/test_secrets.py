@@ -45,6 +45,8 @@ def test_redact_keeps_placeholders_and_numbers():
     assert redact("tokens: 158386") == "tokens: 158386" and redact("max_tokens=8000") == "max_tokens=8000"
     assert "abcdefghijklmnopqrstu" not in redact("Authorization: Bearer abcdefghijklmnopqrstu12345")
     assert "ghp_" not in redact("用 ghp_ABCDEFGHIJKLMNOPQRSTUVWX12 推送")
+    aq_fake = "AQ." + "AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEfGhIj"
+    assert aq_fake not in redact(f"未贴标签的 {aq_fake} 也必须打码")
 
 
 def test_cards_and_topics_never_send_a_key(keyed_vault, monkeypatch, tmp_path):

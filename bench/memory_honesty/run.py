@@ -23,7 +23,10 @@ Metrics
     python3 bench/memory_honesty/run.py                 # KRouter
     python3 bench/memory_honesty/run.py --adapter bm25  # baseline: plain full-text search, always answers
     python3 bench/memory_honesty/run.py --adapter bm25-floor  # + superseded pages skipped + a floor picked on dev
+    python3 bench/memory_honesty/run.py --adapter krouter-decision --set heldout3 --by-lang  # v3.3 Gemini Decision 2 gate
     python3 bench/memory_honesty/run.py --answers other.jsonl
+
+On Windows, replace `python3` with `python`.
 
 Held-out set (`heldout.jsonl`, rules in `HELDOUT.md`): 25 questions on the same vault, never used for tuning.
 `--set heldout` prints aggregate metrics only; which questions were missed stays hidden unless `--reveal`, and a
@@ -126,6 +129,76 @@ def krouter_answers(rows: list[dict], vault_src: Path | None = None) -> list[dic
         else:
             os.environ[k] = v
     return out
+
+
+def krouter_decision_answers(rows: list[dict], vault_src: Path | None = None, max_retries: int = 5) -> list[dict]:
+    """Run KRouter retrieval + `gemini-decision-2` refusal gate & page filter (`decision_gate.py`).
+
+    Requires `GEMINI_API_KEY` (in `~/.dsh-krouter-keys.env` or the environment). Raises RuntimeError instead of
+    silently falling back to the local lexical gate so benchmark runs never misreport local numbers as Decision Gate.
+    """
+    import time
+
+    sys.path.insert(0, str(REPO / "skill/krouter/scripts"))
+    keys = ("KROUTER_NO_QUERY_LOG", "KROUTER_CACHE_DIR", "KROUTER_MAP", "KROUTER_JUDGE_MAX", "KROUTER_DECISION_GATE")
+    saved = {k: os.environ.get(k) for k in keys}
+    try:
+        with tempfile.TemporaryDirectory(prefix="krouter-bench-", ignore_cleanup_errors=True) as tmp:
+            os.environ["KROUTER_NO_QUERY_LOG"] = "1"
+            os.environ["KROUTER_CACHE_DIR"] = str(Path(tmp) / "cache")
+            os.environ["KROUTER_JUDGE_MAX"] = "0"
+            os.environ.pop("KROUTER_MAP", None)
+            if not os.environ.get("KROUTER_DECISION_GATE"):
+                os.environ["KROUTER_DECISION_GATE"] = "1"
+            vault = Path(tmp) / "vault"
+            shutil.copytree(vault_src or HERE / "vault", vault)
+            import decision_gate as dg
+            import recall_index as ri
+
+            c = dg.conf()
+            if c is None:
+                raise RuntimeError(
+                    "krouter-decision requires GEMINI_API_KEY in ~/.dsh-krouter-keys.env or the environment "
+                    "(and KROUTER_DECISION_GATE must not be 0)."
+                )
+
+            out = []
+            for it in rows:
+                res = ri.recall(vault, it["q"], gate=False)
+                hits = (res.get("hits") or [])[:dg.K]
+                if not hits:
+                    out.append({"id": it["id"], "refused": True, "cited": [], "score": None})
+                    continue
+                payload = dg.build_payload(vault, it["q"], [h["rel"] for h in hits], model=c["model"])
+                body = None
+                last_exc: Exception | None = None
+                for attempt in range(max_retries + 1):
+                    try:
+                        body = dg._call(c, payload)
+                        break
+                    except Exception as exc:  # noqa: BLE001  对 429 与临时网络/5xx 错误做指数退避重试
+                        last_exc = exc
+                        msg = str(exc)
+                        non_retryable = msg.startswith("HTTP_4") and msg != "HTTP_429"
+                        if non_retryable or attempt == max_retries:
+                            raise RuntimeError(f"decision_gate failed on {it['id']}: {exc}") from exc
+                        time.sleep(min(20.0, 1.5 * (2 ** attempt)))
+                assert body is not None
+                ans_score, page_scores = dg.parse_scores(body, len(hits))
+                selected = dg.select_hits(hits, ans_score, page_scores, c["threshold"], c["page_threshold"])
+                out.append({
+                    "id": it["id"],
+                    "refused": not selected,
+                    "cited": [h["rel"] for h in selected],
+                    "score": float(ans_score),
+                })
+            return out
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def _cjk_tokens(text: str) -> list[str]:
@@ -262,6 +335,8 @@ def candidates(adapter: str, rows: list[dict], qset: str) -> list[dict]:
     src, cjk = vault_of(qset), qset in CJK_SETS
     if adapter == "krouter":
         return [a for a in krouter_answers(rows, src) if not a["refused"]]
+    if adapter == "krouter-decision":
+        return [a for a in krouter_decision_answers(rows, src) if not a["refused"]]
     if adapter == "bm25" and not cjk:
         return [a for a in _bm25_answers_v1(rows) if not a["refused"]]  # v1 baseline has no scores: one point
     scored = bm25_scored(rows, skip_superseded=adapter == "bm25-floor", vault_src=src, cjk=cjk)
@@ -329,50 +404,64 @@ def bootstrap(rows: list[dict], answers: list[dict], other: list[dict] | None = 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--answers", help="grade this JSONL instead of running KRouter")
-    ap.add_argument("--adapter", choices=["krouter", "bm25", "bm25-floor"], default="krouter")
+    ap.add_argument("--adapter", choices=["krouter", "krouter-decision", "bm25", "bm25-floor"], default="krouter")
     ap.add_argument("--set", choices=sorted(SETS), default="dev", dest="qset",
                     help="dev: the 30 bench questions (tune on these); heldout: never tune on these (HELDOUT.md)")
     ap.add_argument("--reveal", action="store_true",
                     help="held-out only: also print which questions were missed. Changing ranking or refusal after "
                          "this burns the set; record it in HELDOUT.md")
     ap.add_argument("--ci", action="store_true", help="add 95%% bootstrap intervals (questions resampled)")
-    ap.add_argument("--vs", choices=["krouter", "bm25", "bm25-floor"],
+    ap.add_argument("--vs", choices=["krouter", "krouter-decision", "bm25", "bm25-floor"],
                     help="also run this adapter and give paired 95%% intervals for the differences")
     ap.add_argument("--vs-matched", choices=["bm25", "bm25-floor"], dest="vs_matched",
                     help="compare at the same coverage: the other system answers exactly as many questions as this "
                          "one (its top-scored ones), with paired 95%% intervals for the differences")
     ap.add_argument("--curve", action="store_true",
                     help="print the coverage curve (answered vs wrong citations at each threshold) instead")
+    ap.add_argument("--by-lang", action="store_true",
+                    help="include per-language aggregate scores when questions carry a `lang` field (e.g. heldout3)")
     args = ap.parse_args()
     rows = questions(args.qset)
 
     def run(adapter: str) -> list[dict]:
         src, cjk = vault_of(args.qset), args.qset in CJK_SETS
         return {"krouter": lambda r: krouter_answers(r, src),
+                "krouter-decision": lambda r: krouter_decision_answers(r, src),
                 "bm25": lambda r: bm25_answers(r, src, cjk),
                 "bm25-floor": lambda r: bm25_floor_answers(r, args.qset)}[adapter](rows)
 
-    if args.curve:
-        print(json.dumps({"set": args.qset, "adapter": args.adapter,
-                          "curve": curve(rows, candidates(args.adapter, rows, args.qset))}, ensure_ascii=False, indent=1))
-        return 0
-    if args.answers:
-        answers = [json.loads(x) for x in Path(args.answers).read_text(encoding="utf-8").splitlines() if x.strip()]
-    else:
-        answers = run(args.adapter)
-    result = score(rows, answers)
-    if args.vs_matched:
-        n = sum(1 for a in answers if not a.get("refused") and a.get("cited"))
-        pool = sorted(candidates(args.vs_matched, rows, args.qset), key=lambda c: -c["score"])[:n]
-        matched = pool + [{"id": r["id"], "refused": True, "cited": []} for r in rows
-                          if r["id"] not in {c["id"] for c in pool}]
-        result["vs_matched"] = {"adapter": args.vs_matched, "answers": n, **aggregate(score(rows, matched)),
-                                "ci95": {k: v for k, v in bootstrap(rows, answers, matched).items() if k.startswith("delta")}}
-    if args.ci or args.vs:
-        other = run(args.vs) if args.vs else None
-        result["ci95"] = bootstrap(rows, answers, other)
-        if args.vs:
-            result["vs"] = {"adapter": args.vs, **aggregate(score(rows, other))}
+    try:
+        if args.curve:
+            print(json.dumps({"set": args.qset, "adapter": args.adapter,
+                              "curve": curve(rows, candidates(args.adapter, rows, args.qset))}, ensure_ascii=False, indent=1))
+            return 0
+        if args.answers:
+            answers = [json.loads(x) for x in Path(args.answers).read_text(encoding="utf-8").splitlines() if x.strip()]
+        else:
+            answers = run(args.adapter)
+        result = score(rows, answers)
+        if args.by_lang:
+            langs = sorted({r["lang"] for r in rows if r.get("lang")})
+            if langs:
+                result["by_lang"] = {
+                    lang: aggregate(score([r for r in rows if r.get("lang") == lang], answers))
+                    for lang in langs
+                }
+        if args.vs_matched:
+            n = sum(1 for a in answers if not a.get("refused") and a.get("cited"))
+            pool = sorted(candidates(args.vs_matched, rows, args.qset), key=lambda c: -c["score"])[:n]
+            matched = pool + [{"id": r["id"], "refused": True, "cited": []} for r in rows
+                              if r["id"] not in {c["id"] for c in pool}]
+            result["vs_matched"] = {"adapter": args.vs_matched, "answers": n, **aggregate(score(rows, matched)),
+                                    "ci95": {k: v for k, v in bootstrap(rows, answers, matched).items() if k.startswith("delta")}}
+        if args.ci or args.vs:
+            other = run(args.vs) if args.vs else None
+            result["ci95"] = bootstrap(rows, answers, other)
+            if args.vs:
+                result["vs"] = {"adapter": args.vs, **aggregate(score(rows, other))}
+    except RuntimeError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     if args.qset in HELDOUT_SETS and not args.reveal:
         result = aggregate(result)
     elif args.qset in HELDOUT_SETS:
