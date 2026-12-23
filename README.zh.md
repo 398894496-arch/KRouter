@@ -26,7 +26,7 @@
 | **LongMemEval**（Hindsight 自己报成绩的基准），100 道留出题，同一个读题模型，Claude Sonnet 5.5 盲判（[第 59 套](bench/memory_honesty/HELDOUT.md#set-59-longmemevals-held-out-half-answer-accuracy-krouter-against-hindsight-with-the-same-reader-and-judge-registered-2026-11-30-before-any-question-was-retained-retrieved-or-read-for-it)） | **89 / 100** | 90 / 100：没有分出差别，配对 95% 置信区间 [−7, +5] |
 | 写入记忆时花的模型 token | **0** | 每段对话约 16,500（第 59 套共 9,900 万） |
 
-怎么读：前几行的宿主模型是 `deepseek-flash`，评判回答的也是 `deepseek-flash`；第 59 套的读题模型是 `deepseek-flash`，答案由 Sonnet 和 `deepseek-flash` 各判了一遍，200 个判定里 198 个一致（第二个判分是 88 对 89）；它的准确率不能和任何公开的榜单比；第 45 套的消息不是真人写的（是 Claude 写的）；Hindsight 用的是它默认的英文嵌入模型，而这些消息一半是中文；在 LongMemEval 上，读题模型从 KRouter 交的页面里读的 token（每题 15,716）比从 Hindsight 的记忆里读的（6,744）多。LongMemEval 留出半上只看检索、不调模型（[第 57 套 A](bench/memory_honesty/HELDOUT.md#set-57-semantic-recall-and-passage-reranking-on-held-out-data--longmemevals-held-out-half-against-the-230-engine-and-bm25-at-the-same-page-count-and-set-45s-held-out-half-with-a-host-registered-2026-11-30-before-either-run)）：默认查询 235 题里 218 题把答案需要的会话交齐，给同样多会话的纯 BM25 是 202 题（+16，配对 95% 置信区间 [+6, +26]）；语义召回本身对 2.3 引擎（212）多 6 题 [−1, +13]，没过登记的线。同样页数下的答对率和 BM25 一样（[第 55 套](bench/memory_honesty/HELDOUT.md#set-55-the-round-after-the-outside-review-on-the-defaults-that-would-ship-as-23-registered-2026-11-28-before-any-of-its-runs)）；KRouter 多出来的，是顺着库里的关系带出相关页（[第 18 套](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run)，见下文）。欢迎在你自己的机器上帮我们复核：[issue #125](https://github.com/398894496-arch/KRouter/issues/125)（已有两份第三方 Windows 独立复现对齐 `heldout3` 本地基线，见 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)）。
+怎么读：前几行的宿主模型是 `deepseek-flash`，评判回答的也是 `deepseek-flash`；第 59 套的读题模型是 `deepseek-flash`，答案由 Sonnet 和 `deepseek-flash` 各判了一遍，200 个判定里 198 个一致（第二个判分是 88 对 89）；它的准确率不能和任何公开的榜单比；第 45 套的消息不是真人写的（是 Claude 写的）；Hindsight 用的是它默认的英文嵌入模型，而这些消息一半是中文；在 LongMemEval 上，读题模型从 KRouter 交的页面里读的 token（每题 15,716）比从 Hindsight 的记忆里读的（6,744）多。LongMemEval 留出半上只看检索、不调模型（[第 57 套 A](bench/memory_honesty/HELDOUT.md#set-57-semantic-recall-and-passage-reranking-on-held-out-data--longmemevals-held-out-half-against-the-230-engine-and-bm25-at-the-same-page-count-and-set-45s-held-out-half-with-a-host-registered-2026-11-30-before-either-run)）：默认查询 235 题里 218 题把答案需要的会话交齐，给同样多会话的纯 BM25 是 202 题（+16，配对 95% 置信区间 [+6, +26]）；语义召回本身对 2.3 引擎（212）多 6 题 [−1, +13]，没过登记的线。同样页数下的答对率和 BM25 一样（[第 55 套](bench/memory_honesty/HELDOUT.md#set-55-the-round-after-the-outside-review-on-the-defaults-that-would-ship-as-23-registered-2026-11-28-before-any-of-its-runs)）；KRouter 多出来的，是顺着库里的关系带出相关页（[第 18 套](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run)，见下文）。欢迎在你自己的机器上帮我们复核：[issue #125](https://github.com/398894496-arch/KRouter/issues/125)（已有三份第三方 Windows 独立复现逐题对齐 `heldout3` 本地基线，其中一份并零误差复现全部 200 题实时 `gemini-decision-2`，见 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)）。
 
 ## 安装
 
@@ -46,13 +46,20 @@ python3 ~/.agents/skills/krouter/scripts/semantic.py setup /你的/库/路径
 
 之后钩子、查询和 MCP 服务都会自动用上它，换个说法问也能找到那一页。`semantic.py setup` 在 CI 上用 Linux、macOS、Windows 三个系统真实跑过：两个模型下载并核对，再用它们查一次。
 
-**强烈推荐（3.3 新增）：Gemini Decision 2 拒答门与单页过滤。** 把 Google AI Studio 的 API key（[点此获取](https://aistudio.google.com/api-keys)）写入 `~/.dsh-krouter-keys.env`：
+**强烈推荐（3.4 全面升级）：Gemini Decision 2 拒答门与单页过滤。** 把 Google AI Studio 的 API key（[点此获取](https://aistudio.google.com/api-keys)）写入 `~/.dsh-krouter-keys.env`：
 
 ```bash
 install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_KEY\n' >> ~/.dsh-krouter-keys.env
 ```
 
-写入后查询会自动走一次 `gemini-decision-2` 判定（0 输出 token，$0.10 / 百万输入 token），拒答无解问题并裁掉无关邻近页（[第 62 套](bench/memory_honesty/HELDOUT.md)）：在双语短规则留出集（`heldout3`，200 题，严格 Top-1）上，错引率 **26.1% → 2.5%**（中文 **34.5% → 3.3%**），可答题命中 **102 → 117/120**；在 LoCoMo（1,986 道留出题）上，对抗拒答 **8.3% → 68.6%**（+269），证据交付 **+60**（1,277 → 1,337/1,540），端到端准确率 **74.7% → 78.5%**（1,484 → **1,560/1,986**，+76，95% CI [+53, +100]；对抗 **91.7% → 93.7%**），平均读题输入 **3,256 → 1,182 token/题（−63.7%）**（平均交付页 **4.14 → 1.62**）。未配 key、断网或接口报错时静默退回本地字面门控（`KROUTER_DECISION_GATE=0` 可随时关闭）。拒答依然只看你的字面用词，所以"差不多的页"不会把"库里没有"变成"有"。
+写入后查询会自动把最多 `K = 10` 页（合并直接命中与关联页并附带日期）走一次 `gemini-decision-2` 判定（0 输出 token，$0.10 / 百万输入 token），同时跳过慢速本地 CPU 重排（[第 65–66、68 套](bench/memory_honesty/HELDOUT.md)）：
+- **`heldout3`（200 道中英短规则题，严格 Top-1）：** 错引率 **26.1% → 1.7%**（英文 **`0.0%`**、**`100/100`**），可答题命中 **102 → 119/120（99.2%）**，近邻拒答 **47 → 79/80（98.8%）**。
+- **LongMemEval S（500 题）：** `deepseek-flash` 读题与裁判 **433（86.6%）→ 455/500（91.0%）**（留出半 **209/235 = 88.9%**，读题输入 **−65.0%** 至 `5,412` token/题；第 59 套 **89/100** @ `5,714` tok/题，低于 Hindsight 的 `6,744` + 9,900 万存库 token）。复用冻结选页的旗舰强模型读题对照（第 68 套）：**`Gemini 4 Neon`** 达 **467/500（93.4%）**（`_abs` `30/30`、`knowledge-update` `78/78`、`single-session-assistant` `56/56` 三项满分），**`gemini-3.8-flash`** 达 **463/500（92.6%）**（第 59 套 **90/100** @ `5,915` tok/题）。
+- **LoCoMo（1,986 道留出题）：** `deepseek-flash` **74.7% → 81.5%**（**1,619/1,986**，第 1 类多跳 **38.7% → 51.8%**，读题输入 **−45.2%**）；旗舰强模型对照（`Gemini 4 Neon`，第 68 套）达 **1,697/1,986（85.4%）**（第 1–4 类 **82.0%**，第 5 类对抗 **97.3%**）。
+- **可选每句下意识门控（`KROUTER_HOOK_DECISION=1`，第 64 套）：** 在 `set45held`（120 句留出半，钩子单独口径）上，口语提及召回 **8 → 36/48**（纯词法）或 **42/48**（叠加 `--embed`，对比 3.1 本地重排 `16/48` @ 4.6–5.4 秒），改主意 **22/24**，**0** 错页、**+0** 安静打扰，中位 **0.37 秒**。
+- **100K–1M 超长对话零 LLM 入库（第 69–70 套，[`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128)）：** BEAM-100K（`11.27 秒` 入库 / `6.5 秒` 检索）、BEAM-1M（约 3,678 万 token：`205.45 秒` 入库，每段百万 token 对话均值 **`5.9 秒`** / `20.4 秒` 检索）、HaluMem-Medium（320 万 token：`19.23 秒` 建库 / `51.19 秒` 因果检索）入库 LLM token 全部为 **`0`**。
+
+未配 key、断网或接口报错时静默退回本地字面门控（`KROUTER_DECISION_GATE=0` 可随时关闭）。
 
 **不用安装、不用 key，几秒钟亲眼看一遍：**
 
@@ -110,7 +117,7 @@ uvx --from git+https://github.com/398894496-arch/KRouter krouter demo --lang zh 
 
 ## 什么会离开本机
 
-查询、钩子、语义召回和 MCP 服务什么都不往外发。只有可选的夜间提炼和可选的团队服务会连别的地方，而且要你打开之后才会。见 [`SECURITY.md`](SECURITY.md)。
+开箱默认（不配 API key）时，查询、钩子、语义召回和 MCP 服务什么都不往外发。若你在 `~/.dsh-krouter-keys.env` 里配置了 `GEMINI_API_KEY`，未命中精确别名的查询会把脱敏后的问题与最多 10 页非机密候选页发往 Google `gemini-decision-2`（`KROUTER_DECISION_GATE=0` 可关，标有 `secret: true` 的页永不外发）。可选的夜间提炼和可选的团队服务只在你主动打开后才连外部服务。见 [`SECURITY.md`](SECURITY.md)。
 
 ## 它不会做什么
 

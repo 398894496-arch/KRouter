@@ -96,7 +96,8 @@ def roots() -> dict[str, Path]:
     home = Path.home()
     return {"claude-code": Path(os.environ.get("KROUTER_CLAUDE_PROJECTS") or home / ".claude/projects"),
             "codex": Path(os.environ.get("KROUTER_CODEX_SESSIONS") or home / ".codex/sessions"),
-            "cursor": Path(os.environ.get("KROUTER_CURSOR_PROJECTS") or home / ".cursor/projects")}
+            "cursor": Path(os.environ.get("KROUTER_CURSOR_PROJECTS") or home / ".cursor/projects"),
+            "antigravity": Path(os.environ.get("KROUTER_ANTIGRAVITY_BRAIN") or home / ".gemini/antigravity/brain")}
 
 
 def _dt(ts: str) -> datetime | None:
@@ -283,6 +284,78 @@ def read_cursor(path: Path) -> dict:
     return s
 
 
+AGY_REQ = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.S)
+AGY_META = re.compile(r"<(?:ADDITIONAL_METADATA|USER_SETTINGS_CHANGE)>.*?</(?:ADDITIONAL_METADATA|USER_SETTINGS_CHANGE)>", re.S)
+AGY_AUTO = re.compile(r"^(?:你在为个人知识库写|你是日更蒸馏器|Below are a message the user just sent|下面是用户刚说的一句话)")
+_AGY_META_CACHE: dict[str, dict[str, dict]] = {}
+
+
+def _antigravity_meta(brain_root: Path) -> dict[str, dict]:
+    """Read-only lookup of Antigravity conversation_summaries.db (title, workspace cwd, parent_conversation_id)."""
+    key = str(brain_root)
+    if key in _AGY_META_CACHE:
+        return _AGY_META_CACHE[key]
+    out: dict[str, dict] = {}
+    db = brain_root.parent / "conversation_summaries.db"
+    if db.is_file():
+        import sqlite3
+        from urllib.parse import unquote, urlparse
+
+        try:
+            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=2)
+            try:
+                rows = con.execute(
+                    "SELECT conversation_id, title, workspace_uris, parent_conversation_id "
+                    "FROM conversation_summaries"
+                ).fetchall()
+            finally:
+                con.close()
+            for cid, title, ws_raw, parent in rows:
+                cwd = ""
+                if ws_raw:
+                    try:
+                        uris = json.loads(ws_raw) if ws_raw.startswith("[") else [ws_raw]
+                    except ValueError:
+                        uris = [ws_raw]
+                    for u in uris:
+                        if isinstance(u, str) and u.startswith("file://"):
+                            cwd = unquote(urlparse(u).path)
+                            if cwd:
+                                break
+                out[str(cid)] = {"title": str(title or ""), "cwd": cwd, "parent": str(parent or "")}
+        except Exception:  # noqa: BLE001
+            pass
+    _AGY_META_CACHE[key] = out
+    return out
+
+
+def read_antigravity(path: Path) -> dict:
+    """{turns, cwd, title, id} of one Antigravity transcript (`<brain>/<id>/.system_generated/logs/transcript.jsonl`)."""
+    up = path.parents
+    cid = up[2].name if len(up) >= 3 and up[0].name == "logs" and up[1].name == ".system_generated" else path.stem
+    brain = up[3] if len(up) >= 4 and up[0].name == "logs" and up[1].name == ".system_generated" else path.parent
+    meta = _antigravity_meta(brain).get(cid, {})
+    if meta.get("parent"):
+        return {"turns": [], "cwd": "", "title": "", "id": cid}  # 子代理会话不作为独立用户会话导入
+    s = {"turns": [], "cwd": meta.get("cwd", ""), "title": meta.get("title", ""), "id": cid}
+    for d in _lines(path):
+        kind = d.get("type")
+        if kind == "USER_INPUT" and d.get("source") == "USER_EXPLICIT":
+            raw = str(d.get("content") or "")
+            m = AGY_REQ.search(raw)
+            ask = m.group(1).strip() if m else AGY_META.sub("", raw).strip()
+            if not ask or NOISE.match(ask) or AGY_AUTO.match(ask):
+                continue
+            ask = human_words(ask)
+            if ask:
+                s["turns"].append({"ts": str(d.get("created_at") or ""), "ask": ask, "answer": ""})
+        elif kind == "PLANNER_RESPONSE" and d.get("source") == "MODEL" and s["turns"]:
+            said = str(d.get("content") or "").strip()
+            if said:
+                s["turns"][-1]["answer"] = said
+    return s
+
+
 def transcripts(since: date) -> list[tuple[str, Path]]:
     """Transcript files touched on or after `since` (mtime), oldest first."""
     cut = datetime.combine(since, datetime.min.time()).timestamp()
@@ -299,6 +372,10 @@ def transcripts(since: date) -> list[tuple[str, Path]]:
                 continue
             if agent == "cursor" and "agent-transcripts" not in path.parts:
                 continue  # ~/.cursor/projects 下还有别的 JSONL（工具输出之类），只要会话记录
+            if agent == "antigravity" and not (
+                path.name == "transcript.jsonl" and path.parent.name == "logs" and path.parents[1].name == ".system_generated"
+            ):
+                continue  # Antigravity 只要主日志 transcript.jsonl（跳过 transcript_full.jsonl 等）
             found.append((mtime, agent, path))
     return [(a, p) for _, a, p in sorted(found)]
 
@@ -311,12 +388,14 @@ def agent_of(path: Path) -> str:
             return agent
         except ValueError:
             pass
+    if path.name == "transcript.jsonl" and ".system_generated" in path.parts:
+        return "antigravity"
     if "agent-transcripts" in path.parts:
         return "cursor"
     return "codex" if path.name.startswith("rollout-") else "claude-code"
 
 
-READERS = {"claude-code": read_claude, "codex": read_codex, "cursor": read_cursor}
+READERS = {"claude-code": read_claude, "codex": read_codex, "cursor": read_cursor, "antigravity": read_antigravity}
 
 
 def excluded(s: dict, roots_out: list[str]) -> bool:
@@ -379,7 +458,8 @@ def find_transcript(agent: str, sid: str) -> Path | None:
     if not root or not root.is_dir() or not re.fullmatch(r"[0-9A-Za-z._-]+", sid):
         return None
     pattern = {"claude-code": f"*/{sid}.jsonl", "codex": f"**/*{sid}.jsonl",
-               "cursor": f"*/agent-transcripts/{sid}/{sid}.jsonl"}[agent]
+               "cursor": f"*/agent-transcripts/{sid}/{sid}.jsonl",
+               "antigravity": f"{sid}/.system_generated/logs/transcript.jsonl"}[agent]
     return next(iter(sorted(root.glob(pattern))), None)
 
 
@@ -437,7 +517,7 @@ def dedupe_forks(entries: list[dict], folder: Path) -> tuple[list[dict], list[Pa
     return [e for e in entries if id(e) not in drop], delete, len(drop)
 
 
-DAILY_ID = re.compile(r"`(?:(claude|claude-code|codex|cursor|dsh|sygj):)?([0-9A-Za-z][0-9A-Za-z._-]{7,})`")
+DAILY_ID = re.compile(r"`(?:(claude|claude-code|codex|cursor|antigravity|dsh|sygj):)?([0-9A-Za-z][0-9A-Za-z._-]{7,})`")
 
 
 def daily_coverage(vault: Path) -> tuple[dict[tuple[str, str], str], dict[str, str]]:

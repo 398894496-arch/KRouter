@@ -1,7 +1,7 @@
 # Changelog
 
 **Release pace.** 1.1.x was held to fixes from 2026-10-15; 1.2.0 shipped on 2026-10-19, ahead of the planned
-2026-11-12, at the maintainer's call; 1.3.0 on 2026-11-09; 2.0.0 on 2026-11-10; 2.1.0 on 2026-11-11; 2.1.1 on 2026-11-12; 2.1.2 on 2026-11-13; 2.2.0 and 2.2.1 on 2026-11-27; 2.3.0 on 2026-11-28, a Saturday, at the maintainer's call; 3.0.0 and 3.1.0 on 2026-11-30; 3.2.0 on 2026-12-14, a Monday, at the maintainer's call; 3.3.0 on 2026-12-18, a Friday. The early weeks shipped many versions a day; that pace was development, not a
+2026-11-12, at the maintainer's call; 1.3.0 on 2026-11-09; 2.0.0 on 2026-11-10; 2.1.0 on 2026-11-11; 2.1.1 on 2026-11-12; 2.1.2 on 2026-11-13; 2.2.0 and 2.2.1 on 2026-11-27; 2.3.0 on 2026-11-28, a Saturday, at the maintainer's call; 3.0.0 and 3.1.0 on 2026-11-30; 3.2.0 on 2026-12-14, a Monday, at the maintainer's call; 3.3.0 on 2026-12-18, a Friday; 3.4.0 on 2026-12-23, a Wednesday, at the maintainer's call. The early weeks shipped many versions a day; that pace was development, not a
 support promise.
 
 From 2026-11-27, a release every Friday when `main` has changed since the last one; a patch in between only for a fix that cannot wait. 1.0.0 to
@@ -11,6 +11,21 @@ notice, then the details.
 
 ## Unreleased
 
+Nothing yet.
+
+## 3.4.0 — 2026-12-23
+
+### Added
+- **Expanded Decision Gate (`K = 10`, date headers, decoupled multi-hop/preference prompts, skip local CPU reranker; sets 65–66, 68).** `decision_gate.collect_candidates()` now merges `hits[:3] + assoc + hits[3:] + more` up to `K = 10` (`KROUTER_DECISION_K` overrides; fixing v3.3.0's drop of associative/aggregate pages), skips the slow local CPU cross-encoder when Decision Gate is active (`rerank.limits(off=True)`), passes each page's `Date: YYYY-MM-DD` header, and decouples the strict `answerable` prompt from the per-page `p1..pK` filter (`T = 0.15, PT = 0.10`). Held-out verified:
+  - **`heldout3` (200 zh/en short rules, strict Top-1):** answerable right `117 → 119/120 (99.2%)`, refusals `78 → 79/80 (98.8%)`, wrong citations `2.5% → 1.7%` (English **`100/100`**, `0.0%` wrong).
+  - **LongMemEval S (500 questions):** with `deepseek-flash` reader & judge, full 500 `433 (86.6%) → 455/500 (91.0%)`, held-out 235 E2E `209/235 (88.9%)`, reader input `−65.0%` (`5,412` tok/q), Set 59 100-q sample `89/100` @ `5,714` tok/q (fewer reader tokens than Hindsight's `6,744` + 99 M retain tokens). Strong-reader control on the exact frozen Set 66 pages (set 68, `0` new retrieval/Decision calls, same `deepseek-flash` judge): **`Gemini 4 Neon`** reaches **`467/500 (93.4%)`** (held-out `210/235 = 89.4%`, `100%` on `_abs` `30/30`, `knowledge-update` `78/78`, and `single-session-assistant` `56/56`); **`gemini-3.8-flash`** reaches **`463/500 (92.6%)`** and Set 59 **`90/100`** @ `5,915` tok/q.
+  - **LoCoMo (1,986 held-out questions):** with `deepseek-flash`, `1,560 (78.5%) → 1,619/1,986 (81.5%)` (set 65 `1,621 = 81.6%`; Cat 1 multi-hop `38.7% → 51.8%`). Strong-reader control on the exact frozen Set 66 pages (set 68): **`Gemini 4 Neon`** reaches **`1,697/1,986 (85.4%)`** (`+137` vs v3.3.0, 95% CI `[+109, +167]`; Cat 1–4 `82.0%`, Cat 5 adversarial **`97.3%`**).
+- **Opt-in per-message subconscious Decision Gate (`KROUTER_HOOK_DECISION=1`, set 64).** `decision_gate.decide_hook()` (`T = 0.50, PT = 0.65`) scores up to 5 candidates from `recollect.candidates()` in one sub-second call, yielding local reranking when active, enforcing the short-message weight gate, and excluding `90 系统文件/自动化/` machine logs from candidates. On `set45held` (120 messages, hook alone): mentions `8 → 36/48` (lexical) or **`42/48`** (with `--embed`, vs v3.1.0 local reranker `16/48` at `4.6–5.4 s`), changed rules `7 → 22/24`, quiet-loud `+0` (`2/48`), `0` wrong, `0` old, median **`0.37 s`**.
+- **Antigravity session import & `agy` CLI writer lane (`import_sessions.py`, `llm.py`).** Read-only session import from `~/.gemini/antigravity/brain/` (`KROUTER_ANTIGRAVITY_BRAIN` override; reads `conversation_summaries.db` metadata and skips KRouter's own automated prompts) and `agy` CLI detection/text completion in `llm.py` (with `KROUTER_LEARN_CLI` key-file lookup still guarded by `CONFINED_KINDS` / `KROUTER_ALLOW_UNCONFINED=1`).
+
+### Benchmarks, Security & Docs
+- **Layer-4 fresh real-traffic blind evaluation (set 67, n = 60):** KRouter `1.60/2.00` vs plain BM25 skipping superseded `1.65/2.00` (paired diff `−0.05`, 95% CI `[−0.27, +0.17]`, no difference shown; diagnosed over-refusal on keyword-style queries).
+- **Zero-LLM ingestion at 100K–1M scale & MemoryBench adapter PR (sets 69–70, `supermemoryai/memorybench#128`):** measured `0` ingestion LLM tokens across BEAM-100K (`11.27 s` ingest / `6.5 s` retrieval), BEAM-1M (~36.8 M tokens, `205.45 s` ingest / `5.9 s` per 1M-token chat / `20.4 s` retrieval), and HaluMem-Medium (3.2 M tokens, `19.23 s` ingest / `51.19 s` causal retrieval); official `100K-01` passed `memorybench verify` + `memorybench audit`.
 - **Docs / Bench:** recorded three independent Windows third-party reproductions of `heldout3` on v3.3.0 (`@RN0817` & `@BiaoBB` local baselines; `@lunbinzhang1-lab` local baselines plus all 200 live `gemini-decision-2` calls matching `117/120`, `78/80`, `2.5%`, `84,852/0` tokens, issue #125) in `docs/NUMBERS.md` and `docs/NUMBERS.zh.md`; unified set 62 `heldout3` baseline numbers across README, STATUS, NUMBERS, and `HELDOUT.md` on `run.py`'s strict Top-1 metric (`102 → 117/120`, `26.1% → 2.5%`, Chinese `34.5% → 3.3%`, after they caught the earlier `gold in cited` 104 / 24.6% discrepancy); added `--adapter krouter-decision` and `--by-lang` to `bench/memory_honesty/run.py`.
 - **Security (`krouter_redact.py`):** added explicit `AQ\.[A-Za-z0-9_-]{30,}` matching to `KNOWN` so Google AI Studio `AQ.` keys are redacted even when unlabelled and lacking digits.
 

@@ -66,6 +66,20 @@ def test_opt_in_from_env_or_keys_file(llm, monkeypatch, tmp_path):
     assert llm.detect_writer() == (str(opencode), "opencode:ok")
 
 
+def test_agy_cli_probe_and_text_argv(llm, monkeypatch, tmp_path):
+    agy = _fake(tmp_path / "bin/agy")
+    assert llm.writer_probe_argv(str(agy)) == ("antigravity", [str(agy), "login", "--status"])
+    assert llm.detect_writer(str(agy)) == (str(agy), "antigravity:unconfined")
+    monkeypatch.setenv("KROUTER_ALLOW_UNCONFINED", "1")
+    assert llm.detect_writer(str(agy)) == (str(agy), "antigravity:ok")
+    pf = tmp_path / "p.md"
+    pf.write_text("hello", encoding="utf-8")
+    argv, on_stdin = llm.text_argv(str(agy), str(pf))
+    assert not on_stdin
+    assert argv[:6] == [str(agy), "-p", "hello", "--output-format", "text", "--disable-slash-commands"]
+    assert "--no-server" in argv and "--model" in argv and "gemini-4-neon-high" in argv
+
+
 def test_named_learn_cli_follows_the_same_rule(llm, monkeypatch, tmp_path):
     opencode, claude = _fake(tmp_path / "bin/opencode"), _fake(tmp_path / "bin/claude")
     monkeypatch.setattr(llm, "detect_candidates", lambda: [])

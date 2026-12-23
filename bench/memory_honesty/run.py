@@ -162,10 +162,11 @@ def krouter_decision_answers(rows: list[dict], vault_src: Path | None = None, ma
                     "(and KROUTER_DECISION_GATE must not be 0)."
                 )
 
+            k = c.get("k", dg.K)
             out = []
             for it in rows:
-                res = ri.recall(vault, it["q"], gate=False)
-                hits = (res.get("hits") or [])[:dg.K]
+                res = ri.recall(vault, it["q"], limit=max(k, ri.PAGES), gate=False)
+                hits = dg.collect_candidates(res, k)
                 if not hits:
                     out.append({"id": it["id"], "refused": True, "cited": [], "score": None})
                     continue

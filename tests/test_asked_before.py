@@ -54,6 +54,7 @@ def _vault(tmp_path: Path, template: str, sessions: dict[str, list[tuple[str, st
         _session(claude, sid, turns)
     env = {**os.environ, "OBSIDIAN_VAULT": str(vault), "KROUTER_CLAUDE_PROJECTS": str(claude),
            "KROUTER_CODEX_SESSIONS": str(tmp_path / "codex"), "KROUTER_CURSOR_PROJECTS": str(tmp_path / "cursor"),
+           "KROUTER_ANTIGRAVITY_BRAIN": str(tmp_path / "antigravity"),
            "KROUTER_STATE_DIR": str(tmp_path / "state"), "KROUTER_CACHE_DIR": str(tmp_path / "cache"),
            "KROUTER_NO_QUERY_LOG": "1"}
     for k in [k for k in env if k.endswith("_API_KEY")]:

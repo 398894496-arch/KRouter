@@ -41,7 +41,7 @@ memories (6,744). Retrieval on LongMemEval's held-out half, no model ([set 57 A]
 every session the answer needs for 218 of 235 questions, plain BM25 given as many sessions 202 (+16, paired 95% CI
 [+6, +26]); semantic recall's own gain over the 2.3 engine (212, +6 [−1, +13]) missed its registered line. Answer
 accuracy at the same page count was level with BM25 ([set 55](bench/memory_honesty/HELDOUT.md#set-55-the-round-after-the-outside-review-on-the-defaults-that-would-ship-as-23-registered-2026-11-28-before-any-of-its-runs)); following the vault's connections is where KRouter brings more ([set 18](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run), below). Help us check all of
-this on your own machine: [issue #115](https://github.com/398894496-arch/KRouter/issues/115).
+this on your own machine: [issue #125](https://github.com/398894496-arch/KRouter/issues/125) (three independent Windows reproductions already match `heldout3` to the exact question, including live `gemini-decision-2`; see [`docs/NUMBERS.md`](docs/NUMBERS.md)).
 
 ## Install
 
@@ -64,7 +64,7 @@ python3 ~/.agents/skills/krouter/scripts/semantic.py setup /path/to/your/vault
 From then on the hooks, lookups and MCP server use them by themselves; a page asked about in other words is found.
 `semantic.py setup` runs for real in CI on Linux, macOS and Windows: both models downloaded and checked, then a lookup with them.
 
-**Strongly recommended: Gemini Decision 2 refusal gate & page filter.** Add a Google AI Studio API key
+**Strongly recommended (upgraded in 3.4): Gemini Decision 2 refusal gate & page filter.** Add a Google AI Studio API key
 ([get one here](https://aistudio.google.com/api-keys)) to `~/.dsh-krouter-keys.env`:
 
 ```bash
@@ -72,14 +72,15 @@ install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_
 ```
 
 Once present in `~/.dsh-krouter-keys.env`, lookups automatically run a single `gemini-decision-2` pass (0 output tokens,
-$0.10 / 1M input tokens) to refuse unanswerable queries and drop unrelated neighbour pages ([set 62](bench/memory_honesty/HELDOUT.md)):
-on bilingual short rules (`heldout3`, 200 questions, strict Top-1), wrong citations drop **26.1% → 2.5%** (Chinese **34.5% → 3.3%**) and
-answerable hits rise **102 → 117/120**; on LoCoMo (1,986 held-out questions), adversarial refusals jump **8.3% → 68.6%**
-(+269, 95% CI [+249, +289]), answerable evidence rises **+60** (1,277 → 1,337/1,540), end-to-end answer accuracy rises
-**74.7% → 78.5%** (1,484 → **1,560/1,986**, +76, 95% CI [+53, +100]; adversarial **91.7% → 93.7%**), and reader input
-drops **3,256 → 1,182 tokens/question (−63.7%)** (average pages **4.14 → 1.62**). Without a key, offline, or on any API
-error, KRouter falls back silently to the local lexical gate (`KROUTER_DECISION_GATE=0` disables it anytime).
-The refusal still weighs your words only, so a near match never turns "not in the memory" into an answer.
+$0.10 / 1M input tokens) over up to `K = 10` merged direct + associative candidates with page dates while skipping the
+slow local CPU reranker ([sets 65–66, 68](bench/memory_honesty/HELDOUT.md)):
+- **`heldout3` (200 zh/en short rules, strict Top-1):** wrong citations **26.1% → 1.7%** (English **`0.0%`**, **`100/100`**), answerable hits **102 → 119/120 (99.2%)**, neighbour refusals **47 → 79/80 (98.8%)**.
+- **LongMemEval S (500 questions):** with `deepseek-flash` reader & judge, **433 (86.6%) → 455/500 (91.0%)** (held-out **209/235 = 88.9%**, reader input **−65.0%** to `5,412` tok/q; Set 59 **89/100** @ `5,714` tok/q vs Hindsight's `6,744` + 99 M retain tokens). Strong-reader control on the exact frozen Set 66 pages (set 68): **`Gemini 4 Neon`** reaches **467/500 (93.4%)** (`100%` on `_abs` `30/30`, `knowledge-update` `78/78`, `single-session-assistant` `56/56`), **`gemini-3.8-flash`** reaches **463/500 (92.6%)** (Set 59 **90/100** @ `5,915` tok/q).
+- **LoCoMo (1,986 held-out questions):** with `deepseek-flash`, **74.7% → 81.5%** (**1,619/1,986**, Cat 1 multi-hop **38.7% → 51.8%**, reader input **−45.2%**); strong-reader control (`Gemini 4 Neon`, set 68): **1,697/1,986 (85.4%)** (Cat 1–4 **82.0%**, Cat 5 adversarial **97.3%**).
+- **Opt-in per-message hook (`KROUTER_HOOK_DECISION=1`, set 64):** on `set45held` (120 messages, hook alone), mentions jump **8 → 36/48** (lexical) or **42/48** (with `--embed`, vs 3.1 local reranker 16/48 at 4.6–5.4 s), changed rules **22/24**, **0** wrong, **+0** quiet-loud, median **0.37 s**.
+- **Zero-LLM ingestion at 100K–1M scale (sets 69–70, [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128)):** **`0`** ingestion LLM tokens on BEAM-100K (`11.27 s` ingest / `6.5 s` retrieval), BEAM-1M (~36.8 M tokens: `205.45 s` ingest, avg **`5.9 s`** per 1M-token chat / `20.4 s` retrieval), and HaluMem-Medium (3.2 M tokens: `19.23 s` ingest / `51.19 s` causal retrieval).
+
+Without a key, offline, or on any API error, KRouter falls back silently to the local lexical gate (`KROUTER_DECISION_GATE=0` disables it anytime).
 
 **See it in a few seconds, nothing installed, no key:**
 
@@ -157,7 +158,7 @@ explains one answer. [Details](docs/DETAILS.md#see-what-it-remembers-krouter-why
 
 Out of the box (with no API key), lookups, hooks, semantic recall and the MCP server send nothing anywhere.
 If you add `GEMINI_API_KEY` to `~/.dsh-krouter-keys.env`, lookups that do not match an exact alias send the redacted
-question and up to 5 non-secret candidate pages to Google's `gemini-decision-2` endpoint (`KROUTER_DECISION_GATE=0`
+question and up to 10 non-secret candidate pages to Google's `gemini-decision-2` endpoint (`KROUTER_DECISION_GATE=0`
 turns it off; pages marked `secret: true` are never sent). The optional nightly distilling and the optional team server
 talk to external services only after you turn them on. [`SECURITY.md`](SECURITY.md).
 

@@ -206,7 +206,7 @@ def test_distill_writes_an_experience_card_only_when_switched_on(env, monkeypatc
 
     monkeypatch.setattr(llm, "complete", fake)
     for k in ("OBSIDIAN_VAULT", "KROUTER_CLAUDE_PROJECTS", "KROUTER_CODEX_SESSIONS", "KROUTER_CURSOR_PROJECTS",
-              "KROUTER_STATE_DIR"):
+              "KROUTER_ANTIGRAVITY_BRAIN", "KROUTER_STATE_DIR"):
         monkeypatch.setenv(k, env["env"][k])
     monkeypatch.delenv("KROUTER_EXPERIENCE", raising=False)
     monkeypatch.setattr(sys, "argv", ["import_sessions.py", "--distill"])

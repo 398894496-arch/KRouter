@@ -32,14 +32,20 @@ import urllib.request
 from pathlib import Path
 
 SWITCH = "KROUTER_DECISION_GATE"
+HOOK_SWITCH = "KROUTER_HOOK_DECISION"
 URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
 MODEL = "gemini-decision-2"
-K = 5
+K = 10
 TIMEOUT = 15.0
-THRESHOLD = 0.10
+HOOK_TIMEOUT = 5.0
+THRESHOLD = 0.15
 PAGE_THRESHOLD = 0.10
+HOOK_THRESHOLD = 0.50
+HOOK_PAGE_THRESHOLD = 0.65
 MAX_PAGE_CHARS = 80_000
 MAX_TOTAL_CHARS = 500_000
+HOOK_MAX_PAGE_CHARS = 1_800
+HOOK_MAX_TOTAL_CHARS = 9_000
 SECRET = "(a page marked secret: its text is not shown)"
 
 NOTE = {
@@ -73,7 +79,7 @@ def _http_session():
     return _SESSION or None
 
 
-def _key_from_file() -> str:
+def _setting_from_file(name: str) -> str:
     try:
         import llm
 
@@ -81,9 +87,69 @@ def _key_from_file() -> str:
         if not path.is_file():
             return ""
         kv = llm._parse(path.read_text(encoding="utf-8", errors="replace"))
-        return (kv.get("KROUTER_GEMINI_API_KEY") or kv.get("GEMINI_API_KEY") or "").strip()
+        return (kv.get(name) or "").strip()
     except Exception:  # noqa: BLE001
         return ""
+
+
+def _key_from_file() -> str:
+    return _setting_from_file("KROUTER_GEMINI_API_KEY") or _setting_from_file("GEMINI_API_KEY")
+
+
+def hook_conf() -> dict | None:
+    """Return active per-message subconscious Decision Gate config, or None when disabled / unconfigured.
+
+    Requires explicit opt-in via `KROUTER_HOOK_DECISION=1` (in env or `~/.dsh-krouter-keys.env`), unless disabled by
+    `KROUTER_HOOK_DECISION=0` or `KROUTER_DECISION_GATE=0`.
+    """
+    if os.environ.get(SWITCH, "").strip().lower() in ("0", "false", "off", "no"):
+        return None
+    env_sw = os.environ.get(HOOK_SWITCH, "").strip().lower()
+    if env_sw in ("0", "false", "off", "no"):
+        return None
+    file_sw = _setting_from_file(HOOK_SWITCH).lower()
+    if not env_sw and file_sw in ("0", "false", "off", "no"):
+        return None
+    env_on = env_sw in ("1", "true", "on", "yes")
+    file_on = file_sw in ("1", "true", "on", "yes")
+    if not (env_on or file_on):
+        return None
+    key = _key_from_file()
+    if not key and env_on:
+        key = (
+            os.environ.get("KROUTER_GEMINI_API_KEY")
+            or os.environ.get("GEMINI_API_KEY")
+            or os.environ.get("GOOGLE_API_KEY")
+            or ""
+        ).strip()
+    if not key:
+        return None
+
+    import recollect
+
+    try:
+        cap = int(os.environ.get("KROUTER_JUDGE_MAX", "") or recollect.JUDGE_MAX_DAILY)
+    except ValueError:
+        cap = recollect.JUDGE_MAX_DAILY
+    return {
+        "key": key,
+        "url": os.environ.get("KROUTER_DECISION_URL", "").strip() or URL,
+        "model": os.environ.get("KROUTER_DECISION_MODEL", "").strip() or MODEL,
+        "timeout": max(0.5, _float_env("KROUTER_HOOK_DECISION_TIMEOUT", HOOK_TIMEOUT)),
+        "threshold": max(0.0, min(1.0, _float_env("KROUTER_HOOK_DECISION_THRESHOLD", HOOK_THRESHOLD))),
+        "page_threshold": max(0.0, min(1.0, _float_env("KROUTER_HOOK_DECISION_PAGE_THRESHOLD", HOOK_PAGE_THRESHOLD))),
+        "cap": cap,
+    }
+
+
+def _int_env(name: str, default: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        return default
 
 
 def _float_env(name: str, default: float) -> float:
@@ -123,6 +189,7 @@ def conf() -> dict | None:
         "key": key,
         "url": os.environ.get("KROUTER_DECISION_URL", "").strip() or URL,
         "model": os.environ.get("KROUTER_DECISION_MODEL", "").strip() or MODEL,
+        "k": max(1, min(20, _int_env("KROUTER_DECISION_K", K))),
         "timeout": max(0.5, _float_env("KROUTER_DECISION_TIMEOUT", TIMEOUT)),
         "threshold": max(0.0, min(1.0, _float_env("KROUTER_DECISION_THRESHOLD", THRESHOLD))),
         "page_threshold": max(0.0, min(1.0, _float_env("KROUTER_DECISION_PAGE_THRESHOLD", PAGE_THRESHOLD))),
@@ -130,20 +197,22 @@ def conf() -> dict | None:
     }
 
 
-def _page_text(vault: Path, rel: str) -> tuple[str, str]:
-    """Return (title, redacted body without frontmatter); secret pages return SECRET placeholder."""
+def _page_text(vault: Path, rel: str) -> tuple[str, str, str]:
+    """Return (title, date, redacted body without frontmatter); secret pages return SECRET placeholder."""
     import recall_index as ri
+    import rerank
     import zones
 
     raw = (vault / rel).read_text(encoding="utf-8", errors="replace")
     fm, body = ri.split_frontmatter(raw)
     title = re.sub(r"\s+", " ", str(fm.get("title") or Path(rel).stem)).strip()
+    page_date = rerank.page_date(rel, raw)
     if ri.is_secret_page(zones.canon(vault, rel), fm):
-        return title, SECRET
+        return title, page_date, SECRET
     body = ri.redact(body.strip())
     if len(body) > MAX_PAGE_CHARS:
         body = body[:MAX_PAGE_CHARS] + "\n…(truncated)"
-    return title, body
+    return title, page_date, body
 
 
 def build_payload(vault: Path, query: str, cands: list[str], model: str = MODEL) -> dict:
@@ -155,8 +224,14 @@ def build_payload(vault: Path, query: str, cands: list[str], model: str = MODEL)
     used = 0
     kept_n = 0
     for i, rel in enumerate(cands, 1):
-        title, body = _page_text(vault, rel)
-        block = f"=== Retrieved Page {i}: {title} ===\n{body}"
+        pt = _page_text(vault, rel)
+        if len(pt) == 3:
+            title, page_date, body = pt
+        else:
+            title, body = pt
+            page_date = ""
+        head = f"=== Retrieved Page {i}: {title} (Date: {page_date}) ===" if page_date else f"=== Retrieved Page {i}: {title} ==="
+        block = f"{head}\n{body}"
         if used + len(block) > MAX_TOTAL_CHARS and blocks:
             rem = MAX_TOTAL_CHARS - used
             if rem > 400:
@@ -170,13 +245,21 @@ def build_payload(vault: Path, query: str, cands: list[str], model: str = MODEL)
     questions: dict[str, dict] = {
         "answerable": {
             "type": "noul",
-            "instructions": "Do the Retrieved Pages contain the answer to the User Question?",
+            "instructions": (
+                "Do the Retrieved Pages contain the direct answer to the User Question "
+                "(or, if the question asks for a personalized recommendation or advice, the user's specific "
+                "preferences/constraints needed to personalize it)?"
+            ),
         }
     }
     for i in range(1, kept_n + 1):
         questions[f"p{i}"] = {
             "type": "noul",
-            "instructions": f"Does Retrieved Page {i} contain information needed to answer the User Question?",
+            "instructions": (
+                f"Does Retrieved Page {i} contain any fact, date/event, multi-hop clue, or user "
+                "preference/constraint needed to answer or personalize the response to the User Question "
+                "(even if this single page alone is only part of the answer)?"
+            ),
         }
 
     return {
@@ -246,6 +329,29 @@ def select_hits(hits: list[dict], ans_score: float, page_scores: list[float],
     return [best] + [h for h in hits if h is not best]
 
 
+def collect_candidates(res: dict, k: int = K) -> list[dict]:
+    """Merge direct leads, associated pages, remaining hits, and `more`, deduplicated by `rel`, capped at `k`.
+
+    Keep the first 3 direct hits (`recall_index.DIRECT_FIRST`) in front, then `assoc`, then remaining `hits` and
+    `more`, so expanding `limit` never pushes high-value associated pages past `k`.
+    """
+    hits = list(res.get("hits") or ())
+    assoc = list(res.get("assoc") or ())
+    more = list(res.get("more") or ())
+    ordered = hits[:3] + assoc + hits[3:] + more
+    out: list[dict] = []
+    seen: set[str] = set()
+    for item in ordered:
+        rel = item.get("rel")
+        if not rel or rel in seen:
+            continue
+        seen.add(rel)
+        out.append(item)
+        if len(out) >= k:
+            return out
+    return out
+
+
 def decide(vault: Path, query: str, scope: str = "") -> dict | None:
     """Score the top K recall candidates with `gemini-decision-2`, or return None to fall back locally."""
     c = conf()
@@ -253,9 +359,12 @@ def decide(vault: Path, query: str, scope: str = "") -> dict | None:
         return None
     import recall_index as ri
     import recollect
+    import rerank
 
-    res = ri.recall(vault, query, scope, gate=False)
-    hits = (res.get("hits") or [])[:K]
+    k = c.get("k", K)
+    with rerank.limits(off=True):
+        res = ri.recall(vault, query, scope, limit=max(k, ri.PAGES), gate=False)
+    hits = collect_candidates(res, k)
     cands = [h["rel"] for h in hits]
     if not cands or (c["cap"] > 0 and recollect._judge_calls_today() >= c["cap"]):
         return None
@@ -299,3 +408,125 @@ def decide(vault: Path, query: str, scope: str = "") -> dict | None:
         "decision_pages": page_scores,
         "judge_note": NOTE["picked"].format(model=c["model"], n=len(cands), score=ans_score, kept=len(selected)),
     }
+
+
+def build_hook_payload(vault: Path, message: str, cands: list[dict], model: str = MODEL) -> dict:
+    """Build a compact Decisions API payload for per-message subconscious recall."""
+    import recall_index as ri
+
+    msg_clean = ri.redact(message.strip())
+    blocks: list[str] = []
+    used = 0
+    kept_n = 0
+    for i, cand in enumerate(cands, 1):
+        pt = _page_text(vault, cand["real"])
+        title, page_date, body = pt if len(pt) == 3 else (pt[0], "", pt[1])
+        if len(body) > HOOK_MAX_PAGE_CHARS:
+            body = body[:HOOK_MAX_PAGE_CHARS] + "\n…(truncated)"
+        how = ri.redact(str(cand.get("how") or "").strip())
+        summary = f"Summary: {how}\n" if how else ""
+        head = f"=== Candidate Page {i}: {title} (Date: {page_date}) ===" if page_date else f"=== Candidate Page {i}: {title} ==="
+        block = f"{head}\n{summary}{body}"
+        if used + len(block) > HOOK_MAX_TOTAL_CHARS and blocks:
+            break
+        blocks.append(block)
+        used += len(block)
+        kept_n += 1
+
+    questions: dict[str, dict] = {
+        "relevant": {
+            "type": "noul",
+            "instructions": (
+                "Is the User Message specifically referring to, asking about, or governed by a rule, decision, "
+                "or project record documented in one of the Candidate Pages (even if phrased differently), "
+                "rather than casual chat, a generic status update, or an unrelated topic?"
+            ),
+        }
+    }
+    for i in range(1, kept_n + 1):
+        questions[f"p{i}"] = {
+            "type": "noul",
+            "instructions": (
+                f"Is Candidate Page {i} specifically about the matter, rule, or decision mentioned in the "
+                "User Message (not merely sharing a word or loose domain)?"
+            ),
+        }
+
+    return {
+        "model": model,
+        "input": f"User Message: {msg_clean}\n\n" + "\n\n".join(blocks),
+        "questions": questions,
+    }
+
+
+def parse_hook_scores(body: dict, n: int) -> tuple[float, list[float]]:
+    """Extract (relevant_noul, [p1_noul, ..., pn_noul]) from CreateDecisionResponse."""
+    answers = body.get("answers") or {}
+    if "relevant" not in answers:
+        raise ValueError("missing_relevant")
+    rel_score = float(answers["relevant"]["noul"])
+    page_scores = [
+        float(answers[f"p{i}"]["noul"]) if f"p{i}" in answers else 0.0
+        for i in range(1, n + 1)
+    ]
+    return rel_score, page_scores
+
+
+def decide_hook(vault: Path, text: str, today=None) -> list[dict] | None:
+    """Subconscious per-message judge powered by `gemini-decision-2`.
+
+    Returns:
+    - `None` when disabled, unconfigured, over daily cap, or on API error/timeout (caller may fall back).
+    - `[]` when the message is too light, has no candidates, or `gemini-decision-2` judges it unrelated (stay quiet).
+    - `[hit]` (route `decision`) when a candidate page clearly passes both `threshold` and `page_threshold`.
+    """
+    c = hook_conf()
+    if c is None:
+        return None
+    from datetime import date
+    import recollect
+
+    today = today or date.today()
+    said = recollect.prose(text)
+    cands = recollect.candidates(vault, said, set(), recollect.JUDGE_K, today)
+    if not cands:
+        return []
+    if c["cap"] > 0 and recollect._judge_calls_today() >= c["cap"]:
+        return None
+
+    payload = build_hook_payload(vault, said, cands, model=c["model"])
+    n_scored = len(payload["questions"]) - 1
+    cands = cands[:n_scored]
+    if not cands:
+        return []
+
+    t0 = time.perf_counter()
+    error = ""
+    rel_score = 0.0
+    page_scores: list[float] = []
+    try:
+        body = _call(c, payload)
+        rel_score, page_scores = parse_hook_scores(body, len(cands))
+    except Exception as exc:  # noqa: BLE001  超时、限速、网络错误均静默回退
+        error = str(exc) if str(exc).startswith("HTTP_") else type(exc).__name__
+
+    picked_idx = -1
+    if not error and rel_score >= c["threshold"] and page_scores:
+        best_i = max(range(len(page_scores)), key=lambda i: page_scores[i])
+        if page_scores[best_i] >= c["page_threshold"]:
+            picked_idx = best_i
+
+    recollect._judge_log(time.perf_counter() - t0, len(cands), picked_idx >= 0, error, route="hook_decision")
+    if error:
+        return None
+    if picked_idx < 0:
+        return []
+    chosen = cands[picked_idx]
+    d = recollect.describe(vault, chosen["real"], "", "", today)
+    d.update(
+        route="decision",
+        word=chosen["title"],
+        sentence=recollect.cut(recollect.redact(recollect.sentence_at(said, 0)), recollect.SENTENCE_MAX),
+        provisional=False,
+    )
+    return [d]

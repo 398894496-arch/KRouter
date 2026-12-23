@@ -147,7 +147,7 @@ export class KRouter {
   #init() {
     this.ready ??= (async () => {
       const r = await this.#call("initialize", { protocolVersion: PROTOCOL, capabilities: {},
-        clientInfo: { name: "krouter-js", version: "3.3.0" } });
+        clientInfo: { name: "krouter-js", version: "3.4.0" } });
       await this.t.send({ jsonrpc: "2.0", method: "notifications/initialized" });
       return r;
     })();

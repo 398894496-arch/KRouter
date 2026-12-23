@@ -50,7 +50,7 @@ def box(env, monkeypatch):
 
     monkeypatch.setattr(llm, "complete", lambda prompt, vault=None: "- 原来手动上传 → 改成 发版一律走 CI 发布（10:05）")
     for k in ("OBSIDIAN_VAULT", "KROUTER_CLAUDE_PROJECTS", "KROUTER_CODEX_SESSIONS", "KROUTER_CURSOR_PROJECTS",
-              "KROUTER_STATE_DIR"):
+              "KROUTER_ANTIGRAVITY_BRAIN", "KROUTER_STATE_DIR"):
         monkeypatch.setenv(k, env["env"][k])
     return {"vault": vault, "imp": imp, "env": env, "monkeypatch": monkeypatch}
 

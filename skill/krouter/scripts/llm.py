@@ -90,8 +90,8 @@ FLAGSHIP_PENALTY = ("mini", "nano", "haiku", "lite", "small", "instant", "flash-
 
 CLI_KIND_RE = re.compile(r"^[a-z][a-z0-9_-]{0,40}$")
 GENERIC_PROBE_TAILS = (("auth", "status"), ("auth", "list"), ("login", "status"), ("models",), ("status",))
-CLI_FLAGSHIP = {"grok": "grok-4.6", "claude": "opus"}
-PATH_NAMES = ("grok", "codex", "claude", "cursor-agent", "opencode", "kimi", "pi", "vibe", "antigravity")
+CLI_FLAGSHIP = {"grok": "grok-4.6", "claude": "opus", "antigravity": "gemini-4-neon-high"}
+PATH_NAMES = ("grok", "codex", "claude", "cursor-agent", "opencode", "kimi", "pi", "vibe", "agy", "antigravity")
 
 
 def detect_candidates() -> list[Path]:
@@ -113,6 +113,8 @@ def detect_candidates() -> list[Path]:
         home / ".local/bin/kimi",
         Path("/opt/homebrew/bin/pi"),
         Path("/opt/homebrew/bin/vibe"),
+        home / ".local/bin/agy",
+        Path("/opt/homebrew/bin/agy"),
         Path("/opt/homebrew/bin/antigravity"),
     ]
     seen = {str(p) for p in fixed}
@@ -149,6 +151,8 @@ def writer_probe_argv(writer: str) -> tuple[str, list[str] | None]:
         return "pi", [writer, "login", "status"]
     if name == "vibe":
         return "vibe", [writer, "auth", "status"]
+    if name == "agy":
+        return "antigravity", [writer, "login", "--status"]
     if name == "antigravity":
         return "antigravity", [writer, "auth", "status"]
     if CLI_KIND_RE.match(name):
@@ -327,8 +331,8 @@ class _CliLock:
 def text_argv(cli: str, prompt_file: str) -> tuple[list[str], bool]:
     """(argv, prompt on stdin) for a plain text completion: no tools, no file writes."""
     kind, _ = writer_probe_argv(cli)
-    model = os.environ.get("KROUTER_LEARN_MODEL", "") or os.environ.get("KROUTER_DISTILL_MODEL", "") \
-        or CLI_FLAGSHIP.get(kind, "")
+    model = (os.environ.get("KROUTER_LEARN_MODEL", "") or os.environ.get("KROUTER_DISTILL_MODEL", "")
+             or _override(collect_keys(None)) or CLI_FLAGSHIP.get(kind, ""))
     prompt = Path(prompt_file).read_text(encoding="utf-8")
     if kind == "codex":
         return [cli, "exec", "--skip-git-repo-check", "--sandbox", "read-only", "-"], True
@@ -338,6 +342,9 @@ def text_argv(cli: str, prompt_file: str) -> tuple[list[str], bool]:
     if kind == "grok":
         argv = [cli] + (["--model", model] if model else [])
         return argv + ["--prompt-file", prompt_file, "--max-turns", "1", "--cwd", str(Path(prompt_file).parent)], False
+    if kind == "antigravity":
+        argv = [cli, "-p", prompt, "--output-format", "text", "--disable-slash-commands", "--no-server"]
+        return argv + (["--model", model] if model else []), False
     if kind == "opencode":
         return [cli, "run", prompt], False
     return [cli, "--print", prompt], False
@@ -765,7 +772,7 @@ def plan(vault: Path | None = None) -> list[tuple[str, str]]:
     """Ordered (kind, detail) the channel would try. No secrets in the output."""
     keys = collect_keys(vault)
     steps: list[tuple[str, str]] = []
-    explicit = os.environ.get("KROUTER_LEARN_CLI", "") if host_cli_on() else ""
+    explicit = (os.environ.get("KROUTER_LEARN_CLI") or keys.get("KROUTER_LEARN_CLI") or "").strip() if host_cli_on() else ""
     if explicit and writer_probe_argv(explicit)[0] not in CONFINED_KINDS and not allow_unconfined():
         explicit = ""  # 点名的 CLI 也一样：KRouter 管不住的，没有宿主的明确同意就不用
     if explicit and Path(explicit).is_file() and os.access(explicit, os.X_OK):
