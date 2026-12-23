@@ -30,7 +30,9 @@ def vault(tmp_path, monkeypatch):
     monkeypatch.setenv("KROUTER_CACHE_DIR", str(tmp_path / "cache"))
     monkeypatch.setenv("KROUTER_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setenv("KROUTER_NO_QUERY_LOG", "1")
-    monkeypatch.delenv("KROUTER_HOOK_RERANKED", raising=False)
+    monkeypatch.setenv("KROUTER_KEYS_ENV", str(tmp_path / "none.env"))
+    for k in ("KROUTER_HOOK_RERANKED", "KROUTER_RECALL_JUDGE", "KROUTER_HOOK_DECISION", "KROUTER_DECISION_GATE"):
+        monkeypatch.delenv(k, raising=False)
     con = ri.connect(ri.cache_path(v))
     ri.refresh(v, con)
     con.close()
@@ -84,4 +86,24 @@ def test_machine_pages_are_never_brought(vault, monkeypatch):
     auto.parent.mkdir(parents=True, exist_ok=True)
     auto.write_text("# index\n\nAPI deprecation\n", encoding="utf-8")
     stand_in(monkeypatch, [("90 系统文件/自动化/下意识.md", 0.9), (PAGE, 0.1)])
-    assert recollect._reranked_hits(vault, "q4", date.today(), set()) == []
+    assert recollect._reranked_hits(vault, "check the automated index status now", date.today(), set()) == []
+
+
+@pytest.mark.parametrize("short_msg", ["好了吗", "点完了", "卸载完了", "ok", "go on"])
+def test_short_casual_replies_are_blocked_by_weight_gate(vault, monkeypatch, short_msg):
+    calls = stand_in(monkeypatch, [(PAGE, 0.95), (OTHER, 0.01)])
+    assert recollect._reranked_hits(vault, short_msg, date.today(), set()) == []
+    assert calls == []  # 轻句直接拦截，甚至不跑重排
+
+
+def test_yields_to_active_hook_judge_unless_forced(vault, monkeypatch):
+    calls = stand_in(monkeypatch, [(PAGE, 0.90), (OTHER, 0.05)])
+    monkeypatch.setattr(recollect, "_has_hook_judge", lambda: True)
+    msg = "can we finally get rid of that old field"
+    # 默认未设 KROUTER_HOOK_RERANKED 时让位给更强的模型裁判
+    assert recollect._reranked_hits(vault, msg, date.today(), set()) == []
+    assert calls == []
+    # 显式设 KROUTER_HOOK_RERANKED=force 才强制启用
+    monkeypatch.setenv("KROUTER_HOOK_RERANKED", "force")
+    got = recollect._reranked_hits(vault, msg, date.today(), set())
+    assert [h["real"] for h in got] == [PAGE] and len(calls) == 1

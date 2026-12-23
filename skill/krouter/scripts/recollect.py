@@ -650,8 +650,27 @@ RERANKED_D = 0.10
 _RERANKED: dict = {}
 
 
+def _has_hook_judge() -> bool:
+    """Whether a stronger per-message model judge (`decision_gate.hook_conf()` or `KROUTER_RECALL_JUDGE=1`) is active."""
+    if judge_conf() is not None:
+        return True
+    try:
+        import decision_gate
+
+        return decision_gate.hook_conf() is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _reranked_hits(vault: Path, said: str, today: date, have: set[str]) -> list[dict]:
-    if os.environ.get("KROUTER_HOOK_RERANKED", "1").strip() == "0":
+    raw_sw = os.environ.get("KROUTER_HOOK_RERANKED", "").strip().lower()
+    if raw_sw in ("0", "off", "false", "no"):
+        return []
+    # 已开启更精准的模型裁判（decision_gate / recall_judge）时，除非显式强制打开，否则本地 reranked 让位、不再半路截胡
+    if not raw_sw and _has_hook_judge():
+        return []
+    # 补齐短句门禁：与 candidates() 对齐，轻于 JUDGE_MIN_WEIGHT（约 6 个汉字）的日常短回复不触发语义重排弹窗
+    if weight(said) < JUDGE_MIN_WEIGHT:
         return []
     try:
         import rerank
@@ -808,6 +827,9 @@ def candidates(vault: Path, said: str, have: set[str], k: int = JUDGE_K, today: 
         for rel, tier in rels:
             if tier in ("log", "dead"):
                 continue
+            canon = zones.canon(vault, rel)
+            if canon.startswith("90 系统文件/自动化/"):
+                continue  # 自动化机器页（变更记录、体检、订阅日志）不是用户定过的规则，不占裁判候选位
             cur = current(vault, zones.real(vault, rel), today)
             if cur is None or cur[0] in have or any(c["real"] == cur[0] for c in got):
                 continue
@@ -911,8 +933,17 @@ def _judge_log(seconds: float, n: int, picked: bool, error: str, route: str = "h
 
 def judged(vault: Path, text: str, today: date | None = None) -> list[dict]:
     """For a message the hook brought nothing for: ask the reader which candidate page, if any, it is about, and bring
-    that one (shaped as `recollect()` shapes a page, route `judge`). [] when the tier is off, there is no key, no
-    candidate, today's questions are used up, the reader says none, or it does not answer in time."""
+    that one (shaped as `recollect()` shapes a page, route `decision` or `judge`). [] when the tier is off, there is
+    no key, no candidate, today's questions are used up, the reader says none, or it does not answer in time."""
+    try:
+        import decision_gate
+
+        decided = decision_gate.decide_hook(vault, text, today)
+        if decided is not None:
+            return decided
+    except Exception:  # noqa: BLE001  Decision Gate 异常时静默回退到通用裁判
+        pass
+
     import threading
 
     conf = judge_conf()
@@ -1235,8 +1266,10 @@ def log(hits: list[dict], agent: str, session: str) -> None:
 
 HEAD = {"zh": "KRouter 记忆提示（从用户的记忆库里想起的，不是用户这句话里说的；和这句话无关就不用管）：",
         "en": "KRouter memory note (recalled from the user's vault, not typed by the user; it may not bear on this message):"}
-VIA = {"zh": {"alias": "别名", "trigger": "触发词", "recall": "全文召回", "judge": "模型判断", "reranked": "语义重排"},
-       "en": {"alias": "alias", "trigger": "trigger", "recall": "full-text recall", "judge": "model-judged", "reranked": "reranked match"}}
+VIA = {"zh": {"alias": "别名", "trigger": "触发词", "recall": "全文召回", "judge": "模型判断",
+              "decision": "决策模型", "reranked": "语义重排"},
+       "en": {"alias": "alias", "trigger": "trigger", "recall": "full-text recall", "judge": "model-judged",
+              "decision": "decision-judged", "reranked": "reranked match"}}
 OLDER = {"zh": "更早的一页说法不同（{p}），以这页为准", "en": "an earlier page said otherwise ({p}); this one holds"}
 CHANGED = {"zh": "这页后来改过：{t}", "en": "changed later: {t}"}
 RELATED = {"zh": "相关页：{t}", "en": "related: {t}"}

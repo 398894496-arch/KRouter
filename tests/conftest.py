@@ -19,6 +19,7 @@ os.environ["KROUTER_NO_PROMPT"] = "1"  # 测试里安装脚本不向终端提问
 os.environ["KROUTER_CLAUDE_PROJECTS"] = str(_ISOLATED / "no-claude-projects")
 os.environ["KROUTER_CODEX_SESSIONS"] = str(_ISOLATED / "no-codex-sessions")
 os.environ["KROUTER_CURSOR_PROJECTS"] = str(_ISOLATED / "no-cursor-projects")
+os.environ["KROUTER_ANTIGRAVITY_BRAIN"] = str(_ISOLATED / "no-antigravity-brain")
 os.environ["KROUTER_VAULT_FILE"] = str(_ISOLATED / "config/vault")
 os.environ["KROUTER_NO_MCP"] = "1"
 os.environ["KROUTER_NO_HOOKS"] = "1"  # 也不许往宿主的 ~/.codex/hooks.json、~/.cursor/hooks.json 里加钩子
@@ -33,3 +34,7 @@ os.environ["KROUTER_RERANK"] = "0"
 # 本机 ~/.dsh-krouter-keys.env 配了真实 API key 时，测试绝不调用外网模型；测 decision_gate 的测试自己设临时 keys 文件
 os.environ.setdefault("KROUTER_KEYS_ENV", str(_ISOLATED / "no-keys.env"))
 os.environ["KROUTER_DECISION_GATE"] = "0"
+os.environ["KROUTER_HOOK_DECISION"] = "0"
+os.environ["KROUTER_RECALL_JUDGE"] = "0"
+os.environ["KROUTER_TOPICS"] = "0"
+os.environ["KROUTER_NEAREST"] = "0"

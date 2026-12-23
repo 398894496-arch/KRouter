@@ -96,11 +96,12 @@ def _cursor_session(root: Path, project_dir: Path, days_ago: int) -> Path:
 def env(tmp_path):
     vault = tmp_path / "vault"
     (vault / "05 时间日志").mkdir(parents=True)
-    claude, codex, cursor = tmp_path / "claude", tmp_path / "codex", tmp_path / "cursor"
+    claude, codex, cursor, agy = tmp_path / "claude", tmp_path / "codex", tmp_path / "cursor", tmp_path / "agy/brain"
     e = {**os.environ, "OBSIDIAN_VAULT": str(vault), "KROUTER_CLAUDE_PROJECTS": str(claude),
          "KROUTER_CODEX_SESSIONS": str(codex), "KROUTER_CURSOR_PROJECTS": str(cursor),
+         "KROUTER_ANTIGRAVITY_BRAIN": str(agy),
          "KROUTER_STATE_DIR": str(tmp_path / "state"), "KROUTER_NO_QUERY_LOG": "1"}
-    return {"vault": vault, "claude": claude, "codex": codex, "cursor": cursor, "env": e}
+    return {"vault": vault, "claude": claude, "codex": codex, "cursor": cursor, "agy": agy, "env": e}
 
 
 def _run(env: dict, *args: str) -> dict:
@@ -208,7 +209,7 @@ def test_distill_puts_decisions_on_top_and_keeps_them(env, monkeypatch):
     monkeypatch.setattr(llm, "complete", lambda prompt, vault=None: sent.append(prompt) or
                         "好的：\n- 发版只从 main 打 tag（10:05）\n- 原来手动发 → 改成 CI 发（10:05）\n总结完毕")
     for k in ("OBSIDIAN_VAULT", "KROUTER_CLAUDE_PROJECTS", "KROUTER_CODEX_SESSIONS", "KROUTER_CURSOR_PROJECTS",
-              "KROUTER_STATE_DIR"):
+              "KROUTER_ANTIGRAVITY_BRAIN", "KROUTER_STATE_DIR"):
         monkeypatch.setenv(k, env["env"][k])
     monkeypatch.setattr(sys, "argv", ["import_sessions.py", "--distill"])
     assert imp.main() == 0
@@ -364,7 +365,7 @@ def test_a_session_that_grew_sends_only_its_new_turns(env, monkeypatch):
 
     monkeypatch.setattr(llm, "complete", fake)
     for k in ("OBSIDIAN_VAULT", "KROUTER_CLAUDE_PROJECTS", "KROUTER_CODEX_SESSIONS", "KROUTER_CURSOR_PROJECTS",
-              "KROUTER_STATE_DIR"):
+              "KROUTER_ANTIGRAVITY_BRAIN", "KROUTER_STATE_DIR"):
         monkeypatch.setenv(k, env["env"][k])
     monkeypatch.setattr(sys, "argv", ["import_sessions.py", "--distill"])
     assert imp.main() == 0
@@ -382,3 +383,37 @@ def test_a_session_that_grew_sends_only_its_new_turns(env, monkeypatch):
     assert "digest_turns: 4" in page
     assert "- 发版只从 main 打 tag（09:05）" in page and "- 灰度先放 10%（11:05）" in page  # both halves kept
     assert first == 2 and path.exists()
+
+
+def test_antigravity_sessions_import_and_skip_subagents(env):
+    import sqlite3
+
+    ts = _ts(1, 11)
+    brain = env["agy"]
+    cid = "1111aaaa-2222-3333-4444-555566667777"
+    sub = "9999bbbb-2222-3333-4444-555566667777"
+    _jsonl(brain / cid / ".system_generated/logs/transcript.jsonl", [
+        {"type": "USER_INPUT", "source": "USER_EXPLICIT", "created_at": ts,
+         "content": "<USER_REQUEST>\n夜间维护改用 Google OAuth，key " + KEY + "\n</USER_REQUEST>\n<ADDITIONAL_METADATA>meta</ADDITIONAL_METADATA>"},
+        {"type": "SYSTEM_MESSAGE", "source": "SYSTEM_SDK", "created_at": ts, "content": "hook injected"},
+        {"type": "PLANNER_RESPONSE", "source": "MODEL", "created_at": ts, "thinking": "internal thought"},
+        {"type": "PLANNER_RESPONSE", "source": "MODEL", "created_at": ts, "content": "已切换为 Google OAuth + Neon 高推理。"},
+    ])
+    _jsonl(brain / sub / ".system_generated/logs/transcript.jsonl", [
+        {"type": "USER_INPUT", "source": "USER_EXPLICIT", "created_at": ts, "content": "<USER_REQUEST>\nsubagent work\n</USER_REQUEST>"},
+    ])
+    db = brain.parent / "conversation_summaries.db"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE conversation_summaries (conversation_id TEXT, title TEXT, workspace_uris TEXT, parent_conversation_id TEXT)")
+    con.execute("INSERT INTO conversation_summaries VALUES (?, ?, ?, ?)",
+                (cid, "夜间维护切换 Google OAuth", '["file:///work/krouter"]', ""))
+    con.execute("INSERT INTO conversation_summaries VALUES (?, ?, ?, ?)", (sub, "sub", "", cid))
+    con.commit()
+    con.close()
+
+    out = _run(env, "--days", "7")
+    assert out["pages"] == 1 and out["agents"] == ["antigravity"]
+    page = next(iter(_pages(env).values()))
+    assert "agent: antigravity" in page and "title: 夜间维护切换 Google OAuth" in page and "project: krouter" in page
+    assert "夜间维护改用 Google OAuth" in page and "已切换为 Google OAuth + Neon 高推理。" in page
+    assert KEY not in page and "<redacted>" in page and "subagent work" not in page and "internal thought" not in page
