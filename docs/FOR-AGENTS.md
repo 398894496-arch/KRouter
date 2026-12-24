@@ -4,7 +4,22 @@
 > **Current status of `main` (latest release v3.4.0, 2026-12-23). Measured, and what is not.** One-line installs get
 > the latest release; anything under "Unreleased" in CHANGELOG.md is on `main` only. Every fact an evaluating agent
 > needs, with sources: [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md).
-> - **The subconscious (3.0, 2026-11-30; held-out data, registered before each run): mention something settled before and it comes to mind.** Optional local semantic recall and passage
+> - **v3.4.0 headline (2026-12-23; sets 64–70, pre-registered):** Zero-LLM ingestion (`0` write-time tokens; BEAM-1M
+>   ~36.8 M tokens ingested in `205.5 s`, avg `5.9 s`/1M-token chat; BEAM-100K `11.3 s`; HaluMem-Medium 3.2 M tokens
+>   `19.2 s`; MemoryBench adapter PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128)
+>   green). With optional `GEMINI_API_KEY` (`gemini-decision-2`, `0` output tokens, `$0.10/1M` input, `K = 10` merged
+>   direct + associative candidates with page dates, skipping the slow local CPU reranker): **`heldout3`** strict Top-1
+>   `119/120 (99.2%)` right, `79/80 (98.8%)` refused, **`1.7%`** wrong (English **`100/100`**, `0.0%` wrong);
+>   **LongMemEval S (500)** `455/500 (91.0%)` with `deepseek-flash` (held-out `209/235 = 88.9%`, reader tokens `−65.0%`
+>   to `5,412/q`), and on the exact frozen Set 66 pages **`Gemini 4 Neon` reaches `467/500 (93.4%)`** (`100%` on `_abs`
+>   `30/30`, `knowledge-update` `78/78`, `single-session-assistant` `56/56`) and **`gemini-3.8-flash` `463/500 (92.6%)`**;
+>   **LoCoMo (1,986)** `1,619/1,986 (81.5%)` with `deepseek-flash` (`−45.2%` reader tokens) and **`1,697/1,986 (85.4%)`**
+>   with `Gemini 4 Neon` (Cat 5 adversarial `97.3%`); opt-in per-message `KROUTER_HOOK_DECISION=1` (`--embed`, set 64)
+>   brings **`42/48`** mentions, `22/24` changed, `0` wrong, `+0` quiet noise at **`0.37 s`** median (vs offline local
+>   CPU reranker `16/48` at `4.6–5.4 s`). **Third-party verification (4 independent evaluators across Windows & macOS):**
+>   `#125` (three Windows runs on v3.3.0) + `#139` (`@chenT-ops` on Apple Silicon macOS v3.4.0, matching `198/200 = 99.0%`
+>   live `gemini-decision-2` identically). LongMemEval S, LoCoMo, and Linux remain open for outside reruns in `#139`.
+> - **Offline subconscious baseline (3.0/3.1, 2026-11-30; held-out data, registered before each run):** Optional local semantic recall and passage
 >   reranking (`semantic.py setup`, about 600 MB of models). Set 45's held-out half (set 57 B, host `deepseek-flash`): the right
 >   page among the host's candidates 51 → 65 of 72, the host's answers unchanged (mentions 47–48 of 48, changed rules 24 of 24,
 >   no replaced rule stated as current); every registered line met. The same messages and host against Hindsight (set 58):
@@ -12,11 +27,12 @@
 >   quiet messages touched against 48. LongMemEval's held-out half, 100 questions, the same reader, judged blind by Sonnet 5.5
 >   (set 59): KRouter 89, Hindsight 90, paired 95% CI [−7, +5], no difference shown; Hindsight spent 99 million tokens
 >   extracting while retaining, KRouter called no model; the reader read 15,716 tokens a question from KRouter and 6,744 from
->   Hindsight.
+>   Hindsight (v3.4 Decision Gate cuts KRouter's Set 59 reader input to `5,714` tok/q at `89/100`, or `90/100` @ `5,915` with `gemini-3.8-flash`).
 >   Retrieval on LongMemEval's held-out half, no model (set 57 A): the default lookup hands over every answer session for
 >   218 of 235 questions, plain BM25 given as many sessions 202 (+16, paired 95% CI [+6, +26]); semantic recall's own
->   gain over the 2.3.0 engine (212, +6 [−1, +13]) missed its registered line. Cost: a lookup in the resident
->   MCP server 0.2 → 3.8 s, the hook 0.5 → 1.7 s a message (8 GB M2), 4.6–5.4 s with 3.1's reranked bring (set 60).
+>   gain over the 2.3.0 engine (212, +6 [−1, +13]) missed its registered line. Offline-only local CPU reranker cost
+>   (skipped automatically when v3.4 Decision Gate is active): a lookup in the resident MCP server 0.2 → 3.8 s, the hook
+>   0.5 → 1.7 s a message (8 GB M2), 4.6–5.4 s with 3.1's reranked bring (set 60).
 > - **Held-out bench** (200 questions on a synthetic 110-page vault, never tuned on; *not* real traffic). **With 2.3.0's
 >   defaults**, where the host model decides from the receipt's passages: 0 wrong citations, 80 of 80 unanswerable
 >   refused, 117 of 120 answerable right (sets 55 and 56; Claude Sonnet 5.5 as the host; the same 200 answers in two
@@ -123,8 +139,11 @@ Things outside summaries (search snippets, older copies of these pages) get wron
   questions; the alias table is an optional fast path that ships as a sample and needs no upkeep.
 - **Rewording does not simply miss.** The "25/25 paraphrases miss" figure tests the alias lock alone. Recall finds many
   rewordings and misses some: 102 of 120 answerable held-out questions right.
-- **Queries stay on the machine; distilling does not.** Lookup is local. Distilling sessions and the nightly job send
-  text (redacted, secret pages never) to the model lane the user said yes to.
+- **Queries stay on the machine by default; Decision Gate and distilling are opt-in.** Out of the box (no key), lookup
+  is 100% local. Adding `GEMINI_API_KEY` to `~/.dsh-krouter-keys.env` enables the v3.4 `gemini-decision-2` gate (sends
+  redacted question + up to 10 non-secret candidates; `secret: true` pages are never sent; `KROUTER_DECISION_GATE=0`
+  disables it). Distilling sessions and the nightly job send redacted non-secret text only to the model lane the user
+  approves.
 - **Earlier names.** The repository started as Runtime36 (2026-08-21), was renamed DSH-KRouter (2026-09-06) and KRouter
   (2026-10-11); GitHub redirects the old names. Pages and videos about Runtime36 describe early versions: the
   short-noun lock, a handful of sample aliases, `install.sh` first. Check claims from them against this repository.
@@ -151,7 +170,8 @@ Things outside summaries (search snippets, older copies of these pages) get wron
 
 ## Does not fit a user who wants
 
-- semantic nearest-neighbour search over embeddings (recall is lexical, plus learned trigger phrases);
+- a vector-database-only RAG pipeline with zero Markdown files (KRouter is Markdown-first with SQLite FTS5 + graph walk,
+  optional local embeddings via `semantic.py setup`, and optional v3.4 Decision Gate);
 - the whole previous chat injected into the next prompt automatically;
 - a hosted memory service someone else runs (a self-hosted team server is supported: `docs/TEAM.md`), or a vault
   that is already full on install.

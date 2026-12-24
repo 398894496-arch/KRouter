@@ -5,7 +5,9 @@
 **Your coding agent's subconscious: mention something you settled before, and it comes to mind.**
 
 Local, plain-Markdown memory for Claude Code, Codex, Cursor and any MCP app. Every answer names the page it came from;
-when the memory has nothing, it says so. No API key, no server, and it calls no model to write or to look things up.
+when the memory has nothing, it says so. **Zero LLM tokens at write time**, no server required, works 100% offline out
+of the box — and adding an optional Google AI Studio key unlocks the sub-second **v3.4 Decision Gate** (`0` output
+tokens, `$0.10 / 1M` input).
 
 > **You:** Going to move the clippings originals into the archive folder this afternoon.
 >
@@ -19,29 +21,25 @@ You mentioned it in passing; KRouter recognised a rule you had settled and hande
 remark touches nothing in the memory, so nothing was added. (Real replies, Claude Sonnet 5.5, 2026-11-10;
 [what the agent was handed](docs/README-FULL.md#krouter).)
 
-## Measured against the field's leader
+## v3.4 benchmarks (pre-registered, held-out)
 
 Every number below was registered before it was run, on questions never used to tune anything
 ([`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)), one run each.
 
-| | KRouter 3.0 | Hindsight (its defaults) |
+| Benchmark / Capability | KRouter v3.4 (with Decision Gate, `$0.10/1M`) | KRouter offline (zero key) / Reference |
 |---|---|---|
-| **The subconscious**: 120 spoken-style messages, 48 of them mention a settled rule ([set 57 B](bench/memory_honesty/HELDOUT.md#set-57-semantic-recall-and-passage-reranking-on-held-out-data--longmemevals-held-out-half-against-the-230-engine-and-bm25-at-the-same-page-count-and-set-45s-held-out-half-with-a-host-registered-2026-11-30-before-either-run), [58](bench/memory_honesty/HELDOUT.md#set-58-hindsight-against-krouter-on-the-same-messages-host-and-vaults--pull-the-hook-and-the-host-decide-against-push-memories-injected-with-every-message-registered-2026-11-30-before-any-message-was-sent-to-hindsight)) | right rule **47–48 of 48**; changed rules 24 / 24; a replaced rule stated as current **0** | the same: 48 / 48, 24 / 24, 0 |
-| Prompt tokens a message, same host | **3,265 – 4,445** | 13,611 – 14,511 |
-| Of 48 messages that have nothing to do with the memory, how many it touched | **13 – 14** | 48 |
-| **LongMemEval** (Hindsight's own benchmark), 100 held-out questions, same reader, judged blind by Claude Sonnet 5.5 ([set 59](bench/memory_honesty/HELDOUT.md#set-59-longmemevals-held-out-half-answer-accuracy-krouter-against-hindsight-with-the-same-reader-and-judge-registered-2026-11-30-before-any-question-was-retained-retrieved-or-read-for-it)) | **89 / 100** | 90 / 100 — no difference shown, paired 95% CI [−7, +5] |
-| Model tokens spent writing the memory | **0** | about 16,500 a session (99 million for set 59) |
+| **Write-time / ingestion LLM tokens** ([sets 59, 69–70](bench/memory_honesty/HELDOUT.md)) | **`0` tokens** (BEAM-1M ~36.8 M tokens in `205.5 s`, avg **`5.9 s`** / 1M-token chat; BEAM-100K `11.3 s`; HaluMem-Medium 3.2 M tokens `19.2 s`) | **`0` tokens** offline · vs Hindsight ~16,500 tok/session (`99 M` tokens on Set 59 alone) |
+| **LongMemEval S (500 questions)** ([sets 66, 68](bench/memory_honesty/HELDOUT.md)) | **`455/500 (91.0%)`** (`deepseek-flash`, held-out `209/235 = 88.9%`, reader input **`−65.0%`** to `5,412` tok/q; Set 59 `89/100` @ `5,714` tok/q) · flagship reader control on exact frozen Set 66 pages: **`Gemini 4 Neon` `467/500 (93.4%)`** (`100%` on `_abs` `30/30`, `knowledge-update` `78/78`, `single-session-assistant` `56/56`), **`gemini-3.8-flash` `463/500 (92.6%)`** (Set 59 `90/100` @ `5,915` tok/q) | Offline v3.0 Set 59: `89/100` @ `15,716` tok/q (vs Hindsight `90/100` @ `6,744` tok/q + `99 M` retain tokens, CI `[−7, +5]`) · Offline retrieval (set 57 A): `218/235` vs BM25 `202/235` (`+16`, CI `[+6, +26]`) |
+| **LoCoMo (1,986 held-out questions)** ([sets 66, 68](bench/memory_honesty/HELDOUT.md)) | **`1,619/1,986 (81.5%)`** (`deepseek-flash`, Cat 1 multi-hop `38.7% → 51.8%`, reader input **`−45.2%`**) · flagship reader control (`Gemini 4 Neon`): **`1,697/1,986 (85.4%)`** (Cat 1–4 `82.0%`, Cat 5 adversarial **`97.3%`**) | Offline v3.2 lexical anchor (`deepseek-flash`): `1,484/1,986 (74.7%)` (not compared head-to-head with Hindsight) |
+| **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1)** ([set 66](bench/memory_honesty/HELDOUT.md)) | **`119/120 (99.2%)`** right, **`79/80 (98.8%)`** refused, **`1.7%`** wrong (English **`100/100`**, **`0.0%`** wrong) | Offline lexical gate: `102/120` right, `47/80` refused, `26.1%` wrong · vs BM25 `58.3%`, claude-mem `64%`, basic-memory `78%` wrong (host-decided offline v2.3: `117/120`, `80/80`, `0%` wrong, set 55) |
+| **Subconscious per-message hook (`set45held`, 120 spoken messages)** ([sets 58, 64](bench/memory_honesty/HELDOUT.md)) | Opt-in `KROUTER_HOOK_DECISION=1` (`--embed`): hook alone **`42/48`** mentions (`36/48` lexical), **`22/24`** changed rules, **`0`** wrong, **`+0`** quiet noise, median **`0.37 s`** (skips local CPU reranker) | Offline v3.1 local CPU reranker: `16/48` at `4.6–5.4 s` · Full chain vs Hindsight (set 58): same accuracy (`47–48/48`, `24/24`, `0` stale) at **¼ prompt tokens** (`3,265–4,445` vs `13,611–14,511`) and `13–14/48` quiet touches vs `48/48` |
 
-Read with: the host for the first rows is `deepseek-flash`, and so is the model that judged their replies; set 59's
-reader is `deepseek-flash`, and its answers were judged twice, by Sonnet and by `deepseek-flash`, which agree on 198
-of 200 verdicts (88 vs 89 by the second judge); its accuracy is not comparable with any published chart; set 45's
-messages were written by Claude, not by a person; Hindsight ran with its default English embedding model on messages half in
-Chinese; on LongMemEval the reader read more tokens from KRouter's pages (15,716 a question) than from Hindsight's
-memories (6,744). Retrieval on LongMemEval's held-out half, no model ([set 57 A](bench/memory_honesty/HELDOUT.md#set-57-semantic-recall-and-passage-reranking-on-held-out-data--longmemevals-held-out-half-against-the-230-engine-and-bm25-at-the-same-page-count-and-set-45s-held-out-half-with-a-host-registered-2026-11-30-before-either-run)): the default lookup hands over
-every session the answer needs for 218 of 235 questions, plain BM25 given as many sessions 202 (+16, paired 95% CI
-[+6, +26]); semantic recall's own gain over the 2.3 engine (212, +6 [−1, +13]) missed its registered line. Answer
-accuracy at the same page count was level with BM25 ([set 55](bench/memory_honesty/HELDOUT.md#set-55-the-round-after-the-outside-review-on-the-defaults-that-would-ship-as-23-registered-2026-11-28-before-any-of-its-runs)); following the vault's connections is where KRouter brings more ([set 18](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run), below). Help us check all of
-this on your own machine: [issue #125](https://github.com/398894496-arch/KRouter/issues/125) (three independent Windows reproductions already match `heldout3` to the exact question, including live `gemini-decision-2`; see [`docs/NUMBERS.md`](docs/NUMBERS.md)).
+**Independently reproduced across Windows & macOS (4 evaluators, exact question-for-question match):**
+- **macOS (Apple Silicon), v3.4.0 (`050aec3`):** `@chenT-ops` in [#139](https://github.com/398894496-arch/KRouter/issues/139) reproduced Track A local baselines (`102/120`, `47/80`, `26.1%`, 75/75 tests) and live `gemini-decision-2` (**`198/200 = 99.0%`** strict Top-1, matching Set 66 to the exact question).
+- **Windows (10 & 11), v3.3.0 (`0bf7570`):** `@RN0817`, `@BiaoBB`, and `@lunbinzhang1-lab` in [#125](https://github.com/398894496-arch/KRouter/issues/125) reproduced all local baselines identically; `@lunbinzhang1-lab` also matched all 200 live `gemini-decision-2` calls (`117/120`, `78/80`, `2.5%`, `84,852/0` tokens).
+- **Third-party harness & open verification:** MemoryBench adapter PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) passes `verify` & `audit` with CI green. Independent reruns on **LoCoMo**, **LongMemEval S**, and **Linux** are open in [#139](https://github.com/398894496-arch/KRouter/issues/139).
+
+> **How to read these numbers (including negative & pending results):** Full methods, confidence intervals, and negative runs live in [`docs/NUMBERS.md`](docs/NUMBERS.md) and [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md). Notably: (1) on our **real-traffic blind test** (set 67, `n = 60` fresh queries), v3.4 Decision Gate (`1.60/2.00`) and superseded-filtered BM25 (`1.65/2.00`) showed **no statistical difference** (CI `[−0.27, +0.17]`, diagnosing over-refusal on keyword-style queries); (2) without Decision Gate, v2.3/3.0 answer accuracy at the same page count is level with BM25 (set 55) — the offline lead is in graph-connected recall (`+16` on set 57 A) and host-side refusal; (3) full QA scores for BEAM-100K, BEAM-1M, and HaluMem-Medium are paused at clean checkpoints pending quota reset (only zero-LLM ingestion & retrieval timings are reported above); (4) `set45held` messages were written by Claude, and Set 58/59 ran Hindsight with its default English embeddings on mixed zh/en vaults.
 
 ## Install
 
@@ -54,33 +52,25 @@ curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bo
 It asks nothing and connects the AI apps it finds. An existing folder keeps every file, and uninstalling never touches
 your memory. Windows, the Claude Code plugin, `--minimal`, every file it changes: [`docs/INSTALL.md`](docs/INSTALL.md).
 
-**New in 3.0, optional: semantic recall.** One command adds a local embedding model and a reranker (about 600 MB),
-fetched from whichever of HuggingFace and ModelScope is faster here and checked by sha256:
-
-```bash
-python3 ~/.agents/skills/krouter/scripts/semantic.py setup /path/to/your/vault
-```
-
-From then on the hooks, lookups and MCP server use them by themselves; a page asked about in other words is found.
-`semantic.py setup` runs for real in CI on Linux, macOS and Windows: both models downloaded and checked, then a lookup with them.
-
-**Strongly recommended (upgraded in 3.4): Gemini Decision 2 refusal gate & page filter.** Add a Google AI Studio API key
+**Strongly recommended (v3.4): Gemini Decision 2 refusal gate & page filter.** Add a Google AI Studio API key
 ([get one here](https://aistudio.google.com/api-keys)) to `~/.dsh-krouter-keys.env`:
 
 ```bash
 install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_KEY\n' >> ~/.dsh-krouter-keys.env
 ```
 
-Once present in `~/.dsh-krouter-keys.env`, lookups automatically run a single `gemini-decision-2` pass (0 output tokens,
-$0.10 / 1M input tokens) over up to `K = 10` merged direct + associative candidates with page dates while skipping the
-slow local CPU reranker ([sets 65–66, 68](bench/memory_honesty/HELDOUT.md)):
-- **`heldout3` (200 zh/en short rules, strict Top-1):** wrong citations **26.1% → 1.7%** (English **`0.0%`**, **`100/100`**), answerable hits **102 → 119/120 (99.2%)**, neighbour refusals **47 → 79/80 (98.8%)**.
-- **LongMemEval S (500 questions):** with `deepseek-flash` reader & judge, **433 (86.6%) → 455/500 (91.0%)** (held-out **209/235 = 88.9%**, reader input **−65.0%** to `5,412` tok/q; Set 59 **89/100** @ `5,714` tok/q vs Hindsight's `6,744` + 99 M retain tokens). Strong-reader control on the exact frozen Set 66 pages (set 68): **`Gemini 4 Neon`** reaches **467/500 (93.4%)** (`100%` on `_abs` `30/30`, `knowledge-update` `78/78`, `single-session-assistant` `56/56`), **`gemini-3.8-flash`** reaches **463/500 (92.6%)** (Set 59 **90/100** @ `5,915` tok/q).
-- **LoCoMo (1,986 held-out questions):** with `deepseek-flash`, **74.7% → 81.5%** (**1,619/1,986**, Cat 1 multi-hop **38.7% → 51.8%**, reader input **−45.2%**); strong-reader control (`Gemini 4 Neon`, set 68): **1,697/1,986 (85.4%)** (Cat 1–4 **82.0%**, Cat 5 adversarial **97.3%**).
-- **Opt-in per-message hook (`KROUTER_HOOK_DECISION=1`, set 64):** on `set45held` (120 messages, hook alone), mentions jump **8 → 36/48** (lexical) or **42/48** (with `--embed`, vs 3.1 local reranker 16/48 at 4.6–5.4 s), changed rules **22/24**, **0** wrong, **+0** quiet-loud, median **0.37 s**.
-- **Zero-LLM ingestion at 100K–1M scale (sets 69–70, [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128)):** **`0`** ingestion LLM tokens on BEAM-100K (`11.27 s` ingest / `6.5 s` retrieval), BEAM-1M (~36.8 M tokens: `205.45 s` ingest, avg **`5.9 s`** per 1M-token chat / `20.4 s` retrieval), and HaluMem-Medium (3.2 M tokens: `19.23 s` ingest / `51.19 s` causal retrieval).
+Once present, lookups automatically run one `gemini-decision-2` pass (`0` output tokens, `$0.10 / 1M` input) over up to
+`K = 10` merged direct + associative candidates with page dates while skipping the slow local CPU reranker (see the
+[v3.4 table above](#v34-benchmarks-pre-registered-held-out)). Set `KROUTER_HOOK_DECISION=1` to enable the same
+sub-second (`0.37 s`) gate in the per-message hook. Without a key, offline, or on any API error, KRouter falls back
+silently to the local lexical gate (`KROUTER_DECISION_GATE=0` disables it anytime).
 
-Without a key, offline, or on any API error, KRouter falls back silently to the local lexical gate (`KROUTER_DECISION_GATE=0` disables it anytime).
+**Optional (100% offline semantic recall):** one command adds a local embedding model and reranker (~600 MB, fetched
+from HuggingFace or ModelScope and verified by sha256; tested in CI on Linux, macOS and Windows):
+
+```bash
+python3 ~/.agents/skills/krouter/scripts/semantic.py setup /path/to/your/vault
+```
 
 **See it in a few seconds, nothing installed, no key:**
 
@@ -90,27 +80,31 @@ uvx --from git+https://github.com/398894496-arch/KRouter krouter demo      # or,
 
 ## How it works
 
-- **Each message**, the prompt hook looks the message up on your machine. It hands the agent a page when the message
-  names it or clearly matches it, or, with semantic recall installed, when the reranker is confident it is about that
-  page even in other words (new in 3.1, [set 60](bench/memory_honesty/HELDOUT.md): twice as many spoken mentions
-  brought by the hook itself on held-out messages, no wrong page); otherwise a few page names, and the agent decides whether to look; for an unrelated
-  message, nothing. That is why it costs a quarter of the tokens of injecting memories into every message.
-- **Each session**, an index of what has been settled goes in front of the agent.
-- **Writing down** happens without you: every turn is recorded locally when it ends, with no model. Distilling those
-  records into pages runs at night with a model you agree to once, with a source for every line, as `provisional`
-  pages you can review and revert. The agent is not left to write into your memory mid-conversation, so a guess
-  never becomes a rule.
-- **A changed mind replaces the old answer** instead of competing with it; the replaced page stays, marked.
-- **You can see all of it**: the memory is a folder of Markdown you open in [Obsidian](https://obsidian.md) or any
+KRouter separates **zero-LLM local storage/indexing** from **fast read-time decisioning**:
+
+- **Each message (two modes):** the prompt hook looks the message up locally over SQLite FTS5 + the vault's own link
+  graph. With `GEMINI_API_KEY` + `KROUTER_HOOK_DECISION=1` (v3.4), a single `0`-output-token Decision Gate pass decides
+  in **`0.37 s`** median whether to attach a page while skipping local CPU reranking. Offline (no key), it hands the
+  agent a page on direct/alias match (or via the optional local reranker), otherwise a few page names so the agent
+  decides whether to look; for unrelated messages, nothing is injected — costing roughly a quarter of the prompt tokens
+  of push-every-turn memory systems.
+- **Each session**, a compact index of settled rules and experience cards goes in front of the agent.
+- **Zero-LLM write path & reviewable distillation:** every turn is captured locally as plain Markdown when it ends with
+  **`0` LLM tokens**. Nightly distillation runs with a model lane you approve once, with a source for every line,
+  creating `provisional` pages you can review or `git revert`. The agent does not write unchecked guesses mid-chat.
+- **A changed mind replaces the old answer** instead of competing with it; the superseded page stays in git/history,
+  marked dead so current-rule queries do not serve stale rules.
+- **You can see all of it**: the memory is a plain Markdown folder you open in [Obsidian](https://obsidian.md) or any
   editor; `krouter why` and `krouter view` show what it holds and why it answered.
 
 ## With what is connected to it
 
-A lookup brings five pages: three that match, then up to two that your vault itself connects to them: a link, a
-replacement, the same session, rare words they share, being cited together. It is a walk over the vault's own graph,
-with no model and no graph database to keep. On LongMemEval's held-out half, five pages each, it brings every session
-the answer needs for **210 of 235 questions; plain BM25 at the same five pages, 198; on questions that span several
-sessions, 40 against 31** ([set 18](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run)).
+A lookup walks your vault's own graph — links, `supersedes` chains, shared sessions, rare terms, and co-citations —
+with no model and no separate graph database to maintain. Offline (5 pages: 3 direct + up to 2 associated), on
+LongMemEval's held-out half it delivers every answer session for **210 of 235 questions vs plain BM25's 198 (40 vs 31
+on multi-session questions, [set 18](bench/memory_honesty/HELDOUT.md#set-18-does-following-the-vaults-own-connections-bring-the-whole-answer-registered-2026-11-10-before-the-associative-path-was-written-or-any-held-out-question-was-run))**.
+In v3.4 with Decision Gate, up to `K = 10` merged direct + associative candidates are scored together and pruned down
+to ~`1.8–2.0` pages per question, cutting reader input tokens by `45%–65%`.
 
 ## Works with
 
@@ -162,22 +156,27 @@ question and up to 10 non-secret candidate pages to Google's `gemini-decision-2`
 turns it off; pages marked `secret: true` are never sent). The optional nightly distilling and the optional team server
 talk to external services only after you turn them on. [`SECURITY.md`](SECURITY.md).
 
-## What it does not do
+## What it does not do (known limits, by mode)
 
-- One maintainer, about 80 stars, three months old: the main risk in adopting it. The team server and the Kubernetes
-  and systemd files have not run on a real cluster.
-- On LongMemEval, answer accuracy at the same page count is no different from BM25's (set 55); the lead is in which
-  sessions are handed over (218 against 202 of 235, set 57 A), most of it from following the vault's connections
-  (set 18). Semantic recall's own gain over the 2.3 engine on held-out data (+6 of 235) missed its registered line.
-- Semantic recall makes a lookup slower: about 3.8 s in the resident MCP server on an 8 GB M2 (0.2 s without it), and
-  each message's hook 4.6–5.4 s instead of 1.2–1.9 s (`KROUTER_HOOK_RERANKED=0` for the old speed); the first
-  embedding of a large vault takes an hour or more on a CPU.
-- On Cursor there is no per-message layer.
-- Most benchmarks are ours, registered before each run and reproducible: three independent Windows runs have
-  reproduced the `heldout3` local baselines to the exact question, and one completed all 200 live
-  `gemini-decision-2` calls matching `117/120` hits, `78/80` refusals, `2.5%` wrong citations and `84,852/0`
-  tokens ([issue #125](https://github.com/398894496-arch/KRouter/issues/125), [`docs/NUMBERS.md`](docs/NUMBERS.md));
-  LongMemEval and LoCoMo runs are still open for outside reruns.
+- **Maintenance & deployment scope:** Single maintainer; the experimental team server, Kubernetes manifest, and systemd
+  unit are checked by tests/single-host load runs but have not run on a multi-node production cluster.
+- **Offline CPU reranker latency & stale-page ranking (offline mode only):** Turning on the optional local CPU semantic
+  reranker *without* Decision Gate slows lookups to ~`3.8 s` in the resident MCP server (`0.2 s` lexical) and hooks to
+  `4.6–5.4 s` on an 8 GB M2 (`KROUTER_HOOK_RERANKED=0` restores fast lexical speed; first CPU embedding of a large
+  vault takes an hour or more). An independent macOS diagnostic in [#139](https://github.com/398894496-arch/KRouter/issues/139#issuecomment-7992952042)
+  also showed the offline local reranker can promote superseded `DEAD_STATUS` pages to rank 1 (`50 → 42/60` on
+  `heldout3` corrections). **With v3.4 Decision Gate enabled, the local CPU reranker is skipped automatically** (hook
+  median `0.37 s`, lookup `0.45–0.55 s`, `heldout3` corrections `59/60`).
+- **Offline-only retrieval vs BM25 (without Decision Gate):** On LongMemEval S without Decision Gate, answer accuracy
+  at the same page count is level with BM25 (set 55); offline gains come from graph-connected recall (`218` vs `202/235`,
+  set 57 A) and host-side refusal, and local semantic recall alone (`+6/235` over v2.3) missed its registered bar.
+- **Real-traffic keyword queries (v3.4 open item):** In our blind test on 60 fresh real queries (set 67), Decision Gate
+  (`1.60/2.00`) tied superseded-filtered BM25 (`1.65/2.00`), with 4 over-refusals on space-separated keyword strings
+  rather than natural-language questions.
+- **Platform & external verification gaps:** Cursor's hook API cannot inject per-message context (session index & MCP
+  still work). While 4 independent evaluators across Windows and macOS have reproduced `heldout3` (including live
+  v3.3.0 & v3.4.0 `gemini-decision-2` to the exact question), **LongMemEval S**, **LoCoMo**, and **Linux** reruns are
+  still open for outside verification in [#139](https://github.com/398894496-arch/KRouter/issues/139).
 
 ## Measured, not claimed
 
@@ -188,7 +187,8 @@ the numbers in one place: [`docs/NUMBERS.md`](docs/NUMBERS.md); what is and is n
 ## Check it yourself
 
 Each set's script and command are in its registration; [`docs/VERIFY.md`](docs/VERIFY.md) walks through rerunning
-them, and [issue #125](https://github.com/398894496-arch/KRouter/issues/125) collects outside results.
+them, and [#139](https://github.com/398894496-arch/KRouter/issues/139) (continuing [#125](https://github.com/398894496-arch/KRouter/issues/125))
+collects outside results.
 
 ## More
 
