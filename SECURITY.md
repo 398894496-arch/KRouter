@@ -9,7 +9,7 @@
 >   `19.2 s`; MemoryBench adapter PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128)
 >   green). With optional `GEMINI_API_KEY` (`gemini-decision-2`, `0` output tokens, `$0.10/1M` input, `K = 10` merged
 >   direct + associative candidates with page dates, skipping the slow local CPU reranker): **`heldout3`** strict Top-1
->   `119/120 (99.2%)` right, `79/80 (98.8%)` refused, **`1.7%`** wrong (English **`100/100`**, `0.0%` wrong);
+>   `119/120 (99.2%)` right, `79/80 (98.8%)` refused, **`1.7%`** wrong (EN **`100/100`**, `0.0%` wrong; **ZH `98/100`**, `39/40` refused, wrong **`34.5% → 3.3%`**);
 >   **LongMemEval S (500)** `455/500 (91.0%)` with `deepseek-flash` (held-out `209/235 = 88.9%`, reader tokens `−65.0%`
 >   to `5,412/q`), and on the exact frozen Set 66 pages **`Gemini 4 Neon` reaches `467/500 (93.4%)`** (`100%` on `_abs`
 >   `30/30`, `knowledge-update` `78/78`, `single-session-assistant` `56/56`) and **`gemini-3.8-flash` `463/500 (92.6%)`**;
