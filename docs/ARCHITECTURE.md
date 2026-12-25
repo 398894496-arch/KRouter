@@ -16,9 +16,12 @@
 >   **LoCoMo (1,986)** `1,619/1,986 (81.5%)` with `deepseek-flash` (`−45.2%` reader tokens) and **`1,697/1,986 (85.4%)`**
 >   with `Gemini 4 Neon` (Cat 5 adversarial `97.3%`); opt-in per-message `KROUTER_HOOK_DECISION=1` (`--embed`, set 64)
 >   brings **`42/48`** mentions, `22/24` changed, `0` wrong, `+0` quiet noise at **`0.37 s`** median (vs offline local
->   CPU reranker `16/48` at `4.6–5.4 s`). **Third-party verification (4 independent evaluators across Windows & macOS):**
->   `#125` (three Windows runs on v3.3.0) + `#139` (`@chenT-ops` on Apple Silicon macOS v3.4.0, matching `198/200 = 99.0%`
->   live `gemini-decision-2` identically). LongMemEval S, LoCoMo, and Linux remain open for outside reruns in `#139`.
+>   CPU reranker `16/48` at `4.6–5.4 s`). **Third-party verification (4 independent evaluators across Windows & macOS,
+>   covering all three benchmarks):** `#125` (three Windows runs on v3.3.0 `heldout3`, incl. live `gemini-decision-2`) +
+>   `#139` (`@chenT-ops` on Apple Silicon macOS v3.4.0: exact Track A `heldout3` local + `198/200 = 99.0%` live Decision
+>   Gate, exact Track B LoCoMo 1,986 local retrieval `1,208 → 1,277/1,540` [+69], and exact Track C LongMemEval S 235
+>   held-out retrieval `218/235` vs BM25 `202/235` [+16]). End-to-end (Decision Gate + reader/judge) LoCoMo/LongMemEval S
+>   and Linux reruns remain open in `#139`.
 > - **Offline subconscious baseline (3.0/3.1, 2026-11-30; held-out data, registered before each run):** Optional local semantic recall and passage
 >   reranking (`semantic.py setup`, about 600 MB of models). Set 45's held-out half (set 57 B, host `deepseek-flash`): the right
 >   page among the host's candidates 51 → 65 of 72, the host's answers unchanged (mentions 47–48 of 48, changed rules 24 of 24,

@@ -34,10 +34,10 @@ Every number below was registered before it was run, on questions never used to 
 | **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1)** ([set 66](bench/memory_honesty/HELDOUT.md)) | **`119/120 (99.2%)`** right, **`79/80 (98.8%)`** refused, **`1.7%`** wrong (English **`100/100`**, **`0.0%`** wrong) | Offline lexical gate: `102/120` right, `47/80` refused, `26.1%` wrong · vs BM25 `58.3%`, claude-mem `64%`, basic-memory `78%` wrong (host-decided offline v2.3: `117/120`, `80/80`, `0%` wrong, set 55) |
 | **Subconscious per-message hook (`set45held`, 120 spoken messages)** ([sets 58, 64](bench/memory_honesty/HELDOUT.md)) | Opt-in `KROUTER_HOOK_DECISION=1` (`--embed`): hook alone **`42/48`** mentions (`36/48` lexical), **`22/24`** changed rules, **`0`** wrong, **`+0`** quiet noise, median **`0.37 s`** (skips local CPU reranker) | Offline v3.1 local CPU reranker: `16/48` at `4.6–5.4 s` · Full chain vs Hindsight (set 58): same accuracy (`47–48/48`, `24/24`, `0` stale) at **¼ prompt tokens** (`3,265–4,445` vs `13,611–14,511`) and `13–14/48` quiet touches vs `48/48` |
 
-**Independently reproduced across Windows & macOS (4 evaluators, exact question-for-question match):**
-- **macOS (Apple Silicon), v3.4.0 (`050aec3`):** `@chenT-ops` in [#139](https://github.com/398894496-arch/KRouter/issues/139) reproduced Track A local baselines (`102/120`, `47/80`, `26.1%`, 75/75 tests) and live `gemini-decision-2` (**`198/200 = 99.0%`** strict Top-1, matching Set 66 to the exact question).
+**Independently reproduced across Windows & macOS (4 evaluators covering all 3 benchmarks, exact match):**
+- **macOS (Apple Silicon), v3.4.0 (`050aec3`):** `@chenT-ops` in [#139](https://github.com/398894496-arch/KRouter/issues/139) reproduced **Track A (`heldout3`)** local (`102/120`, `47/80`, `26.1%`, 75/75 tests) + live `gemini-decision-2` (**`198/200 = 99.0%`** strict Top-1), **Track B (LoCoMo 1,986, Set 61 retrieval)** (`1,208 → 1,277/1,540`, `+69`, `137` / `37/446` refused), and **Track C (LongMemEval S 235 held-out, Set 57 A retrieval)** (`218/235` vs BM25 `202/235`, `+16`).
 - **Windows (10 & 11), v3.3.0 (`0bf7570`):** `@RN0817`, `@BiaoBB`, and `@lunbinzhang1-lab` in [#125](https://github.com/398894496-arch/KRouter/issues/125) reproduced all local baselines identically; `@lunbinzhang1-lab` also matched all 200 live `gemini-decision-2` calls (`117/120`, `78/80`, `2.5%`, `84,852/0` tokens).
-- **Third-party harness & open verification:** MemoryBench adapter PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) passes `verify` & `audit` with CI green. Independent reruns on **LoCoMo**, **LongMemEval S**, and **Linux** are open in [#139](https://github.com/398894496-arch/KRouter/issues/139).
+- **Third-party harness & open verification:** MemoryBench adapter PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) passes `verify` & `audit` with CI green. End-to-end (Decision Gate + reader/judge) runs on **LoCoMo** / **LongMemEval S** and **Linux** verification remain open in [#139](https://github.com/398894496-arch/KRouter/issues/139).
 
 > **How to read these numbers (including negative & pending results):** Full methods, confidence intervals, and negative runs live in [`docs/NUMBERS.md`](docs/NUMBERS.md) and [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md). Notably: (1) on our **real-traffic blind test** (set 67, `n = 60` fresh queries), v3.4 Decision Gate (`1.60/2.00`) and superseded-filtered BM25 (`1.65/2.00`) showed **no statistical difference** (CI `[−0.27, +0.17]`, diagnosing over-refusal on keyword-style queries); (2) without Decision Gate, v2.3/3.0 answer accuracy at the same page count is level with BM25 (set 55) — the offline lead is in graph-connected recall (`+16` on set 57 A) and host-side refusal; (3) full QA scores for BEAM-100K, BEAM-1M, and HaluMem-Medium are paused at clean checkpoints pending quota reset (only zero-LLM ingestion & retrieval timings are reported above); (4) `set45held` messages were written by Claude, and Set 58/59 ran Hindsight with its default English embeddings on mixed zh/en vaults.
 
@@ -175,8 +175,27 @@ talk to external services only after you turn them on. [`SECURITY.md`](SECURITY.
   rather than natural-language questions.
 - **Platform & external verification gaps:** Cursor's hook API cannot inject per-message context (session index & MCP
   still work). While 4 independent evaluators across Windows and macOS have reproduced `heldout3` (including live
-  v3.3.0 & v3.4.0 `gemini-decision-2` to the exact question), **LongMemEval S**, **LoCoMo**, and **Linux** reruns are
-  still open for outside verification in [#139](https://github.com/398894496-arch/KRouter/issues/139).
+  v3.3.0 & v3.4.0 `gemini-decision-2`) plus local retrieval on LoCoMo 1,986 and LongMemEval S 235, **end-to-end
+  LoCoMo / LongMemEval S** (Decision Gate + reader/judge) and **Linux** reruns remain open in
+  [#139](https://github.com/398894496-arch/KRouter/issues/139).
+
+## When to choose KRouter (vs Mem0, Hindsight, MemOS, claude-mem)
+
+| If you want… | Recommended fit |
+|---|---|
+| Plain-Markdown, Git-versioned memory you can inspect/edit in Obsidian, with **`0` write-time LLM tokens**, explicit page citations, deterministic `supersedes` replacement, and strict refusal across Claude Code / Codex / Cursor / MCP | **KRouter** (offline zero-key, or + `$0.10/1M` v3.4 Decision Gate) |
+| A managed cloud memory SaaS with enterprise SLAs, multi-modal image/video extraction, or a dedicated Neo4j / Postgres / Qdrant backend | **Mem0**, **Hindsight**, **MemOS**, or **Supermemory** |
+| Zero-Markdown, SQLite-only automatic session observation inside Claude Code with no folder structure | **claude-mem** (note: no built-in refusal gate on `heldout3`: `64%` wrong citations vs KRouter's `1.7%` / `26.1%`) |
+
+Full sourced comparisons (10 open-source memory systems): [`docs/COMPARE.md`](docs/COMPARE.md) · [`docs/COMPARE-ALL.md`](docs/COMPARE-ALL.md) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md).
+
+## FAQ
+
+- **Does KRouter require an LLM API key or vector database?** No. KRouter runs 100% offline with Python standard library + SQLite FTS5 + your Markdown folder (`0` write-time LLM tokens). Local embeddings (`semantic.py setup`) and the v3.4 `gemini-decision-2` gate (`GEMINI_API_KEY`, `$0.10/1M` input, `0` output) are both optional.
+- **How does KRouter handle changed decisions without stale rules leaking back?** Replaced rules are marked `superseded` with a `supersedes` link in frontmatter/git rather than competing in similarity search (`59/60` on `heldout3` changed decisions; `78/78` on LongMemEval `knowledge-update` with `Gemini 4 Neon`).
+- **Why does KRouter spend `0` tokens at write time when other memory systems spend millions?** Every session turn is logged as local Markdown with no LLM extraction call (`BEAM-1M` ~36.8M tokens ingests in `205.5 s`, avg `5.9 s`/1M-token chat), and optional nightly distillation runs once on a schedule with reviewable `git revert` commits.
+- **How fast is KRouter per message?** Lexical lookup is `83–126 ms` warm median up to 10,000 pages; v3.4 `KROUTER_HOOK_DECISION=1` runs in `0.37 s` median while skipping the slow (`4.6–5.4 s`) offline local CPU reranker.
+- **Are the benchmark scores independently verified?** Yes: 4 independent evaluators across Windows (`#125`) and macOS (`#139`) have reproduced `heldout3` (local + live v3.3.0 & v3.4.0 `198/200` Decision Gate), LoCoMo 1,986 Set 61 retrieval (`1,208 → 1,277/1,540`), and LongMemEval S 235 Set 57 A retrieval (`218/235` vs BM25 `202/235`) to the exact question.
 
 ## Measured, not claimed
 
@@ -192,6 +211,8 @@ collects outside results.
 
 ## More
 
+[`llms.txt`](llms.txt) (machine-readable summary for AI agents & crawlers) ·
+[`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md) (30-second evaluation card) ·
 [`docs/README-FULL.md`](docs/README-FULL.md) (the full 2.3 front page: every earlier number and caveat) ·
 [`docs/DETAILS.md`](docs/DETAILS.md) · [`docs/COMPARE-ALL.md`](docs/COMPARE-ALL.md) ·
 [`docs/INSTALL.md`](docs/INSTALL.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) ·

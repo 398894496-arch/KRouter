@@ -1,12 +1,12 @@
 {
   "name": "krouter",
   "owner": { "name": "398894496-arch", "url": "https://github.com/398894496-arch" },
-  "description": "KRouter: a shared, plain-Markdown memory for coding agents.",
+  "description": "KRouter: zero-LLM-ingest plain-Markdown memory & MCP server for coding agents.",
   "plugins": [
     {
       "name": "krouter",
       "source": "./",
-      "description": "Your agents remember what you decided and what you changed, with the source of every answer.",
+      "description": "Zero-LLM-ingest Markdown memory for coding agents: cites source pages, supersedes stale rules, refuses when absent.",
       "category": "productivity"
     }
   ]

@@ -1,0 +1,22 @@
+# KRouter documentation site crawler policy
+# Machine-readable summary: https://398894496-arch.github.io/KRouter/llms.txt
+
+User-agent: *
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://398894496-arch.github.io/KRouter/sitemap.xml

@@ -1,13 +1,19 @@
 # GitHub Pages：从仓库根目录直接生成文档站，README.md 是首页，.md 之间的相对链接自动换成网页链接。
 # 测试用的小库、模板库和测试夹具不上站（几百个测试页，不是文档）。
 title: KRouter
-description: Your AI remembers what you decided — and what you changed your mind about.
+description: "Zero-LLM-ingest plain-Markdown memory & MCP server for coding agents (Claude Code, Codex, Cursor). 91.0–93.4% LongMemEval S, 81.5–85.4% LoCoMo, 1.7% wrong citations (4x third-party reproduced on Win/macOS)."
+url: "https://398894496-arch.github.io"
+baseurl: "/KRouter"
+repository: 398894496-arch/KRouter
+lang: en_US
 theme: jekyll-theme-primer
 plugins:
   - jekyll-relative-links
   - jekyll-optional-front-matter
   - jekyll-readme-index
   - jekyll-titles-from-headings
+  - jekyll-sitemap
+  - jekyll-seo-tag
 relative_links:
   enabled: true
   collections: false

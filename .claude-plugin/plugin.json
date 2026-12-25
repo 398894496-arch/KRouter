@@ -2,12 +2,12 @@
   "name": "krouter",
   "displayName": "KRouter",
   "version": "3.4.0",
-  "description": "Your agents remember what you decided and what you changed — from a folder of Markdown you own (open it in Obsidian if you like), with the source of every answer, and \"not in the vault\" instead of a guess.",
+  "description": "Zero-LLM-ingest plain-Markdown memory (Obsidian-compatible) for Claude Code & MCP: cites source pages, supersedes stale decisions, refuses when absent; optional sub-second v3.4 Decision Gate.",
   "author": { "name": "398894496-arch", "url": "https://github.com/398894496-arch" },
   "homepage": "https://github.com/398894496-arch/KRouter",
   "repository": "https://github.com/398894496-arch/KRouter",
   "license": "MIT",
-  "keywords": ["memory", "second-brain", "obsidian", "decisions", "corrections", "mcp"],
+  "keywords": ["memory", "agent-memory", "persistent-memory", "second-brain", "obsidian", "decisions", "corrections", "mcp", "zero-llm"],
   "skills": ["./plugin/skills/"],
   "mcpServers": {
     "krouter": {
