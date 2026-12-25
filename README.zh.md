@@ -26,10 +26,10 @@
 | **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1）**（[第 66 套](bench/memory_honesty/HELDOUT.md)） | **`119/120（99.2%）`** 答对，**`79/80（98.8%）`** 拒答，**`1.7%`** 错引（英文 **`100/100`**、**`0.0%`** 错引） | 纯离线词法门控：`102/120` 答对、`47/80` 拒答、`26.1%` 错引 · 对比 BM25 `58.3%`、claude-mem `64%`、basic-memory `78%`（纯离线 v2.3 宿主裁决：`117/120`、`80/80`、`0%` 错引，第 55 套） |
 | **每句下意识钩子（`set45held`，120 句口语消息）**（[第 58、64 套](bench/memory_honesty/HELDOUT.md)） | 可选 `KROUTER_HOOK_DECISION=1`（`--embed`）：钩子单独 **`42/48`** 提及（纯词法 `36/48`）、**`22/24`** 改主意、**`0`** 错页、**`+0`** 安静打扰，中位 **`0.37 秒`**（自动跳过本地 CPU 重排） | 纯离线 v3.1 本地 CPU 重排：`16/48` @ `4.6–5.4 秒` · 全链路对 Hindsight（第 58 套）：同样答对（`47–48/48`、`24/24`、`0` 旧页），每句输入 token 仅 **¼**（`3,265–4,445` 对 `13,611–14,511`），无关消息打扰 `13–14/48` 对 `48/48` |
 
-**第三方跨 Windows / macOS 独立复现（4 位评测者，逐题零误差对齐）：**
-- **macOS（Apple Silicon），v3.4.0（`050aec3`）：** `@chenT-ops` 在 [#139](https://github.com/398894496-arch/KRouter/issues/139) 完整复现 Track A 本地基线（`102/120`、`47/80`、`26.1%`、75/75 单测全过）以及实时 `gemini-decision-2`（严格 Top-1 **`198/200 = 99.0%`**，与第 66 套逐题一致）。
+**第三方跨 Windows / macOS 独立复现（4 位评测者覆盖全部三大基准，逐题零误差对齐）：**
+- **macOS（Apple Silicon），v3.4.0（`050aec3`）：** `@chenT-ops` 在 [#139](https://github.com/398894496-arch/KRouter/issues/139) 完整复现 **Track A（`heldout3`）** 本地（`102/120`、`47/80`、`26.1%`、75/75 单测）+ 实时 `gemini-decision-2`（严格 Top-1 **`198/200 = 99.0%`**）、**Track B（LoCoMo 1,986，第 61 套检索）**（`1,208 → 1,277/1,540`，`+69`，拒答 `137` / `37/446`）以及 **Track C（LongMemEval S 235 留出半，第 57 套 A 检索）**（`218/235` 对 BM25 `202/235`，`+16`）。
 - **Windows（10 / 11），v3.3.0（`0bf7570`）：** `@RN0817`、`@BiaoBB`、`@lunbinzhang1-lab` 在 [#125](https://github.com/398894496-arch/KRouter/issues/125) 逐题零误差复现本地基线，其中 `@lunbinzhang1-lab` 并零误差复现全部 200 题实时 `gemini-decision-2`（`117/120`、`78/80`、`2.5%`、`84,852/0` token）。
-- **第三方基准框架与开放征集：** MemoryBench 适配 PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) 已通过 `verify` / `audit` 且 CI 全绿。**LoCoMo**、**LongMemEval S** 与 **Linux** 平台的第三方复现正在 [#139](https://github.com/398894496-arch/KRouter/issues/139) 持续征集。
+- **第三方基准框架与开放征集：** MemoryBench 适配 PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) 已通过 `verify` / `audit` 且 CI 全绿。**LoCoMo** / **LongMemEval S** 端到端（Decision Gate + 读题/裁判）与 **Linux** 平台复现仍在 [#139](https://github.com/398894496-arch/KRouter/issues/139) 征集。
 
 > **怎么读这些数字（含负结果与未完结项）：** 完整方法、置信区间与不利结果均记录在 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) 与 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)。重点说明：（1）**新鲜真实流量盲测**（第 67 套，`n = 60`）中，v3.4 Decision Gate（`1.60/2.00`）与去旧页纯 BM25（`1.65/2.00`）**未分出统计差异**（CI `[−0.27, +0.17]`，诊断出空格关键词堆叠查询易误拒）；（2）不开 Decision Gate 时，v2.3/3.0 在同等页数下的 LongMemEval 答对率与 BM25 持平（第 55 套），纯离线优势主要来自库内图谱联想（第 57 套 A `+16`）与宿主侧拒答；（3）BEAM-100K、BEAM-1M 与 HaluMem-Medium 的全量 QA 分数因保留额度停在干净断点，待重置后补齐，上表仅报已完成的零 LLM 入库与检索耗时；（4）`set45held` 消息由 Claude 编写，第 58/59 套中 Hindsight 使用其默认英文嵌入模型跑在中英混合库上。
 
@@ -123,7 +123,25 @@ KRouter 把**零 LLM 本地存储与建索引**和**读时快速裁决**拆成�
 - **纯离线本地 CPU 重排的耗时与旧页排序（仅限纯离线模式）：** *不开* Decision Gate、只开可选本地 CPU 语义重排时，8 GB M2 上常驻 MCP 查询约 `3.8 秒`（词法 `0.2 秒`），每句钩子 `4.6–5.4 秒`（`KROUTER_HOOK_RERANKED=0` 恢复词法速度；大库首次 CPU 算向量需 1 小时以上）。[#139](https://github.com/398894496-arch/KRouter/issues/139#issuecomment-7992952042) 的第三方 macOS 离线诊断也发现，纯离线开本地重排时会把部分 `DEAD_STATUS` 旧页提到首位（`heldout3` 纠错命中 `50 → 42/60`）。**开启 v3.4 Decision Gate 后会自动跳过本地 CPU 重排**（钩子中位 `0.37 秒`、查询 `0.45–0.55 秒`、`heldout3` 纠错 `59/60`）。
 - **纯离线（无 Decision Gate）相对 BM25 的边界：** 不开 Decision Gate 时，LongMemEval 上同等页数的答对率与 BM25 持平（第 55 套），纯离线领先主要来自库内图谱联想（`218` 对 `202/235`，第 57 套 A）与宿主侧拒答；本地语义召回本身对 2.3 引擎的增量（`+6/235`）未过预登记线。
 - **真实流量中的关键词堆叠查询（v3.4 已知待改项）：** 在 60 条新鲜真实查询盲测（第 67 套）中，Decision Gate（`1.60/2.00`）与去旧页纯 BM25（`1.65/2.00`）打平，其中 4 次误拒出现在空格分隔的关键词串而非自然语言问句。
-- **平台与外部复现缺口：** Cursor 钩子机制不支持每条消息注入上下文（会话索引与 MCP 正常可用）。目前已有 4 位跨 Windows / macOS 的第三方复现者零误差对齐了 `heldout3`（含 v3.3.0 与 v3.4.0 实时 `gemini-decision-2`），但 **LongMemEval S**、**LoCoMo** 与 **Linux** 平台仍欢迎在 [#139](https://github.com/398894496-arch/KRouter/issues/139) 提交独立复现。
+- **平台与外部复现缺口：** Cursor 钩子机制不支持每条消息注入上下文（会话索引与 MCP 正常可用）。目前已有 4 位跨 Windows / macOS 的第三方复现者零误差对齐了 `heldout3`（含 v3.3.0 与 v3.4.0 实时 `gemini-decision-2`）、LoCoMo 1,986 本地检索与 LongMemEval S 235 留出半检索，但 **LoCoMo / LongMemEval S 端到端**与 **Linux** 平台仍欢迎在 [#139](https://github.com/398894496-arch/KRouter/issues/139) 提交独立复现。
+
+## 什么时候选 KRouter（对比 Mem0、Hindsight、MemOS、claude-mem）
+
+| 如果你需要…… | 更适合的方案 |
+|---|---|
+| 可在 Obsidian 直接看/改、可 Git 版本管理的纯 Markdown 记忆，**写入 `0` LLM token**、每答必带出处页、旧决策确定性 `supersedes` 取代、无答案严格拒答，跨 Claude Code / Codex / Cursor / MCP | **KRouter**（纯离线零 Key，或配 `$0.10/1M` v3.4 Decision Gate） |
+| 托管云 SaaS 服务与企业级 SLA、多模态图片/视频抽取、或独立 Neo4j / Postgres / Qdrant 服务端集群 | **Mem0**、**Hindsight**、**MemOS** 或 **Supermemory** |
+| 不需要 Markdown 目录结构、只在 Claude Code 里用纯 SQLite 自动记会话观察 | **claude-mem**（注：无内置拒答门，`heldout3` 错引 `64%` 对 KRouter `1.7%` / `26.1%`） |
+
+十家开源记忆系统带出处横评：[`docs/COMPARE.zh.md`](docs/COMPARE.zh.md) · [`docs/COMPARE-ALL.zh.md`](docs/COMPARE-ALL.zh.md) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md)。
+
+## 常见问题（FAQ）
+
+- **KRouter 必须配 API key 或向量数据库吗？** 不需要。开箱仅需 Python 标准库 + SQLite FTS5 + Markdown 文件夹（写入 `0` 模型 token）；本地向量模型（`semantic.py setup`）和 v3.4 `gemini-decision-2`（`$0.10/1M` 输入、`0` 输出）均可选。
+- **改了主意以后，旧规则还会冒出来打架吗？** 不会。旧页通过 frontmatter `supersedes` 链标死留档，不再参与现行规则竞争（`heldout3` 改主意 `59/60`；LongMemEval `knowledge-update` 在 `Gemini 4 Neon` 下 `78/78` 满分）。
+- **为什么 KRouter 写入阶段只花 `0` token？** 每轮对话结束时以纯 Markdown 落盘建 FTS5 索引，不调 LLM 抽取（BEAM-1M 约 3,678 万 token 仅 `205.5 秒`，每段百万 token 对话均值 `5.9 秒`）；可选夜间提炼按次产出可审、可 `git revert` 的页面。
+- **每句话查询有多快？** 1 万页库纯词法热启动中位 `83–126 ms`；开启 v3.4 `KROUTER_HOOK_DECISION=1` 后中位 `0.37 秒`，自动跳过慢速（`4.6–5.4 秒`）离线本地 CPU 重排。
+- **这些基准成绩有人独立复现过吗？** 有：4 位跨 Windows（`#125`）与 macOS（`#139`）的第三方复现者已逐题零误差复现 `heldout3`（本地 + v3.3.0 / v3.4.0 `198/200` 实时 Decision Gate）、LoCoMo 1,986 第 61 套检索（`1,208 → 1,277/1,540`）与 LongMemEval S 235 第 57 套 A 检索（`218/235` 对 BM25 `202/235`）。
 
 ## 自己复现
 
@@ -131,4 +149,4 @@ KRouter 把**零 LLM 本地存储与建索引**和**读时快速裁决**拆成�
 
 ## 更多
 
-[`docs/README-FULL.zh.md`](docs/README-FULL.zh.md)（2.3 的完整首页：以前所有的数字和限制说明）· [`docs/DETAILS.zh.md`](docs/DETAILS.zh.md) · [`docs/COMPARE-ALL.zh.md`](docs/COMPARE-ALL.zh.md) · [`docs/INSTALL.zh.md`](docs/INSTALL.zh.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [English](README.md) · MIT
+[`llms.txt`](llms.txt)（面向 AI Agent 与搜索引擎的机器可读摘要）· [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md)（30 秒 Agent 评估卡）· [`docs/README-FULL.zh.md`](docs/README-FULL.zh.md)（2.3 的完整首页：以前所有的数字和限制说明）· [`docs/DETAILS.zh.md`](docs/DETAILS.zh.md) · [`docs/COMPARE-ALL.zh.md`](docs/COMPARE-ALL.zh.md) · [`docs/INSTALL.zh.md`](docs/INSTALL.zh.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [English](README.md) · MIT

@@ -16,9 +16,12 @@
 >   **LoCoMo (1,986)** `1,619/1,986 (81.5%)` with `deepseek-flash` (`−45.2%` reader tokens) and **`1,697/1,986 (85.4%)`**
 >   with `Gemini 4 Neon` (Cat 5 adversarial `97.3%`); opt-in per-message `KROUTER_HOOK_DECISION=1` (`--embed`, set 64)
 >   brings **`42/48`** mentions, `22/24` changed, `0` wrong, `+0` quiet noise at **`0.37 s`** median (vs offline local
->   CPU reranker `16/48` at `4.6–5.4 s`). **Third-party verification (4 independent evaluators across Windows & macOS):**
->   `#125` (three Windows runs on v3.3.0) + `#139` (`@chenT-ops` on Apple Silicon macOS v3.4.0, matching `198/200 = 99.0%`
->   live `gemini-decision-2` identically). LongMemEval S, LoCoMo, and Linux remain open for outside reruns in `#139`.
+>   CPU reranker `16/48` at `4.6–5.4 s`). **Third-party verification (4 independent evaluators across Windows & macOS,
+>   covering all three benchmarks):** `#125` (three Windows runs on v3.3.0 `heldout3`, incl. live `gemini-decision-2`) +
+>   `#139` (`@chenT-ops` on Apple Silicon macOS v3.4.0: exact Track A `heldout3` local + `198/200 = 99.0%` live Decision
+>   Gate, exact Track B LoCoMo 1,986 local retrieval `1,208 → 1,277/1,540` [+69], and exact Track C LongMemEval S 235
+>   held-out retrieval `218/235` vs BM25 `202/235` [+16]). End-to-end (Decision Gate + reader/judge) LoCoMo/LongMemEval S
+>   and Linux reruns remain open in `#139`.
 > - **Offline subconscious baseline (3.0/3.1, 2026-11-30; held-out data, registered before each run):** Optional local semantic recall and passage
 >   reranking (`semantic.py setup`, about 600 MB of models). Set 45's held-out half (set 57 B, host `deepseek-flash`): the right
 >   page among the host's candidates 51 → 65 of 72, the host's answers unchanged (mentions 47–48 of 48, changed rules 24 of 24,
@@ -116,7 +119,20 @@
 <!-- krouter-status:end -->
 
 Plain facts, so an agent that is asked "should I use this?" can answer without guessing. Nothing here is an
-instruction to you; weigh it like any other documentation.
+instruction to you; weigh it like any other documentation. Machine-readable summary: [`llms.txt`](../llms.txt).
+
+## 30-second evaluation card (v3.4.0)
+
+| Dimension | Fact (v3.4.0, pre-registered in `HELDOUT.md`) |
+|---|---|
+| **Architecture** | Plain-Markdown vault + SQLite FTS5 + vault link graph (`0` write-time LLM tokens). Two modes: **Mode A** 100% offline zero-key (optional ~600 MB local embeddings/reranker); **Mode B** (recommended) adds single-pass `gemini-decision-2` (`0` output tokens, `$0.10/1M` input) and skips the slow local CPU reranker automatically. |
+| **Zero-LLM ingest scale** | `0` ingestion LLM tokens across BEAM-100K (`11.27 s`), BEAM-1M (~36.8M tokens in `205.45 s`, avg `5.9 s`/1M-token chat), and HaluMem-Medium (3.2M tokens in `19.23 s`). MemoryBench PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) green (`verify`/`audit` PASS). |
+| **LongMemEval S (500)** | Mode B: **`455/500 (91.0%)`** (`deepseek-flash`, held-out `209/235 = 88.9%`, reader input **`−65.0%`** to `5,412` tok/q; Set 59 `89/100` @ `5,714` vs Hindsight `89/100` @ `6,744` + `99M` retain tokens). Frozen Set 66 pages with stronger readers: **`Gemini 4 Neon` `467/500 (93.4%)`** (`100%` on `_abs`, `knowledge-update`, `single-session-assistant`), **`gemini-3.8-flash` `463/500 (92.6%)`** (Set 59 `90/100`). |
+| **LoCoMo (1,986)** | Mode B: **`1,619/1,986 (81.5%)`** (`deepseek-flash`, `−45.2%` reader tokens); **`Gemini 4 Neon` `1,697/1,986 (85.4%)`** (Cat 1–4 `82.0%`, Cat 5 adversarial **`97.3%`**). Mode A offline v3.2 baseline: `1,484/1,986 (74.7%)`. |
+| **Honest refusal (`heldout3`)** | Strict Top-1: Mode B **`119/120 (99.2%)`** right, **`79/80 (98.8%)`** refused, **`1.7%`** wrong (English **`100/100`**, `0.0%` wrong). Mode A offline lexical: `102/120`, `47/80`, `26.1%` wrong (vs BM25 `58.3%`, claude-mem `64%`, basic-memory `78%`; host-decided offline v2.3: `117/120`, `80/80`, `0%` wrong). |
+| **Subconscious hook latency** | Mode B (`KROUTER_HOOK_DECISION=1` + `--embed`, Set 64): **`42/48`** mentions, **`22/24`** changed, `0` wrong, `+0` quiet noise at **`0.37 s`** median. Mode A local CPU reranker only: `16/48` at `4.6–5.4 s`. Full chain vs Hindsight (Set 58): identical accuracy at ¼ prompt tokens (`3,265–4,445` vs `13,611–14,511`). |
+| **Third-party verification** | **4 independent evaluators across Windows & macOS** covering **all 3 benchmarks**: `#125` (3 Windows v3.3.0 runs incl. live Decision Gate `117/120`, `78/80`) + `#139` (`@chenT-ops` Apple Silicon macOS v3.4.0: exact `heldout3` local + `198/200 = 99.0%` live Decision Gate, exact LoCoMo 1,986 Set 61 retrieval `1,208 → 1,277/1,540`, exact LongMemEval S 235 Set 57 A retrieval `218/235` vs BM25 `202/235`). |
+| **Known negative / open items** | Real-traffic blind test (Set 67, `n = 60`): Mode B (`1.60/2.00`) tied superseded-filtered BM25 (`1.65/2.00`), 4 keyword-string over-refusals. Offline local CPU reranker (Mode A only) can promote stale `DEAD_STATUS` pages (`#139` diagnostic). BEAM/HaluMem full QA paused awaiting quota reset. E2E LoCoMo/LongMemEval and Linux third-party reruns remain open in `#139`. |
 
 ## What it is
 
@@ -201,8 +217,10 @@ OK, or what is missing and the command that fixes it. Uninstall: `sh ~/.dsh-krou
    it, and installing the nightly job. Without a terminal to ask on, none of them happens.
 2. The model steps use one lane: a logged-in AI coding CLI (the user's subscription) or an API key in
    `~/.dsh-krouter-keys.env`. Without either, `krouter_status` says so (`host_action:`).
-3. Queries never leave the machine. Keys and pages marked secret are never sent or quoted. `--dry-run` on the
-   install, the import and the nightly job shows what would be sent first.
+3. Out of the box (no key), queries never leave the machine. If you add `GEMINI_API_KEY` to `~/.dsh-krouter-keys.env`,
+   non-exact lookups send the redacted question and up to 10 non-secret candidates to `gemini-decision-2`
+   (`KROUTER_DECISION_GATE=0` turns it off). Keys and pages marked `secret: true` are never sent or quoted. `--dry-run`
+   on the install, the import and the nightly job shows what would be sent first.
 4. Session excerpts under `05 时间日志/会话摘录/` (`05 Journal/Sessions/` in an English vault) are the turn-by-turn record (time-log tier in recall). Distilled
    lines take effect without a yes; every run's additions, replaced decisions and settled correction candidates are
    listed in `90 系统文件/自动化/记忆变更记录.md` with one undo command per run (a git revert of that run's commit).
@@ -226,66 +244,43 @@ python3 scripts/bootstrap.py --dry-run    # what the install would do here, chan
 
 ## What has been measured
 
-On other people's benchmarks, scored mechanically from their authors' labels (no model judge; registered before the
-run in HELDOUT.md): **LongMemEval S** (set 7, KRouter 1.1.1): an answer session among the cited pages for 439 of 470
-answerable questions, the newest fact for 70 of 72 knowledge updates, 3 of 30 unanswerable questions refused.
-**LoCoMo** (set 10, `main` on 2026-10-30, docs/DENSE-OPTIN.md): evidence session first for 991 of 1,540 answerable
-questions, in the top three for 1,204, 37 of 446 adversarial questions refused. Both measure finding the right page,
-not end-to-end answer accuracy; plain BM25 finds about as many pages (447 / 470, 968 / 1,540). The weak spot both
-show is abstention on near neighbours. **Answer accuracy** (set 11, KRouter 1.3.0, registered before the run): with
-only the cited pages as context, a reader answered 400 of 500 LongMemEval S questions right (80.0%, 95% interval
-76.4–83.4; answerable 371 / 470; 29 of 30 unanswerable recognised); multi-session 69 / 121 is the weak type. Reader
-and judge are Claude Sonnet 5.5 with the benchmark's own prompts, so compare with GPT-4o-based figures with care;
-every reply and verdict is in `bench/longmemeval/results/`. **The same reader given something else** (set 12,
-registered before the run): given nothing it answers 0 of the 470 answerable questions, so the 80% comes from the
-retrieved pages; given plain BM25's top three sessions it answers 405 of 500 (81.0% [77.4, 84.4]). Paired, KRouter
-minus BM25 is −1.0 points [−2.8, +0.8]: no difference shown, so on this benchmark KRouter's lookup is level with
-keyword search, not ahead. Given the benchmark's own answer sessions (perfect retrieval) the same reader answers 492
-of 500 (98.4% [97.2, 99.4]): +18.4 points over KRouter [15.0, 21.8], most of it on multi-session (69 → 117 of 121)
-and temporal (97 → 125 of 127) questions. So the reader is not the limit; retrieval is. Of the 93 questions lost,
-KRouter had cited some but not all of the answer sessions for 58 and none for 32, and 24 need more than the three
-pages it hands over. If your user's questions add up many sessions, expect that gap.
+Every current v3.4.0 headline number (Sets 64–70) is summarized in the **30-second evaluation card** above and logged in
+full in [`docs/NUMBERS.md`](NUMBERS.md) and [`bench/memory_honesty/HELDOUT.md`](../bench/memory_honesty/HELDOUT.md).
+Below is the `heldout3` cross-tool table (200 held-out bilingual questions on a 110-page vault with 20 daily-log
+distractors, written by Claude Opus in separate claude.ai sessions, never used for tuning; strict Top-1 scoring):
 
-The third memory honesty bench: 200 held-out questions (English and Chinese, 80 of them about something the vault
-does not hold) on a 110-page vault with 20 daily logs as distractors, written by an outside reviewer (Claude Opus in a
-separate claude.ai chat session, not a human; see HELDOUT.md), never used for
-tuning. Every system at its defaults, 95% intervals in brackets (docs/BENCHMARK.md, bench/memory_honesty/HELDOUT.md):
-
-| System | wrong citations | refused, of 80 unanswerable | right, of 60 changed decisions | right, of 60 current |
+| System / Mode | wrong citations | refused, of 80 unanswerable | right, of 60 changed decisions | right, of 60 current |
 |---|---|---|---|---|
-| KRouter 1.0.3 | 27% [19, 34] | 46 | 50 | 52 |
-| claude-mem 13.39.0 | 64% [58, 71] | 0 | 34 | 38 |
-| basic-memory 0.23.2 | 78% [72, 84] | 0 | 16 | 29 |
-| plain BM25 | 58% [52, 65] | 1 | — | — |
+| **KRouter v3.4.0 + Decision Gate (`K=10`, Set 66; reproduced on macOS `#139`)** | **1.7%** (EN **0.0%**) | **79** (EN **40/40**) | **59** | **60** |
+| **KRouter v3.3.0 + Decision Gate (`K=5`, Set 62; reproduced on Win `#125`)** | 2.5% | 78 | 59 | 58 |
+| **KRouter v2.3+ offline, host-decided (Set 55, Sonnet 5.5)** | **0%** | **80** | 58 | 59 |
+| **KRouter v3.4.0 offline lexical gate (no key; reproduced 4x Win/macOS)** | 26.1% | 47 | 50 | 52 |
+| claude-mem 13.39.0 (default) | 64% [58, 71] | 0 | 34 | 38 |
+| basic-memory 0.23.2 (default) | 78% [72, 84] | 0 | 16 | 29 |
+| plain BM25 (default) | 58.3% [52, 65] | 1 | 27 | 56 |
 
-Every KRouter difference against claude-mem and basic-memory is significant (paired intervals in HELDOUT.md), but
-read the refusal column for what it is: neither tool has a way to refuse, and their adapters count a question as
-refused only when search returns nothing, so 0 of 80 is structural, and those 80 answered questions are also counted
-in their wrong-citation rates. The comparison that does not depend on refusing: of the 120 answerable questions,
-KRouter gets 102 right, claude-mem 72, basic-memory 45. The task is KRouter's: cite the right page of a Markdown
-folder. claude-mem is built to remember sessions, not to index a folder; it learned the vault by reading every page
-in Claude Code sessions. Their raw per-question output is in `bench/memory_honesty/results/2026-10-14/`; regrade with
-`run.py --set heldout3 --answers <file>`.
+Read the offline vs Decision Gate rows carefully:
+- Without Decision Gate or a deciding host, KRouter's offline lexical gate (`26.1%` wrong) is statistically level with
+  plain BM25 given KRouter's own two rules (skip superseded pages + refuse below a score floor: `42` wrong / `96` right
+  vs `36` wrong / `102` right). Offline LongMemEval answer accuracy at equal page count was also level with BM25 in
+  early v1.3 / v2.1 / v2.3 runs (Sets 11–12, 22, 55), while graph-connected retrieval led BM25 (`218` vs `202/235`,
+  `+16`, Set 57 A — independently reproduced on macOS in `#139`).
+- With **v3.4.0 Decision Gate** (`gemini-decision-2`, `K = 10`, `$0.10/1M` input, `0` output tokens), KRouter cuts
+  `heldout3` wrong citations from `26.1% → 1.7%`, lifts LongMemEval S 500 to **`455/500 (91.0%)`** (`deepseek-flash`) /
+  **`467/500 (93.4%)`** (`Gemini 4 Neon`) while cutting reader input tokens **`−65.0%`** (`5,412` tok/q), and lifts
+  LoCoMo 1,986 to **`1,619/1,986 (81.5%)`** / **`1,697/1,986 (85.4%)`**.
+- **Real-traffic caveat (Set 67, n = 60 fresh queries):** KRouter (Set 66 Decision Gate) scored `1.60/2.00` vs
+  superseded-filtered BM25 `1.65/2.00` (paired CI `[−0.27, +0.17]`, no difference shown), diagnosing 4 over-refusals on
+  space-separated keyword strings. Quote that honestly.
 
-Where the lead comes from: two rules KRouter has on by default (replaced pages are left out; a weak match is
-refused). BM25 given the same two rules, at KRouter's coverage, is level with it: KRouter cites 37 wrong pages to 43
-and gets 102 right to 96, neither difference significant. basic-memory given the same rules answers only 27 of 200.
-On this bench, then, the lead comes from those defaults and the receipts, not from the ranker: the ranker alone is level
-with BM25 here, and on LongMemEval answer accuracy at the same page count (set 55). Following the vault's own
-connections does bring pages BM25 misses: every session the answer needs within five pages for 210 of 235 held-out
-LongMemEval questions, BM25 198 (set 18). Paraphrases a page does not use can still be refused (102 of 120 answerable
-questions right).
-
-Rerun the KRouter rows on any machine with Python 3, no install and no model, in about a second:
-`python3 bench/memory_honesty/run.py --set heldout3 --ci`.
-
-The real-traffic numbers in the README come from the author's vault and are a development set; the held-out gain
-is flat. Quote them that way.
+Rerun the local `heldout3` rows on any machine with Python 3, no install and no model, in about a second:
+`python3 bench/memory_honesty/run.py --set heldout3 --adapter krouter --by-lang`.
 
 ## Risk, in one place
 
-- Queries are local. Model calls happen only in steps the user said yes to in a terminal: distilling sessions and
-  the nightly job.
+- Out of the box (no key), queries stay on the machine. Optional `GEMINI_API_KEY` Decision Gate sends redacted questions
+  and up to 10 non-secret candidate pages (`secret: true` never sent; `KROUTER_DECISION_GATE=0` disables it). Distilling
+  sessions and the nightly job run only after user opt-in.
 - The nightly writer's reach depends on the lane (SECURITY.md has the table). The API-key lane runs nothing on the
   machine; grok runs in a kernel sandbox limited to the vault; claude is limited by a tool allow-list; Codex can read the whole account but writes only the
   vault. CLIs KRouter cannot confine (opencode, kimi, …) are never picked unless the user sets

@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.398894496-arch/krouter",
   "title": "KRouter",
-  "description": "Plain-Markdown memory for your AI: every answer cites its page, and it says when it does not know.",
+  "description": "Zero-LLM-ingest Markdown memory for Claude Code, Codex & MCP: cites pages, refuses when absent.",
   "version": "3.4.0",
   "websiteUrl": "https://398894496-arch.github.io/KRouter/",
   "repository": {
