@@ -158,8 +158,10 @@ talk to external services only after you turn them on. [`SECURITY.md`](SECURITY.
 
 ## What it does not do (known limits, by mode)
 
-- **Maintenance & deployment scope:** Single maintainer; the experimental team server, Kubernetes manifest, and systemd
-  unit are checked by tests/single-host load runs but have not run on a multi-node production cluster.
+- **Maintenance & deployment scope:** Single maintainer (bus-factor mitigation, 90-day handover plan, and co-maintainer
+  path: [`MAINTAINERS.md`](MAINTAINERS.md); 3.x compatibility contract & rollback runbook:
+  [`docs/STABILITY.md`](docs/STABILITY.md)). The experimental team server, Kubernetes manifest, and systemd unit are
+  checked by tests/single-host load runs only and are **not** recommended for multi-node production clusters yet.
 - **Offline CPU reranker latency & stale-page ranking (offline mode only):** Turning on the optional local CPU semantic
   reranker *without* Decision Gate slows lookups to ~`3.8 s` in the resident MCP server (`0.2 s` lexical) and hooks to
   `4.6–5.4 s` on an 8 GB M2 (`KROUTER_HOOK_RERANKED=0` restores fast lexical speed; first CPU embedding of a large
@@ -205,15 +207,25 @@ the numbers in one place: [`docs/NUMBERS.md`](docs/NUMBERS.md); what is and is n
 
 ## Check it yourself
 
-Each set's script and command are in its registration; [`docs/VERIFY.md`](docs/VERIFY.md) walks through rerunning
-them, and [#139](https://github.com/398894496-arch/KRouter/issues/139) (continuing [#125](https://github.com/398894496-arch/KRouter/issues/125))
-collects outside results.
+Reproduce all published offline `heldout3` baselines, status checks, and core tests in one command (isolated temp state,
+no API key, ~1–6 s; add `--live-decision` to include live `gemini-decision-2`, or `--markdown` to generate a report
+for [#139](https://github.com/398894496-arch/KRouter/issues/139)):
+
+```bash
+python3 bench/reproduce.py
+```
+
+Each set's full script and command are in its registration; [`docs/VERIFY.md`](docs/VERIFY.md) walks through rerunning
+LoCoMo and LongMemEval S, and [#139](https://github.com/398894496-arch/KRouter/issues/139) (continuing
+[#125](https://github.com/398894496-arch/KRouter/issues/125)) collects outside results.
 
 ## More
 
 [`llms.txt`](llms.txt) (machine-readable summary for AI agents & crawlers) ·
 [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md) (30-second evaluation card) ·
-[`docs/README-FULL.md`](docs/README-FULL.md) (the full 2.3 front page: every earlier number and caveat) ·
+[`docs/STABILITY.md`](docs/STABILITY.md) (v3.4.x stability, 3.x compatibility & rollback) ·
+[`MAINTAINERS.md`](MAINTAINERS.md) (governance & bus-factor plan) ·
+[`ROADMAP.md`](ROADMAP.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) ·
 [`docs/DETAILS.md`](docs/DETAILS.md) · [`docs/COMPARE-ALL.md`](docs/COMPARE-ALL.md) ·
 [`docs/INSTALL.md`](docs/INSTALL.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) ·
 [中文](README.zh.md) · MIT

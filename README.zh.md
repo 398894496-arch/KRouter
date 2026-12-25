@@ -119,7 +119,7 @@ KRouter 把**零 LLM 本地存储与建索引**和**读时快速裁决**拆成�
 
 ## 它不会做什么（按模式说明已知限制）
 
-- **维护与集群范围：** 目前由单人维护；实验性的团队服务、Kubernetes 清单和 systemd 配置经过测试与单机压测，但尚未在多节点生产集群上长期运行。
+- **维护与集群范围：** 目前由单人维护（停更零锁死保障、90 天静默交接与共同维护者机制见 [`MAINTAINERS.md`](MAINTAINERS.md)；v3.4.x 稳定线、3.x 兼容契约与一键回滚手册见 [`docs/STABILITY.md`](docs/STABILITY.md)）。实验性的团队服务、Kubernetes 清单和 systemd 配置仅经测试与单机压测，**不建议**用于多节点生产集群。
 - **纯离线本地 CPU 重排的耗时与旧页排序（仅限纯离线模式）：** *不开* Decision Gate、只开可选本地 CPU 语义重排时，8 GB M2 上常驻 MCP 查询约 `3.8 秒`（词法 `0.2 秒`），每句钩子 `4.6–5.4 秒`（`KROUTER_HOOK_RERANKED=0` 恢复词法速度；大库首次 CPU 算向量需 1 小时以上）。[#139](https://github.com/398894496-arch/KRouter/issues/139#issuecomment-7992952042) 的第三方 macOS 离线诊断也发现，纯离线开本地重排时会把部分 `DEAD_STATUS` 旧页提到首位（`heldout3` 纠错命中 `50 → 42/60`）。**开启 v3.4 Decision Gate 后会自动跳过本地 CPU 重排**（钩子中位 `0.37 秒`、查询 `0.45–0.55 秒`、`heldout3` 纠错 `59/60`）。
 - **纯离线（无 Decision Gate）相对 BM25 的边界：** 不开 Decision Gate 时，LongMemEval 上同等页数的答对率与 BM25 持平（第 55 套），纯离线领先主要来自库内图谱联想（`218` 对 `202/235`，第 57 套 A）与宿主侧拒答；本地语义召回本身对 2.3 引擎的增量（`+6/235`）未过预登记线。
 - **真实流量中的关键词堆叠查询（v3.4 已知待改项）：** 在 60 条新鲜真实查询盲测（第 67 套）中，Decision Gate（`1.60/2.00`）与去旧页纯 BM25（`1.65/2.00`）打平，其中 4 次误拒出现在空格分隔的关键词串而非自然语言问句。
@@ -145,8 +145,14 @@ KRouter 把**零 LLM 本地存储与建索引**和**读时快速裁决**拆成�
 
 ## 自己复现
 
-每一套测评的脚本和命令都写在它的登记里；[`docs/VERIFY.md`](docs/VERIFY.md) 讲怎么重跑；[#139](https://github.com/398894496-arch/KRouter/issues/139)（承接 [#125](https://github.com/398894496-arch/KRouter/issues/125)）收集外部结果。所有数字汇总在 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)，现在测过什么、没测过什么见 [`docs/STATUS.zh.md`](docs/STATUS.zh.md)。
+一条命令在隔离临时目录里复现全部离线 `heldout3` 基线、文档同步校验与核心单测（无需 API key，约 1–6 秒；加 `--live-decision` 可同时跑实时 `gemini-decision-2`，加 `--markdown` 可直接生成贴到 [#139](https://github.com/398894496-arch/KRouter/issues/139) 的报告）：
+
+```bash
+python3 bench/reproduce.py
+```
+
+每套测评的完整脚本和命令都写在登记里；[`docs/VERIFY.md`](docs/VERIFY.md) 讲怎么重跑 LoCoMo 与 LongMemEval S；[#139](https://github.com/398894496-arch/KRouter/issues/139)（承接 [#125](https://github.com/398894496-arch/KRouter/issues/125)）收集外部结果。所有数字汇总在 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)，现在测过什么、没测过什么见 [`docs/STATUS.zh.md`](docs/STATUS.zh.md)。
 
 ## 更多
 
-[`llms.txt`](llms.txt)（面向 AI Agent 与搜索引擎的机器可读摘要）· [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md)（30 秒 Agent 评估卡）· [`docs/README-FULL.zh.md`](docs/README-FULL.zh.md)（2.3 的完整首页：以前所有的数字和限制说明）· [`docs/DETAILS.zh.md`](docs/DETAILS.zh.md) · [`docs/COMPARE-ALL.zh.md`](docs/COMPARE-ALL.zh.md) · [`docs/INSTALL.zh.md`](docs/INSTALL.zh.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [English](README.md) · MIT
+[`llms.txt`](llms.txt)（面向 AI Agent 与搜索引擎的机器可读摘要）· [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md)（30 秒 Agent 评估卡）· [`docs/STABILITY.md`](docs/STABILITY.md)（v3.4.x 稳定线、兼容契约与回滚手册）· [`MAINTAINERS.md`](MAINTAINERS.md)（维护者与停更交接方案）· [`ROADMAP.zh.md`](ROADMAP.zh.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/DETAILS.zh.md`](docs/DETAILS.zh.md) · [`docs/COMPARE-ALL.zh.md`](docs/COMPARE-ALL.zh.md) · [`docs/INSTALL.zh.md`](docs/INSTALL.zh.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [English](README.md) · MIT
