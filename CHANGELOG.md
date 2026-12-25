@@ -4,10 +4,12 @@
 2026-11-12, at the maintainer's call; 1.3.0 on 2026-11-09; 2.0.0 on 2026-11-10; 2.1.0 on 2026-11-11; 2.1.1 on 2026-11-12; 2.1.2 on 2026-11-13; 2.2.0 and 2.2.1 on 2026-11-27; 2.3.0 on 2026-11-28, a Saturday, at the maintainer's call; 3.0.0 and 3.1.0 on 2026-11-30; 3.2.0 on 2026-12-14, a Monday, at the maintainer's call; 3.3.0 on 2026-12-18, a Friday; 3.4.0 on 2026-12-23, a Wednesday, at the maintainer's call. The early weeks shipped many versions a day; that pace was development, not a
 support promise.
 
-From 2026-11-27, a release every Friday when `main` has changed since the last one; a patch in between only for a fix that cannot wait. 1.0.0 to
-1.0.2 went out on one day: 1.0.0 at the maintainer's call, 1.0.1 and 1.0.2 as fixes from outside reviews. From 1.0.0 the version follows
-semantic versioning; what counts as the stable surface is listed in [`docs/DETAILS.md`](docs/DETAILS.md#stability-and-versions). Each entry starts with what you will
-notice, then the details.
+From 2026-12-23 (**v3.4.x stabilization line**), KRouter slows down minor feature releases to a **bi-weekly or on-demand
+patch cadence** (`3.4.1+`), prioritizing reliability, compatibility, third-party verification, and real-world usage (prior
+to 3.4.0, releases shipped up to weekly on Fridays). From 1.0.0 the version follows semantic versioning; the 3.x stable
+contract, experimental boundaries, and upgrade/rollback runbook live in [`docs/STABILITY.md`](docs/STABILITY.md) (and
+[`docs/DETAILS.md`](docs/DETAILS.md#stability-and-versions)). Each entry starts with what you will notice, then the
+details.
 
 ## Unreleased
 

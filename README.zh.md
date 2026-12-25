@@ -21,9 +21,9 @@
 | 基准 / 能力 | KRouter v3.4（开启 Decision Gate，`$0.10/1M`） | KRouter 纯离线（零 Key）/ 对照基线 |
 |---|---|---|
 | **写入 / 入库 LLM token**（[第 59、69–70 套](bench/memory_honesty/HELDOUT.md)） | **`0` token**（BEAM-1M 约 3,678 万 token 总耗时 `205.5 秒`，每段百万 token 对话均值 **`5.9 秒`**；BEAM-100K `11.3 秒`；HaluMem-Medium 320 万 token `19.2 秒`） | 纯离线同样 **`0` token** · 对比 Hindsight 每段对话约 16,500 token（仅第 59 套存库就耗 `9,900 万` token） |
-| **LongMemEval S（500 题）**（[第 66、68 套](bench/memory_honesty/HELDOUT.md)） | **`455/500（91.0%）`**（`deepseek-flash`，留出半 `209/235 = 88.9%`，读题输入 **`−65.0%`** 至 `5,412` tok/题；第 59 套 `89/100` @ `5,714` tok/题）· 沿用冻结选页的旗舰读题对照：**`Gemini 4 Neon` `467/500（93.4%）`**（`_abs` `30/30`、`knowledge-update` `78/78`、`single-session-assistant` `56/56` 三项满分），**`gemini-3.8-flash` `463/500（92.6%）`**（第 59 套 `90/100` @ `5,915` tok/题） | 纯离线 v3.0 第 59 套：`89/100` @ `15,716` tok/题（对 Hindsight `90/100` @ `6,744` tok/题 + `9,900 万`存库 token，CI `[−7, +5]`）· 纯离线检索（第 57 套 A）：`218/235` 对 BM25 `202/235`（`+16`，CI `[+6, +26]`） |
+| **LongMemEval S（500 题）**（[第 66、68 套](bench/memory_honesty/HELDOUT.md)） | **`455/500（91.0%）`**（`deepseek-flash`，留出半 `209/235 = 88.9%`，读题输入 **`−65.0%`** 至 `5,412` tok/题；第 59 套 `89/100` @ `5,714` tok/题）· 沿用冻结选页的旗舰读题对照：**`Gemini 4 Neon` `467/500（93.4%）`**（`_abs` `30/30`、`knowledge-update` `78/78`、`single-session-assistant` `56/56` 三项满分），**`gemini-3.8-flash` `463/500（92.6%）`**（第 59 套 **`90/100` @ `5,915` tok/题 + `0` 写入 token**，对比 Hindsight `90/100` @ `6,744` + `9,900 万`写入 token） | 纯离线 v3.0 第 59 套：`89/100` @ `15,716` tok/题（对 Hindsight `90/100` @ `6,744` tok/题 + `9,900 万`存库 token，CI `[−7, +5]`）· 纯离线检索（第 57 套 A）：`218/235` 对 BM25 `202/235`（`+16`，CI `[+6, +26]`） |
 | **LoCoMo（1,986 道留出题）**（[第 66、68 套](bench/memory_honesty/HELDOUT.md)） | **`1,619/1,986（81.5%）`**（`deepseek-flash`，第 1 类多跳 `38.7% → 51.8%`，读题输入 **`−45.2%`**）· 旗舰读题对照（`Gemini 4 Neon`）：**`1,697/1,986（85.4%）`**（第 1–4 类 `82.0%`，第 5 类对抗 **`97.3%`**） | 纯离线 v3.2 字面锚定（`deepseek-flash`）：`1,484/1,986（74.7%）`（未与 Hindsight 在 LoCoMo 上同台跑） |
-| **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1）**（[第 66 套](bench/memory_honesty/HELDOUT.md)） | **`119/120（99.2%）`** 答对，**`79/80（98.8%）`** 拒答，**`1.7%`** 错引（英文 **`100/100`**、**`0.0%`** 错引） | 纯离线词法门控：`102/120` 答对、`47/80` 拒答、`26.1%` 错引 · 对比 BM25 `58.3%`、claude-mem `64%`、basic-memory `78%`（纯离线 v2.3 宿主裁决：`117/120`、`80/80`、`0%` 错引，第 55 套） |
+| **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1）**（[第 66 套](bench/memory_honesty/HELDOUT.md)） | **`119/120（99.2%）`** 答对，**`79/80（98.8%）`** 拒答，**`1.7%`** 错引——**英文 `100/100`（`0.0%` 错引）、中文 `98/100`（`59/60` 答对、`39/40` 拒答、错引 `34.5% → 3.3%`）** | 纯离线零 Key 词法门控：`102/120` 答对、`47/80` 拒答、`26.1%` 错引（英文 `13.0%` / 拒 `34/40`；中文 `34.5%` / 拒 `13/40`）· 对比 BM25 `58.3%`、claude-mem `64%`、basic-memory `78%`（纯离线 v2.3 宿主裁决：`117/120`、`80/80`、`0%` 错引，第 55 套） |
 | **每句下意识钩子（`set45held`，120 句口语消息）**（[第 58、64 套](bench/memory_honesty/HELDOUT.md)） | 可选 `KROUTER_HOOK_DECISION=1`（`--embed`）：钩子单独 **`42/48`** 提及（纯词法 `36/48`）、**`22/24`** 改主意、**`0`** 错页、**`+0`** 安静打扰，中位 **`0.37 秒`**（自动跳过本地 CPU 重排） | 纯离线 v3.1 本地 CPU 重排：`16/48` @ `4.6–5.4 秒` · 全链路对 Hindsight（第 58 套）：同样答对（`47–48/48`、`24/24`、`0` 旧页），每句输入 token 仅 **¼**（`3,265–4,445` 对 `13,611–14,511`），无关消息打扰 `13–14/48` 对 `48/48` |
 
 **第三方跨 Windows / macOS 独立复现（4 位评测者覆盖全部三大基准，逐题零误差对齐）：**
@@ -119,7 +119,7 @@ KRouter 把**零 LLM 本地存储与建索引**和**读时快速裁决**拆成�
 
 ## 它不会做什么（按模式说明已知限制）
 
-- **维护与集群范围：** 目前由单人维护；实验性的团队服务、Kubernetes 清单和 systemd 配置经过测试与单机压测，但尚未在多节点生产集群上长期运行。
+- **维护与集群范围：** 目前由单人维护（停更零锁死保障、90 天静默交接与共同维护者机制见 [`MAINTAINERS.md`](MAINTAINERS.md)；v3.4.x 稳定线、3.x 兼容契约与一键回滚手册见 [`docs/STABILITY.md`](docs/STABILITY.md)）。实验性的团队服务、Kubernetes 清单和 systemd 配置仅经测试与单机压测，**不建议**用于多节点生产集群。
 - **纯离线本地 CPU 重排的耗时与旧页排序（仅限纯离线模式）：** *不开* Decision Gate、只开可选本地 CPU 语义重排时，8 GB M2 上常驻 MCP 查询约 `3.8 秒`（词法 `0.2 秒`），每句钩子 `4.6–5.4 秒`（`KROUTER_HOOK_RERANKED=0` 恢复词法速度；大库首次 CPU 算向量需 1 小时以上）。[#139](https://github.com/398894496-arch/KRouter/issues/139#issuecomment-7992952042) 的第三方 macOS 离线诊断也发现，纯离线开本地重排时会把部分 `DEAD_STATUS` 旧页提到首位（`heldout3` 纠错命中 `50 → 42/60`）。**开启 v3.4 Decision Gate 后会自动跳过本地 CPU 重排**（钩子中位 `0.37 秒`、查询 `0.45–0.55 秒`、`heldout3` 纠错 `59/60`）。
 - **纯离线（无 Decision Gate）相对 BM25 的边界：** 不开 Decision Gate 时，LongMemEval 上同等页数的答对率与 BM25 持平（第 55 套），纯离线领先主要来自库内图谱联想（`218` 对 `202/235`，第 57 套 A）与宿主侧拒答；本地语义召回本身对 2.3 引擎的增量（`+6/235`）未过预登记线。
 - **真实流量中的关键词堆叠查询（v3.4 已知待改项）：** 在 60 条新鲜真实查询盲测（第 67 套）中，Decision Gate（`1.60/2.00`）与去旧页纯 BM25（`1.65/2.00`）打平，其中 4 次误拒出现在空格分隔的关键词串而非自然语言问句。
@@ -145,8 +145,14 @@ KRouter 把**零 LLM 本地存储与建索引**和**读时快速裁决**拆成�
 
 ## 自己复现
 
-每一套测评的脚本和命令都写在它的登记里；[`docs/VERIFY.md`](docs/VERIFY.md) 讲怎么重跑；[#139](https://github.com/398894496-arch/KRouter/issues/139)（承接 [#125](https://github.com/398894496-arch/KRouter/issues/125)）收集外部结果。所有数字汇总在 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)，现在测过什么、没测过什么见 [`docs/STATUS.zh.md`](docs/STATUS.zh.md)。
+一条命令在隔离临时目录里复现全部离线 `heldout3` 基线、文档同步校验与核心单测（无需 API key，约 1–6 秒；加 `--live-decision` 可同时跑实时 `gemini-decision-2`，加 `--markdown` 可直接生成贴到 [#139](https://github.com/398894496-arch/KRouter/issues/139) 的报告）：
+
+```bash
+python3 bench/reproduce.py
+```
+
+每套测评的完整脚本和命令都写在登记里；[`docs/VERIFY.md`](docs/VERIFY.md) 讲怎么重跑 LoCoMo 与 LongMemEval S；[#139](https://github.com/398894496-arch/KRouter/issues/139)（承接 [#125](https://github.com/398894496-arch/KRouter/issues/125)）收集外部结果。所有数字汇总在 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)，现在测过什么、没测过什么见 [`docs/STATUS.zh.md`](docs/STATUS.zh.md)。
 
 ## 更多
 
-[`llms.txt`](llms.txt)（面向 AI Agent 与搜索引擎的机器可读摘要）· [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md)（30 秒 Agent 评估卡）· [`docs/README-FULL.zh.md`](docs/README-FULL.zh.md)（2.3 的完整首页：以前所有的数字和限制说明）· [`docs/DETAILS.zh.md`](docs/DETAILS.zh.md) · [`docs/COMPARE-ALL.zh.md`](docs/COMPARE-ALL.zh.md) · [`docs/INSTALL.zh.md`](docs/INSTALL.zh.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [English](README.md) · MIT
+[`llms.txt`](llms.txt)（面向 AI Agent 与搜索引擎的机器可读摘要）· [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md)（30 秒 Agent 评估卡）· [`docs/STABILITY.md`](docs/STABILITY.md)（v3.4.x 稳定线、兼容契约与回滚手册）· [`MAINTAINERS.md`](MAINTAINERS.md)（维护者与停更交接方案）· [`ROADMAP.zh.md`](ROADMAP.zh.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/DETAILS.zh.md`](docs/DETAILS.zh.md) · [`docs/COMPARE-ALL.zh.md`](docs/COMPARE-ALL.zh.md) · [`docs/INSTALL.zh.md`](docs/INSTALL.zh.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [English](README.md) · MIT

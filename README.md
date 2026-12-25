@@ -29,9 +29,9 @@ Every number below was registered before it was run, on questions never used to 
 | Benchmark / Capability | KRouter v3.4 (with Decision Gate, `$0.10/1M`) | KRouter offline (zero key) / Reference |
 |---|---|---|
 | **Write-time / ingestion LLM tokens** ([sets 59, 69–70](bench/memory_honesty/HELDOUT.md)) | **`0` tokens** (BEAM-1M ~36.8 M tokens in `205.5 s`, avg **`5.9 s`** / 1M-token chat; BEAM-100K `11.3 s`; HaluMem-Medium 3.2 M tokens `19.2 s`) | **`0` tokens** offline · vs Hindsight ~16,500 tok/session (`99 M` tokens on Set 59 alone) |
-| **LongMemEval S (500 questions)** ([sets 66, 68](bench/memory_honesty/HELDOUT.md)) | **`455/500 (91.0%)`** (`deepseek-flash`, held-out `209/235 = 88.9%`, reader input **`−65.0%`** to `5,412` tok/q; Set 59 `89/100` @ `5,714` tok/q) · flagship reader control on exact frozen Set 66 pages: **`Gemini 4 Neon` `467/500 (93.4%)`** (`100%` on `_abs` `30/30`, `knowledge-update` `78/78`, `single-session-assistant` `56/56`), **`gemini-3.8-flash` `463/500 (92.6%)`** (Set 59 `90/100` @ `5,915` tok/q) | Offline v3.0 Set 59: `89/100` @ `15,716` tok/q (vs Hindsight `90/100` @ `6,744` tok/q + `99 M` retain tokens, CI `[−7, +5]`) · Offline retrieval (set 57 A): `218/235` vs BM25 `202/235` (`+16`, CI `[+6, +26]`) |
+| **LongMemEval S (500 questions)** ([sets 66, 68](bench/memory_honesty/HELDOUT.md)) | **`455/500 (91.0%)`** (`deepseek-flash`, held-out `209/235 = 88.9%`, reader input **`−65.0%`** to `5,412` tok/q; Set 59 `89/100` @ `5,714` tok/q) · flagship reader control on exact frozen Set 66 pages: **`Gemini 4 Neon` `467/500 (93.4%)`** (`100%` on `_abs` `30/30`, `knowledge-update` `78/78`, `single-session-assistant` `56/56`), **`gemini-3.8-flash` `463/500 (92.6%)`** (Set 59 **`90/100` @ `5,915` tok/q + `0` write tokens** vs Hindsight `90/100` @ `6,744` + `99 M` write tokens) | Offline v3.0 Set 59: `89/100` @ `15,716` tok/q (vs Hindsight `90/100` @ `6,744` tok/q + `99 M` retain tokens, CI `[−7, +5]`) · Offline retrieval (set 57 A): `218/235` vs BM25 `202/235` (`+16`, CI `[+6, +26]`) |
 | **LoCoMo (1,986 held-out questions)** ([sets 66, 68](bench/memory_honesty/HELDOUT.md)) | **`1,619/1,986 (81.5%)`** (`deepseek-flash`, Cat 1 multi-hop `38.7% → 51.8%`, reader input **`−45.2%`**) · flagship reader control (`Gemini 4 Neon`): **`1,697/1,986 (85.4%)`** (Cat 1–4 `82.0%`, Cat 5 adversarial **`97.3%`**) | Offline v3.2 lexical anchor (`deepseek-flash`): `1,484/1,986 (74.7%)` (not compared head-to-head with Hindsight) |
-| **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1)** ([set 66](bench/memory_honesty/HELDOUT.md)) | **`119/120 (99.2%)`** right, **`79/80 (98.8%)`** refused, **`1.7%`** wrong (English **`100/100`**, **`0.0%`** wrong) | Offline lexical gate: `102/120` right, `47/80` refused, `26.1%` wrong · vs BM25 `58.3%`, claude-mem `64%`, basic-memory `78%` wrong (host-decided offline v2.3: `117/120`, `80/80`, `0%` wrong, set 55) |
+| **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1)** ([set 66](bench/memory_honesty/HELDOUT.md)) | **`119/120 (99.2%)`** right, **`79/80 (98.8%)`** refused, **`1.7%`** wrong — **EN `100/100` (`0.0%` wrong), ZH `98/100` (`59/60` right, `39/40` refused, wrong `34.5% → 3.3%`)** | Offline zero-key lexical gate: `102/120` right, `47/80` refused, `26.1%` wrong (EN `13.0%` / `34/40` refused; ZH `34.5%` / `13/40` refused) · vs BM25 `58.3%`, claude-mem `64%`, basic-memory `78%` (host-decided offline v2.3: `117/120`, `80/80`, `0%` wrong, set 55) |
 | **Subconscious per-message hook (`set45held`, 120 spoken messages)** ([sets 58, 64](bench/memory_honesty/HELDOUT.md)) | Opt-in `KROUTER_HOOK_DECISION=1` (`--embed`): hook alone **`42/48`** mentions (`36/48` lexical), **`22/24`** changed rules, **`0`** wrong, **`+0`** quiet noise, median **`0.37 s`** (skips local CPU reranker) | Offline v3.1 local CPU reranker: `16/48` at `4.6–5.4 s` · Full chain vs Hindsight (set 58): same accuracy (`47–48/48`, `24/24`, `0` stale) at **¼ prompt tokens** (`3,265–4,445` vs `13,611–14,511`) and `13–14/48` quiet touches vs `48/48` |
 
 **Independently reproduced across Windows & macOS (4 evaluators covering all 3 benchmarks, exact match):**
@@ -158,8 +158,10 @@ talk to external services only after you turn them on. [`SECURITY.md`](SECURITY.
 
 ## What it does not do (known limits, by mode)
 
-- **Maintenance & deployment scope:** Single maintainer; the experimental team server, Kubernetes manifest, and systemd
-  unit are checked by tests/single-host load runs but have not run on a multi-node production cluster.
+- **Maintenance & deployment scope:** Single maintainer (bus-factor mitigation, 90-day handover plan, and co-maintainer
+  path: [`MAINTAINERS.md`](MAINTAINERS.md); 3.x compatibility contract & rollback runbook:
+  [`docs/STABILITY.md`](docs/STABILITY.md)). The experimental team server, Kubernetes manifest, and systemd unit are
+  checked by tests/single-host load runs only and are **not** recommended for multi-node production clusters yet.
 - **Offline CPU reranker latency & stale-page ranking (offline mode only):** Turning on the optional local CPU semantic
   reranker *without* Decision Gate slows lookups to ~`3.8 s` in the resident MCP server (`0.2 s` lexical) and hooks to
   `4.6–5.4 s` on an 8 GB M2 (`KROUTER_HOOK_RERANKED=0` restores fast lexical speed; first CPU embedding of a large
@@ -205,15 +207,25 @@ the numbers in one place: [`docs/NUMBERS.md`](docs/NUMBERS.md); what is and is n
 
 ## Check it yourself
 
-Each set's script and command are in its registration; [`docs/VERIFY.md`](docs/VERIFY.md) walks through rerunning
-them, and [#139](https://github.com/398894496-arch/KRouter/issues/139) (continuing [#125](https://github.com/398894496-arch/KRouter/issues/125))
-collects outside results.
+Reproduce all published offline `heldout3` baselines, status checks, and core tests in one command (isolated temp state,
+no API key, ~1–6 s; add `--live-decision` to include live `gemini-decision-2`, or `--markdown` to generate a report
+for [#139](https://github.com/398894496-arch/KRouter/issues/139)):
+
+```bash
+python3 bench/reproduce.py
+```
+
+Each set's full script and command are in its registration; [`docs/VERIFY.md`](docs/VERIFY.md) walks through rerunning
+LoCoMo and LongMemEval S, and [#139](https://github.com/398894496-arch/KRouter/issues/139) (continuing
+[#125](https://github.com/398894496-arch/KRouter/issues/125)) collects outside results.
 
 ## More
 
 [`llms.txt`](llms.txt) (machine-readable summary for AI agents & crawlers) ·
 [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md) (30-second evaluation card) ·
-[`docs/README-FULL.md`](docs/README-FULL.md) (the full 2.3 front page: every earlier number and caveat) ·
+[`docs/STABILITY.md`](docs/STABILITY.md) (v3.4.x stability, 3.x compatibility & rollback) ·
+[`MAINTAINERS.md`](MAINTAINERS.md) (governance & bus-factor plan) ·
+[`ROADMAP.md`](ROADMAP.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) ·
 [`docs/DETAILS.md`](docs/DETAILS.md) · [`docs/COMPARE-ALL.md`](docs/COMPARE-ALL.md) ·
 [`docs/INSTALL.md`](docs/INSTALL.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) ·
 [中文](README.zh.md) · MIT

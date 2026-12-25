@@ -1,33 +1,39 @@
-# Roadmap
+# Roadmap (v3.4.x Stabilization Phase)
 
-中文：[`ROADMAP.zh.md`](ROADMAP.zh.md) · back to the [README](README.md)
+中文：[`ROADMAP.zh.md`](ROADMAP.zh.md) · [Stability & Compatibility](docs/STABILITY.md) · [Maintainers](MAINTAINERS.md) · back to the [README](README.md)
 
-What is planned next, in no particular order and with no dates: nothing here is a promise, and an item is crossed out
-only when it ships and its [`CHANGELOG.md`](CHANGELOG.md) entry says so. What does not work yet is listed in the README
-under [What it does not do](README.md#what-it-does-not-do).
+From **v3.4.0 (2026-12-23)**, KRouter intentionally slows down new-feature releases to focus on **reliability,
+compatibility, independent verification, and community co-maintenance**. No item below is a date promise; items move to
+**Shipped** only after release and [`CHANGELOG.md`](CHANGELOG.md) documentation. Known limits live in
+[README → What it does not do](README.md#what-it-does-not-do-known-limits-by-mode).
 
-- **A better refusal rule.** A question about something near what the memory holds still gets an answer. The gate was
-  analysed twice and no rule beat it: set 14 on LongMemEval, and set 37, which tried 216 coverage rules on LongMemEval,
-  LoCoMo and our own sets and found the best refusing only 3 more within a 1-point loss of answers
-  ([`NUMBERS.md`](docs/NUMBERS.md)); a different kind of signal is needed.
-- **A public side-by-side evaluation.** Take part in a comparison someone else runs, with questions we did not write.
-- **Backfill everything after the install.** One command that brings in the whole history and distills it in batches,
-  instead of the newest 40 by default.
-- **Learning at the end of a session.** Have the session-end hook start the learning step, so it does not depend on the
-  agent calling a tool (in real sessions it almost never does).
-- **Lookup across languages.** A question in one language finding pages written in another.
-- **An optional local semantic layer.** Local embeddings were measured and not shipped
-  ([`DENSE-OPTIN.md`](docs/DENSE-OPTIN.md)); the question is whether one can be added without losing the refusals.
-- **npm.** Publish the JavaScript client (the Python package is on PyPI as `krouter-memory` since 2.2.1).
-- **Windows, by hand: the install and the apps.** The plugin's hooks were run on a real Windows 11 machine (2.2.0); the one-line install and the apps there were not.
-- **Fewer tokens on a large vault.** At 1,110 pages the defaults still bring 43 of 48 mentions (set 56), but a message costs the host 2.4 times the input tokens: the session index lists every title.
+## Current focus: v3.4.x stabilization & trust
 
-## Done
+1. **v3.4.x patch discipline & zero-surprise upgrades**
+   - Bi-weekly or on-demand patch releases (`3.4.1+`), adhering to the 3.x compatibility contract and rollback runbook in [`docs/STABILITY.md`](docs/STABILITY.md).
+2. **Fix the two verified v3.4 quality gaps (open for community PRs)**
+   - **Decision Gate keyword-query over-refusal (Set 67):** Avoid over-refusing space-separated keyword strings while preserving safety-trap refusals ([#144](https://github.com/398894496-arch/KRouter/issues/144), `help wanted` / `good first issue`).
+   - **Offline local reranker `DEAD_STATUS` handling (`#139` diagnostic):** Prevent the optional offline local cross-encoder from promoting superseded pages ahead of live rules while keeping history queries working ([#143](https://github.com/398894496-arch/KRouter/issues/143), `help wanted` / `good first issue`).
+3. **Complete remaining verification & real-world evidence**
+   - Finish full QA runs for **BEAM-100K** and **HaluMem-Medium** (currently paused at clean checkpoints awaiting quota reset) and land upstream MemoryBench adapter PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128).
+   - Add a **10,000-page accuracy** benchmark (latency is already measured to 50,000 pages; accuracy is currently measured up to 1,110 pages in Set 56) and rerun the **hook + host end-to-end** comparison with v3.4 `KROUTER_HOOK_DECISION=1`.
+   - Collect **Linux** and **end-to-end LoCoMo / LongMemEval S** third-party reproductions in [`#139`](https://github.com/398894496-arch/KRouter/issues/139).
+4. **Reduce bus factor & document long-term usage**
+   - Onboard at least one co-maintainer ([`MAINTAINERS.md`](MAINTAINERS.md) criteria: 2 merged behaviour PRs + 1 review).
+   - Collect **3+ public long-term (30+ day) real-world user setups** in GitHub Discussions ([`#145`](https://github.com/398894496-arch/KRouter/discussions/145)).
 
-- **PyPI** (2.2.1): `pip install krouter-memory`, published from each release by Trusted Publishing.
-- **The host decides from the pages** (2.3.0): the lookup's first five pages with their closest passages and the mention hook's candidate names go to the host model, on by default (set 55).
-- **Windows plugin hooks** (2.2.0): they reach a Python that runs, not the Store alias; run on a real Windows 11 machine.
-- **The knowledge base as a named layer** (2.1.0): `krouter kb add` declares a folder of reference
-  material; the receipt lists it apart under `knowledge_base:`, it sets no confidence, and when only it matches the
-  first line is `memory: none`; `krouter kb suggest` proposes folders, `krouter kb import` brings in PDF, Word and HTML
-  ([`CHANGELOG.md`](CHANGELOG.md)).
+## Later (after stabilization)
+
+- **Compact session index for 1,000+ page vaults:** Cut prompt-token overhead when a vault grows past 1,000 active pages (Set 56 showed 2.4x host input tokens at 1,110 pages).
+- **One-command batched history backfill:** Import and distill older sessions beyond the default 40 in resumable batches.
+- **Publish JS/TS client to npm** (Python `krouter-memory` is already on PyPI; official MCP Registry & GHCR Docker are live).
+- **Cross-language lookup** (query in English, hit Chinese notes and vice versa without requiring Decision Gate).
+- **Session-end automatic learning trigger** (remove dependence on the host agent invoking a tool explicitly).
+
+## Shipped (v2.1 – v3.4.0)
+
+- **v3.4.0 (2026-12-23):** Expanded Decision Gate (`K = 10`, date headers, decoupled multi-hop/preference prompts, skips local CPU reranker: `heldout3` `1.7%` wrong / EN `0.0%`, LongMemEval S `91.0% / 93.4%` with `−65%` reader tokens, LoCoMo `81.5% / 85.4%`), opt-in sub-second per-message hook gate (`0.37 s`, `42/48` mentions), Antigravity import & `agy` lane, zero-LLM BEAM-100K/1M & HaluMem-Medium ingestion + MemoryBench PR `#128`, 4 independent Win/macOS reproductions across all 3 benchmarks (`#125`, `#139`).
+- **v3.3.0 (2026-12-18):** Optional `gemini-decision-2` refusal gate & per-page filter with silent offline fallback (Set 62).
+- **v3.2.0 (2026-12-14):** Lexical anchor keeping best full-text hit in Top-3 (Set 61), resident worker idle reaping & memory cap, Cursor `exec-gate` path resolution fix (`#126`).
+- **v3.0.0 – v3.1.0 (2026-11-30):** Optional local semantic recall & reranking (`semantic.py setup`, CI across Linux/macOS/Windows), Hindsight head-to-head benchmarks (Sets 57–60).
+- **v2.1.0 – v2.3.0 (2026-11-11 – 2026-11-28):** Knowledge-base separation layer (`krouter kb`), PyPI `krouter-memory` Trusted Publishing, Windows Claude Code plugin hook fix (`#103`), host-decided lookup defaults (Set 55).
