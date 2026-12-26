@@ -1,7 +1,7 @@
 {
   "name": "krouter",
   "displayName": "KRouter",
-  "version": "3.4.0",
+  "version": "3.4.1",
   "description": "Zero-LLM-ingest plain-Markdown memory (Obsidian-compatible) for Claude Code & MCP: cites source pages, supersedes stale decisions, refuses when absent; optional sub-second v3.4 Decision Gate.",
   "author": { "name": "398894496-arch", "url": "https://github.com/398894496-arch" },
   "homepage": "https://github.com/398894496-arch/KRouter",

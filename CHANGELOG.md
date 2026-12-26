@@ -15,6 +15,22 @@ details.
 
 Nothing yet.
 
+## 3.4.1 — 2026-12-26
+
+First patch release on the **v3.4.x stabilization line**: fixes an offline receipt instruction contradiction and strict-mode passage leak found during an independent fresh-clone audit, fixes a minimal-container scheduler test failure, adds one-command offline reproduction and stability/rollback governance docs, and records completed zero-tuning full-set results on **BEAM-100K (400 Q)**, **BEAM-1M (700 Q, 100% held-out)**, and **HaluMem-Medium (20 users / 3,467 Q)**.
+
+### Fixed
+- **Offline receipt contradiction (`memory: none` vs `host_judge:`) & strict-mode passage leak (#147).** Previously, when the offline lexical gate refused a rephrased query while `KROUTER_ASK_HOST=1` still found candidate passages, `route_knowledge.py` printed `memory: none (say so instead of guessing)` directly above `host_judge: decide yourself from these passages`, and also emitted `_host_block` before returning in `KROUTER_STRICT=1` strict mode. Now `_host_block_lines()` is computed upfront and omitted under strict mode, knowledge-base-only hits, or external judge verdicts; non-strict lexical deferrals with candidate passages emit `memory: related` pointing to `host_judge:` (keeping the stable 3-state `memory: direct | related | none` contract and `sdk/krouter` compatibility). Updated MCP instructions (`mcp_server.py`) and added regression tests (`tests/test_answer_state.py`).
+- **Minimal Linux container scheduler test (#147).** `tests/test_install_english.py::test_a_crontab_that_cannot_run_does_not_break_the_install` now pops inherited `KROUTER_SKIP_TIMER=1` so `timer_took()` verifies real scheduler presence in containers without `systemd --user` or writable `crontab`.
+
+### Governance, Reproduction & Benchmarks
+- **v3.4.x stabilization contract & one-command reproduction (#146).** Added bilingual `docs/STABILITY.md` / `docs/STABILITY.zh.md` (bi-weekly/on-demand patch cadence, 3.x compatibility guarantees, experimental boundaries, 5-step upgrade/pin/rollback runbook), refreshed `ROADMAP.md` / `ROADMAP.zh.md`, and shipped `python3 bench/reproduce.py` (offline deterministic check of all `heldout3` baselines, status sync, and core tests, with `--live-decision` and `--markdown` for `#139`).
+- **Completed zero-tuning third-party benchmarks (sets 69–70; `0` write-time LLM tokens; declared subscription reader/judge models — disclosed separately from upstream `gpt-4o` tables):**
+  - **BEAM-100K (400 Q, `0` truncations, `Gemini 4 Neon` reader / `flash` judge):** unweighted 10-ability mean **`72.30%`** full 400 / **`72.35%`** held-out 380 (`abstention` **`100.0%`**, `preference_following` `88.96%`, `contradiction_resolution` `88.75%`/`90.13%`, `instruction_following` `84.38%`; honest weaknesses: `summarization` `49.30%`, `event_ordering` `32.86%`).
+  - **BEAM-1M (700 Q, 100% held-out, `0` truncations, uniform lightweight `flash` reader / `flash` judge):** `205.45 s` ingest (`0` write tokens) & `20.4 s` retrieval; unweighted 10-ability mean **`62.41%`** (`abstention` **`96.43%`**, `preference_following` **`80.48%`**, `contradiction_resolution` **`73.93%`**, `instruction_following` `67.92%`, `information_extraction` `62.64%`, `knowledge_update` `62.14%`, `multi_session_reasoning` `60.39%`; honest weaknesses: `summarization` `47.80%`, `temporal_reasoning` `45.36%`, `event_ordering` `27.00%`).
+  - **HaluMem-Medium (all 20 users / 3,467 Q, `0` missing):** **Correct `71.91%` (`2,493/3,467`)**, **Hallucination `19.30%` (`669`)**, **Omission `8.80%` (`305`)** — **`Memory Boundary` `95.65%` C / `4.35%` H / `0.00%` O** (`776/828 = 93.7%` refused at gate with `0` reader tokens), **`Basic Fact Recall` `78.55%`**, **`Memory Conflict` `75.42%` C / `3.90%` H**; honest weakness `Generalization & Application` `42.23%` C / `50.80%` H (`56.7%` of all hallucinations).
+- **Third-party macOS v3.4.0 verification & docs consistency (#141, #142, #147).** Recorded `@chenT-ops`'s exact Apple Silicon reproductions across Track A (`heldout3` local + `198/200 = 99.0%` live Decision Gate), Track B (LoCoMo 1,986 retrieval), and Track C (LongMemEval S 235 retrieval) in `#139`; added `llms.txt`, `robots.txt`, GitHub Pages sitemap/SEO, and 30-second agent evaluation card; unified Set 59 Hindsight judge citations (`89/100` same `deepseek-flash` judge vs `90/100` Sonnet 5.5 blind judge) and slimmed bilingual READMEs by ~38%.
+
 ## 3.4.0 — 2026-12-23
 
 ### Added
