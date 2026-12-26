@@ -1,6 +1,6 @@
 {
   "name": "dsh-krouter",
-  "version": "3.4.0",
+  "version": "3.4.1",
   "description": "Zero-LLM-ingest plain-Markdown memory & MCP server for coding agents (Claude Code, Codex, Cursor, DeepSeek Harness): cites source pages, supersedes stale rules, refuses when absent; optional local semantic recall & sub-second v3.4 Decision Gate.",
   "type": "module",
   "main": "extras/dsh/lib/index.js",

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "krouter-memory"
-version = "3.4.0"
+version = "3.4.1"
 description = "Zero-LLM-ingest plain-Markdown memory & MCP server for coding agents (Claude Code, Codex, Cursor): cites source pages, supersedes stale rules, refuses when absent."
 readme = "README.md"
 license = {text = "MIT"}
