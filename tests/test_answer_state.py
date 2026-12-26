@@ -88,6 +88,31 @@ def test_strict_mode_folds_related_into_none(vault):
     assert "recall: none" in text and "\nrecall:\n" not in text
     assert any(ln.startswith("related_pages: 02 经验与方法/值班交接.md") for ln in lines)
     assert _receipt(vault, LOCK_ALIAS, KROUTER_STRICT="1").startswith("memory: direct")  # 锁命中照答
+    assert "host_judge:" not in text  # 严格模式绝不把相关页正文通过 host_judge 泄出
+
+
+def test_lexical_refusal_with_host_passages_never_contradicts_itself(vault):
+    """When the lexical gate refuses a rephrased query but `host_judge` attaches candidate passages, the first line
+    must never tell the host `memory: none (say so instead of guessing)` while handing over passages below."""
+    # 换说法提问，词法门槛拒答但 gate=False 仍有候选页（含值班交接/发版流程）
+    q = "值班的时候如果碰上紧急事故怎么交接给下一个同事处理"
+    res = ri.recall(vault, q)
+    # 若该问句恰好没被词法门槛拦下，用更长改写确保进入词法拒答 + host_block 非空路径
+    if res.get("confidence") != "none":
+        q = "平时轮岗交接顺便请教一下公司内部报销审批周期和财务打款流程"
+        res = ri.recall(vault, q)
+    assert res.get("confidence") == "none"
+    text = _receipt(vault, q)
+    assert "host_judge:" in text
+    first = text.splitlines()[0]
+    assert first.startswith("memory: related") and "host_judge" in first
+    assert "follow host_judge instead of refusing outright" in text
+    # 关闭 host_judge 时回到纯净的 memory: none 且不附带段落
+    off = _receipt(vault, q, KROUTER_ASK_HOST="0")
+    assert off.splitlines()[0].startswith("memory: none") and "host_judge:" not in off
+    # 严格模式下即便有候选页也不出 host_judge 段落
+    strict_text = _receipt(vault, q, KROUTER_STRICT="1")
+    assert strict_text.splitlines()[0].startswith("memory: none") and "host_judge:" not in strict_text
 
 
 def test_strict_switch_file_and_env_priority(vault, monkeypatch):

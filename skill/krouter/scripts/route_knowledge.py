@@ -508,9 +508,12 @@ def bounded_search(scope: Path, vault: Path, map_path: Path, route: str, query: 
         print("open_page: only the top recall hit, and only if its how does not close the question")
         _host_block(vault, query, res)
         return
+    host_lines = _host_block_lines(vault, query, res, strict=strict, kb_only=(_ri is not None and _ri.kb_only(res)))
+    host_review = bool(host_lines) and not folded
     if _ri is not None:
-        # 记忆里没有（只有知识库对得上时这一行这样说）；严格模式下「只有相关的页」也走这里
-        print(_ri.state_line(vault, res, query, strict=strict))
+        # 记忆里没有（只有知识库对得上时这一行这样说）；严格模式下「只有相关的页」也走这里；
+        # 非严格且词法门槛交由下方 host_judge 复核时，首行用 related 避免「上面喊 none、下面贴段落」的自相矛盾
+        print(_ri.state_line(vault, res, query, strict=strict, host_review=host_review))
         if res and res.get("judge_note"):
             print(res["judge_note"])
     emit_receipt(scope, "bounded-literal-search-complete", route, query, vault, map_path)
@@ -521,31 +524,40 @@ def bounded_search(scope: Path, vault: Path, map_path: Path, route: str, query: 
     if res is not None:
         if res.get("asked"):
             print(_ri.ASKED_NOTE.format(pages=", ".join(res["asked"][:2])))
-        print("recall: none (no page covers enough of the question; do not guess)")
+        if host_review:
+            print("recall: none (lexical gate deferred to host_judge below; follow host_judge instead of refusing outright)")
+        else:
+            print("recall: none (no page covers enough of the question; do not guess)")
         if os.environ.get("KROUTER_NEAREST") == "1" and not folded:
             print_nearest(vault, query)
         if folded:
             print(_ri.RELATED_PAGES[_ri._note_lang(vault, query)].format(pages="; ".join(_ri.page_list(res))))
         _ri.print_kb(vault, res, query, 2)
-    _host_block(vault, query, res)
     if folded:
-        return  # 相关页已经点名，不再把字面检索的原文行当结果打出来
+        return  # 相关页已经点名，不再把字面检索的原文行或 host_judge 段落打出来
+    for line in host_lines:
+        print(line)
     # 索引这次没用上（recall 抛了错）就别拿它挑候选页：它可能缺页或过期，整个范围照老办法扫
     md_search(query, scope, vault=vault if res is not None else None, skip=(res or {}).get("asked") or [])
 
 
-def _host_block(vault: Path, query: str, res: dict | None) -> None:
+def _host_block_lines(vault: Path, query: str, res: dict | None, strict: bool = False,
+                      kb_only: bool = False) -> list[str]:
     """`KROUTER_ASK_HOST` (on by default): the first pages with their closest passages, for the host to decide from;
-    not printed when `KROUTER_ASK_JUDGE`'s reader already decided (`ask_reader.py`)."""
-    if res and res.get("judged"):
-        return
+    omitted in strict mode, for knowledge-base-only hits, or when `KROUTER_ASK_JUDGE`/Decision Gate already decided."""
+    if strict or kb_only or (res and res.get("judged")):
+        return []
     try:
         import ask_reader
 
-        for line in ask_reader.host_block(vault, query):
-            print(line)
+        return list(ask_reader.host_block(vault, query))
     except Exception:  # noqa: BLE001
-        pass
+        return []
+
+
+def _host_block(vault: Path, query: str, res: dict | None) -> None:
+    for line in _host_block_lines(vault, query, res):
+        print(line)
 
 
 NEAREST_MAX = 5
