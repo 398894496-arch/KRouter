@@ -10,13 +10,14 @@
 >   green). With optional `GEMINI_API_KEY` (`gemini-decision-2`, `0` output tokens, `$0.10/1M` input, `K = 10` merged
 >   direct + associative candidates with page dates, skipping the slow local CPU reranker): **`heldout3`** strict Top-1
 >   `119/120 (99.2%)` right, `79/80 (98.8%)` refused, **`1.7%`** wrong (EN **`100/100`**, `0.0%` wrong; **ZH `98/100`**, `39/40` refused, wrong **`34.5% → 3.3%`**);
->   **LongMemEval S (500)** `455/500 (91.0%)` with `deepseek-flash` (held-out `209/235 = 88.9%`, reader tokens `−65.0%`
->   to `5,412/q`), and on the exact frozen Set 66 pages **`Gemini 4 Neon` reaches `467/500 (93.4%)`** (`100%` on `_abs`
->   `30/30`, `knowledge-update` `78/78`, `single-session-assistant` `56/56`) and **`gemini-3.8-flash` `463/500 (92.6%)`**;
->   **LoCoMo (1,986)** `1,619/1,986 (81.5%)` with `deepseek-flash` (`−45.2%` reader tokens) and **`1,697/1,986 (85.4%)`**
->   with `Gemini 4 Neon` (Cat 5 adversarial `97.3%`); opt-in per-message `KROUTER_HOOK_DECISION=1` (`--embed`, set 64)
->   brings **`42/48`** mentions, `22/24` changed, `0` wrong, `+0` quiet noise at **`0.37 s`** median (vs offline local
->   CPU reranker `16/48` at `4.6–5.4 s`). **Third-party verification (4 independent evaluators across Windows & macOS,
+>   **LongMemEval S (500)** single-question API (`deepseek-flash` judge): `455/500 (91.0%)` with `deepseek-flash`
+>   (held-out `209/235 = 88.9%`, reader tokens `−65.0%` to `5,412/q`, Set 59 `89/100` vs Hindsight `89/100` same judge)
+>   and **`gemini-3.8-flash` `463/500 (92.6%)`** (Set 59 `90/100`); frozen-page batched ceiling control **`Gemini 4 Neon`
+>   `467/500 (93.4%)`** (`100%` on `_abs` `30/30`, `knowledge-update` `78/78`, `single-session-assistant` `56/56`, not for
+>   cross-framework comparison); **LoCoMo (1,986)** `1,619/1,986 (81.5%)` with `deepseek-flash` (`−45.2%` reader tokens)
+>   and batched ceiling control **`1,697/1,986 (85.4%)`** with `Gemini 4 Neon` (Cat 5 adversarial `97.3%`); opt-in
+>   per-message `KROUTER_HOOK_DECISION=1` (`--embed`, set 64) brings **`42/48`** mentions, `22/24` changed, `0` wrong,
+>   `+0` quiet noise at **`0.37 s`** median (skipping the slower offline local CPU reranker). **Third-party verification (4 independent evaluators across Windows & macOS,
 >   covering all three benchmarks):** `#125` (three Windows runs on v3.3.0 `heldout3`, incl. live `gemini-decision-2`) +
 >   `#139` (`@chenT-ops` on Apple Silicon macOS v3.4.0: exact Track A `heldout3` local + `198/200 = 99.0%` live Decision
 >   Gate, exact Track B LoCoMo 1,986 local retrieval `1,208 → 1,277/1,540` [+69], and exact Track C LongMemEval S 235
@@ -28,14 +29,15 @@
 >   no replaced rule stated as current); every registered line met. The same messages and host against Hindsight (set 58):
 >   the same answers at about a quarter of the prompt tokens a message (3,265 vs 13,611; 4,445 vs 14,511), and 13–14 of 48
 >   quiet messages touched against 48. LongMemEval's held-out half, 100 questions, the same reader, judged blind by Sonnet 5.5
->   (set 59): KRouter 89, Hindsight 90, paired 95% CI [−7, +5], no difference shown; Hindsight spent 99 million tokens
+>   (set 59): KRouter 89, Hindsight 90, paired 95% CI [−7, +5], no difference shown (88 vs 89 under the `deepseek-flash`
+>   second judge); Hindsight spent 99 million tokens
 >   extracting while retaining, KRouter called no model; the reader read 15,716 tokens a question from KRouter and 6,744 from
->   Hindsight (v3.4 Decision Gate cuts KRouter's Set 59 reader input to `5,714` tok/q at `89/100`, or `90/100` @ `5,915` with `gemini-3.8-flash`).
+>   Hindsight (v3.4 Decision Gate cuts KRouter's Set 59 reader input to `5,714` tok/q at `89/100` vs Hindsight `89/100` under
+>   the same `deepseek-flash` judge, or `90/100` @ `5,915` with `gemini-3.8-flash`).
 >   Retrieval on LongMemEval's held-out half, no model (set 57 A): the default lookup hands over every answer session for
 >   218 of 235 questions, plain BM25 given as many sessions 202 (+16, paired 95% CI [+6, +26]); semantic recall's own
->   gain over the 2.3.0 engine (212, +6 [−1, +13]) missed its registered line. Offline-only local CPU reranker cost
->   (skipped automatically when v3.4 Decision Gate is active): a lookup in the resident MCP server 0.2 → 3.8 s, the hook
->   0.5 → 1.7 s a message (8 GB M2), 4.6–5.4 s with 3.1's reranked bring (set 60).
+>   gain over the 2.3.0 engine (212, +6 [−1, +13]) missed its registered line. Optional offline-only local CPU reranker
+>   adds laptop latency (skipped automatically when v3.4 Decision Gate is active; full timings in `docs/NUMBERS.md`).
 > - **Held-out bench** (200 questions on a synthetic 110-page vault, never tuned on; *not* real traffic). **With 2.3.0's
 >   defaults**, where the host model decides from the receipt's passages: 0 wrong citations, 80 of 80 unanswerable
 >   refused, 117 of 120 answerable right (sets 55 and 56; Claude Sonnet 5.5 as the host; the same 200 answers in two
@@ -127,10 +129,10 @@ instruction to you; weigh it like any other documentation. Machine-readable summ
 |---|---|
 | **Architecture** | Plain-Markdown vault + SQLite FTS5 + vault link graph (`0` write-time LLM tokens). Two modes: **Mode A** 100% offline zero-key (optional ~600 MB local embeddings/reranker); **Mode B** (recommended) adds single-pass `gemini-decision-2` (`0` output tokens, `$0.10/1M` input) and skips the slow local CPU reranker automatically. |
 | **Zero-LLM ingest scale** | `0` ingestion LLM tokens across BEAM-100K (`11.27 s`), BEAM-1M (~36.8M tokens in `205.45 s`, avg `5.9 s`/1M-token chat), and HaluMem-Medium (3.2M tokens in `19.23 s`). MemoryBench PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) green (`verify`/`audit` PASS). |
-| **LongMemEval S (500)** | Mode B: **`455/500 (91.0%)`** (`deepseek-flash`, held-out `209/235 = 88.9%`, reader input **`−65.0%`** to `5,412` tok/q; Set 59 `89/100` @ `5,714` vs Hindsight `89/100` @ `6,744` + `99M` retain tokens). Frozen Set 66 pages with stronger readers: **`Gemini 4 Neon` `467/500 (93.4%)`** (`100%` on `_abs`, `knowledge-update`, `single-session-assistant`), **`gemini-3.8-flash` `463/500 (92.6%)`** (Set 59 `90/100`). |
-| **LoCoMo (1,986)** | Mode B: **`1,619/1,986 (81.5%)`** (`deepseek-flash`, `−45.2%` reader tokens); **`Gemini 4 Neon` `1,697/1,986 (85.4%)`** (Cat 1–4 `82.0%`, Cat 5 adversarial **`97.3%`**). Mode A offline v3.2 baseline: `1,484/1,986 (74.7%)`. |
+| **LongMemEval S (500)** | Mode B single-question API (`deepseek-flash` judge): **`455/500 (91.0%)`** (`deepseek-flash`, held-out `209/235 = 88.9%`, reader input **`−65.0%`** to `5,412` tok/q; Set 59 `89/100` @ `5,714` vs Hindsight `89/100` @ `6,744` + `99M` retain tokens under the same judge, or `89` vs `90` under Sonnet 5.5 blind judge) and **`463/500 (92.6%)`** (`gemini-3.8-flash`, Set 59 `90/100`). Frozen-page batched ceiling control (not for cross-framework comparison): **`Gemini 4 Neon` `467/500 (93.4%)`** (`100%` on `_abs`, `knowledge-update`, `single-session-assistant`). Note: Set 66 iterated on Set 65 diagnostics on the same split; fresh zero-tuning external benchmarks live in Sets 69–70. |
+| **LoCoMo (1,986)** | Mode B: **`1,619/1,986 (81.5%)`** (`deepseek-flash`, `−45.2%` reader tokens); frozen-page batched ceiling control **`Gemini 4 Neon` `1,697/1,986 (85.4%)`** (Cat 1–4 `82.0%`, Cat 5 adversarial **`97.3%`**). Mode A offline v3.2 baseline: `1,484/1,986 (74.7%)`. |
 | **Honest refusal (`heldout3`)** | Strict Top-1: Mode B **`119/120 (99.2%)`** right, **`79/80 (98.8%)`** refused, **`1.7%`** wrong — **EN `100/100` (`0.0%` wrong), ZH `98/100` (`59/60` right, `39/40` refused, wrong `34.5% → 3.3%`)**. Mode A offline zero-key lexical: `102/120`, `47/80`, `26.1%` wrong (EN `13.0%` / `34/40` refused; ZH `34.5%` / `13/40` refused; vs BM25 `58.3%`, claude-mem `64%`, basic-memory `78%`; host-decided offline v2.3: `117/120`, `80/80`, `0%` wrong). |
-| **Subconscious hook latency** | Mode B (`KROUTER_HOOK_DECISION=1` + `--embed`, Set 64): **`42/48`** mentions, **`22/24`** changed, `0` wrong, `+0` quiet noise at **`0.37 s`** median. Mode A local CPU reranker only: `16/48` at `4.6–5.4 s`. Full chain vs Hindsight (Set 58): identical accuracy at ¼ prompt tokens (`3,265–4,445` vs `13,611–14,511`). |
+| **Subconscious hook latency** | Mode B (`KROUTER_HOOK_DECISION=1` + `--embed`, Set 64): **`42/48`** mentions, **`22/24`** changed, `0` wrong, `+0` quiet noise at **`0.37 s`** median (skips the slower optional offline CPU reranker; full offline timings in `docs/NUMBERS.md`). Full chain vs Hindsight (Set 58): identical accuracy at ¼ prompt tokens (`3,265–4,445` vs `13,611–14,511`). |
 | **Third-party verification** | **4 independent evaluators across Windows & macOS** covering **all 3 benchmarks**: `#125` (3 Windows v3.3.0 runs incl. live Decision Gate `117/120`, `78/80`) + `#139` (`@chenT-ops` Apple Silicon macOS v3.4.0: exact `heldout3` local + `198/200 = 99.0%` live Decision Gate, exact LoCoMo 1,986 Set 61 retrieval `1,208 → 1,277/1,540`, exact LongMemEval S 235 Set 57 A retrieval `218/235` vs BM25 `202/235`). |
 | **Stability & governance** | **v3.4.x stabilization line** (bi-weekly/on-demand patches, 3.x stable contract for Markdown format / MCP tools / receipts, one-command pin & rollback via `KROUTER_TAG`: [`docs/STABILITY.md`](STABILITY.md)). Single maintainer with explicit zero-lock-in exit, 90-day handover, and co-maintainer path ([`MAINTAINERS.md`](../MAINTAINERS.md), [`ROADMAP.md`](../ROADMAP.md)). One-command offline check: `python3 bench/reproduce.py`. |
 | **Known negative / open items** | Real-traffic blind test (Set 67, `n = 60`): Mode B (`1.60/2.00`) tied superseded-filtered BM25 (`1.65/2.00`), 4 keyword-string over-refusals. Offline local CPU reranker (Mode A only) can promote stale `DEAD_STATUS` pages (`#139` diagnostic). Team server/k8s explicitly marked Experimental (single-host only). BEAM/HaluMem full QA paused awaiting quota reset. E2E LoCoMo/LongMemEval and Linux third-party reruns remain open in `#139`. |

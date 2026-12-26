@@ -425,6 +425,7 @@ def test_a_crontab_that_cannot_run_does_not_break_the_install(tmp_path):
         "    return _real(self, args, *a, **kw)\n"
         "subprocess.Popen.__init__ = _deny\n", encoding="utf-8")
     env = _env(tmp_path)
+    env.pop("KROUTER_SKIP_TIMER", None)  # 必须撤掉测试跳过标记，否则无 systemd 的精简容器里 timer_took() 会误报 True
     env["PATH"] = f"{fake}:{env['PATH']}"
     env["PYTHONPATH"] = str(site)
     res, out = _boot(env, "--lang", "en")

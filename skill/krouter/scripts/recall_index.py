@@ -1002,6 +1002,8 @@ STATE_LINE = {
     "en": {
         "direct": "memory: direct (your memory states this: answer from the page below and cite it)",
         "related": "memory: related (your memory has no direct answer to this, only related pages. " + RELATED_USE["en"] + ")",
+        "host_review": ("memory: related (wording gate found no direct match; check host_judge below. "
+                        + RELATED_USE["en"] + ")"),
         "none": "memory: none (your memory has nothing on this: say so instead of guessing)",
         "strict": ("memory: none (strict mode: your memory has no direct answer to this; the related pages are named on "
                    "one line below, not as evidence)"),
@@ -1009,6 +1011,8 @@ STATE_LINE = {
     "zh": {
         "direct": "memory: direct（你的记忆里有直接依据：按下面这一页回答，并注明出处）",
         "related": "memory: related（你的记忆里没有这件事的直接答案，只有相关的页。" + RELATED_USE["zh"] + "）",
+        "host_review": ("memory: related（字面门槛未直接对上，请按下面的 host_judge 段落判断。"
+                        + RELATED_USE["zh"] + "）"),
         "none": "memory: none（你的记忆里没有这件事：直说，不要猜）",
         "strict": "memory: none（严格模式：你的记忆里没有这件事的直接答案；相关的页在下面一行点名，不作为依据）",
     },
@@ -1047,12 +1051,17 @@ def strict_on(vault: Path | None) -> bool:
     return False
 
 
-def state_line(vault: Path, res: dict | None, query: str, locked: bool = False, strict: bool = False) -> str:
+def state_line(vault: Path, res: dict | None, query: str, locked: bool = False, strict: bool = False,
+               host_review: bool = False) -> str:
     """The receipt's first line: what the memory has on the question, in the vault's language."""
     lang = _note_lang(vault, query)
     state = answer_state(res, locked)
     if state == "none":
-        return MEMORY_NONE[lang] if kb_only(res) else STATE_LINE[lang]["none"]
+        if kb_only(res):
+            return MEMORY_NONE[lang]
+        if host_review and not strict:
+            return STATE_LINE[lang]["host_review"]
+        return STATE_LINE[lang]["none"]
     if state == "related" and strict:
         return STATE_LINE[lang]["strict"]
     return STATE_LINE[lang][state]
