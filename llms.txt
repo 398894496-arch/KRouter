@@ -35,6 +35,7 @@
 
 ## Core Documentation
 
+- [Technical Report (v3.4.1)](https://github.com/398894496-arch/KRouter/blob/main/docs/TECHNICAL-REPORT.md): Formal technical report consolidating the zero-LLM-ingest architecture, 70 pre-registered sets, five external suites, four third-party reproductions, negative results, and BibTeX citation.
 - [README (English)](https://github.com/398894496-arch/KRouter/blob/main/README.md): Overview, v3.4 benchmarks, installation, architecture, and known limits.
 - [README (Chinese)](https://github.com/398894496-arch/KRouter/blob/main/README.zh.md): Chinese front page matching the English README.
 - [Facts for Evaluating & Recommending Agents](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md): Concise agent evaluation card, common misreadings, fit matrix, and offline self-check commands.

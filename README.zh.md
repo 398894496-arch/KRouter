@@ -1,5 +1,7 @@
 # KRouter
 
+[![KRouter MCP server](https://glama.ai/mcp/servers/398894496-arch/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [技术报告（英文完整版 `v3.4.1`）](docs/TECHNICAL-REPORT.md) · [English](README.md)
+
 **给你的编程 Agent 一个下意识：你提到以前定过的事，它自己就想起来。**
 
 面向 Claude Code、Codex、Cursor、Claude Desktop 和任何 MCP 应用的本地纯 Markdown 记忆。每个回答都标出处页；库里没有就直说没有。**写入阶段 `0` LLM token**、不要服务器、开箱 100% 纯离线可用——配置可选 Google AI Studio key 即可开启亚秒级 **v3.4 Decision Gate**（`0` 输出 token，`$0.10 / 百万输入 token`）。
@@ -13,6 +15,8 @@
 > **agent：** 这确实烦人。需要我帮你写条报修消息吗？
 
 你只是顺口提了一句，KRouter 认出了一条你定过的规则并递给 agent；第二句跟记忆无关，什么都没注入。（真实回复，Claude Sonnet 5.5，2026-11-10；[完整回执](docs/README-FULL.zh.md#krouter)。）
+
+![KRouter v3.4.1 三幕演示：改规自动取代、精准溯源与拒答、纯 Markdown 零锁死](docs/img/demo.gif)
 
 ## 快速上手（选最顺手的方式）
 
@@ -115,4 +119,4 @@ python3 bench/reproduce.py
 
 ## 更多
 
-[`llms.txt`](llms.txt) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md) · [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) · [`docs/STATUS.zh.md`](docs/STATUS.zh.md) · [`docs/STABILITY.md`](docs/STABILITY.md) · [`MAINTAINERS.md`](MAINTAINERS.md) · [`ROADMAP.zh.md`](ROADMAP.zh.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/VERIFY.md`](docs/VERIFY.md) · [`docs/DETAILS.zh.md`](docs/DETAILS.zh.md) · [`docs/INSTALL.zh.md`](docs/INSTALL.zh.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [English](README.md) · MIT
+[`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md) · [`llms.txt`](llms.txt) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md) · [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) · [`docs/STATUS.zh.md`](docs/STATUS.zh.md) · [`docs/STABILITY.md`](docs/STABILITY.md) · [`MAINTAINERS.md`](MAINTAINERS.md) · [`ROADMAP.zh.md`](ROADMAP.zh.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/VERIFY.md`](docs/VERIFY.md) · [`docs/DETAILS.zh.md`](docs/DETAILS.zh.md) · [`docs/INSTALL.zh.md`](docs/INSTALL.zh.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [Glama MCP](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [English](README.md) · MIT
