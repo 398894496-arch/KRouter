@@ -3,6 +3,8 @@
 <!-- mcp-name: io.github.398894496-arch/krouter -->
 
 [![KRouter MCP server](https://glama.ai/mcp/servers/398894496-arch/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [Technical Report (`v3.4.1`)](docs/TECHNICAL-REPORT.md) · [中文](README.zh.md)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-398894496-arch-krouter-788c46a6/badge.svg)](https://www.tensorblock.co/mcp/servers/github-398894496-arch-krouter-788c46a6)
+
 
 **Your coding agent's subconscious: mention something you settled before, and it comes to mind.**
 

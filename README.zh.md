@@ -1,6 +1,8 @@
 # KRouter
 
 [![KRouter MCP server](https://glama.ai/mcp/servers/398894496-arch/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [技术报告（英文完整版 `v3.4.1`）](docs/TECHNICAL-REPORT.md) · [English](README.md)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-398894496-arch-krouter-788c46a6/badge.svg)](https://www.tensorblock.co/mcp/servers/github-398894496-arch-krouter-788c46a6)
+
 
 **给你的编程 Agent 一个下意识：你提到以前定过的事，它自己就想起来。**
 
