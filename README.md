@@ -2,6 +2,8 @@
 
 <!-- mcp-name: io.github.398894496-arch/krouter -->
 
+[![KRouter MCP server](https://glama.ai/mcp/servers/398894496-arch/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [Technical Report (`v3.4.1`)](docs/TECHNICAL-REPORT.md) · [中文](README.zh.md)
+
 **Your coding agent's subconscious: mention something you settled before, and it comes to mind.**
 
 Local, plain-Markdown memory for Claude Code, Codex, Cursor, Claude Desktop and any MCP app. Every answer names its
@@ -20,6 +22,8 @@ Gate** (`0` output tokens, `$0.10 / 1M` input).
 You mentioned it in passing; KRouter recognised a settled rule and handed the agent that page. The second remark
 touches nothing in memory, so nothing was injected. (Real replies, Claude Sonnet 5.5, 2026-11-10;
 [full receipt](docs/README-FULL.md#krouter).)
+
+![KRouter v3.4.1 demo — write & supersede, cite & refuse, plain Markdown](docs/img/demo.gif)
 
 ## Quick start (pick your path)
 
@@ -130,4 +134,4 @@ python3 bench/reproduce.py
 
 ## More
 
-[`llms.txt`](llms.txt) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md) · [`docs/NUMBERS.md`](docs/NUMBERS.md) · [`docs/STATUS.md`](docs/STATUS.md) · [`docs/STABILITY.md`](docs/STABILITY.md) · [`MAINTAINERS.md`](MAINTAINERS.md) · [`ROADMAP.md`](ROADMAP.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/VERIFY.md`](docs/VERIFY.md) · [`docs/DETAILS.md`](docs/DETAILS.md) · [`docs/INSTALL.md`](docs/INSTALL.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [中文](README.zh.md) · MIT
+[`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md) · [`llms.txt`](llms.txt) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md) · [`docs/NUMBERS.md`](docs/NUMBERS.md) · [`docs/STATUS.md`](docs/STATUS.md) · [`docs/STABILITY.md`](docs/STABILITY.md) · [`MAINTAINERS.md`](MAINTAINERS.md) · [`ROADMAP.md`](ROADMAP.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/VERIFY.md`](docs/VERIFY.md) · [`docs/DETAILS.md`](docs/DETAILS.md) · [`docs/INSTALL.md`](docs/INSTALL.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [Glama MCP](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [中文](README.zh.md) · MIT
