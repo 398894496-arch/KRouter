@@ -175,7 +175,7 @@ def test_an_idle_worker_is_closed_and_the_next_lookup_starts_a_new_one(vault, mo
     pool = mcp_server.POOLS[str(vault)]
     first = pool.started[0]
     deadline = time.monotonic() + 15
-    while pool.count() and time.monotonic() < deadline:
+    while (pool.count() or first.proc.poll() is None) and time.monotonic() < deadline:
         time.sleep(0.2)
     assert pool.count() == 0 and first.proc.poll() is not None  # 闲了就关，进程真的退了
     text, err = mcp_server._route("search", "what port does the api use", None)
