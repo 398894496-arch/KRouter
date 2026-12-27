@@ -16,3 +16,9 @@ build/
 dist/
 *.egg-info/
 dist-release/
+
+# Local working archive & test artifacts
+.local-archive/
+.coverage
+KRouter-test.mcpb
+KRouter-test-data/

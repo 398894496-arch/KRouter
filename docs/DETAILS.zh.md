@@ -1,56 +1,35 @@
 # KRouter 详细说明
 
 <!-- krouter-status:start (source: docs/STATUS.zh.md; run scripts/sync_status.py) -->
-> **`main` 的当前状态（最新发布版 v3.4.1，2026-12-26）：测过什么，没测过什么。** 一行安装拿到的是最新发布版；
-> CHANGELOG.md 里「Unreleased」下的改动只在 `main` 上。给评估 agent 的全部事实和出处：
-> [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md)。
-> - **v3.4.1 核心实测（2026-12-26；第 64–70 套，跑前预登记；注：第 66 套基于第 65 套诊断迭代，严格零调参新题见第 69–70 套）：** 零 LLM 入库（写入 `0` token；BEAM-1M 约 3,678 万 token 入库 `205.5 秒`，每段百万 token 对话均值 `5.9 秒`；BEAM-100K `11.3 秒`；HaluMem-Medium 320 万 token `19.2 秒`；MemoryBench PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) CI 全绿）。**严格零调参第三方全量盲测**（`Gemini 4 Neon` 读题 + 订阅 `flash` 裁判，与上游 `gpt-4o` 表口径不同、不跨表硬比）：**BEAM-100K（400 题）** 全量 `72.30%` / 留出 380 题 `72.35%`（`abstention 100.0%`；短板 `summarization 49.30%`、`event_ordering 32.86%`）；**HaluMem-Medium（全量 20 用户 / 3,467 题）** **`71.91%` 正确 / `19.30%` 幻觉 / `8.80%` 遗漏**（`Memory Boundary` **`95.65%`** 正确 / `4.35%` 幻觉 / `0.00%` 遗漏，`93.7%` 检索层 0 读题 token 直拒；`Memory Conflict` `75.42%` 正确 / `3.90%` 幻觉；短板 `Generalization & Application` `42.23%` 正确 / `50.80%` 幻觉）；**BEAM-1M（700 题 100% 留出，统一轻量 `flash` 读题 / `flash` 裁判）** **`62.41%`**（`abstention` **`96.43%`**、`preference_following` `80.48%`、`contradiction_resolution` `73.93%`；短板 `summarization 47.80%`、`temporal_reasoning 45.36%`、`event_ordering 27.00%`）。配可选 `GEMINI_API_KEY` 开启 Decision Gate（`gemini-decision-2`，`0` 输出 token，`$0.10/1M` 输入，`K = 10` 合并直接+联想候选并透传日期，自动跳过慢速本地 CPU 重排）：**`heldout3`** 严格 Top-1 `119/120（99.2%）` 答对、`79/80（98.8%）` 拒答、**`1.7%`** 错引（英文 **`100/100`**、`0.0%` 错引；**中文 `98/100`**、`39/40` 拒答、错引 **`34.5% → 3.3%`**）；**LongMemEval S（500 题）** 单题 API（`deepseek-flash` 裁判）：`deepseek-flash` `455/500（91.0%）`（留出半 `209/235 = 88.9%`，读题输入 `−65.0%` 至 `5,412` tok/题，第 59 套 `89/100` 对同裁判 Hindsight `89/100`）、**`gemini-3.8-flash` `463/500（92.6%）`**（第 59 套 `90/100`），沿用第 66 套冻结选页的批读上限对照 **`Gemini 4 Neon` `467/500（93.4%）`**（`_abs` `30/30`、`knowledge-update` `78/78`、`single-session-assistant` `56/56`，不宜跨框架硬比）；**LoCoMo（1,986 题）** `deepseek-flash` `1,619/1,986（81.5%）`（读题输入 `−45.2%`），批读上限对照 **`Gemini 4 Neon` `1,697/1,986（85.4%）`**（第 5 类对抗 `97.3%`）；可选每句 `KROUTER_HOOK_DECISION=1`（`--embed`，第 64 套）带出 **`42/48`** 提及、`22/24` 改主意、`0` 错页、`+0` 安静打扰，中位 **`0.37 秒`**（自动跳过较慢的纯离线本地 CPU 重排）。**第三方跨平台复现（4 位评测者，覆盖 Windows 与 macOS 及全部三大基准）：** `#125`（3 份 Windows v3.3.0 `heldout3` 含实时 `gemini-decision-2`）+ `#139`（`@chenT-ops` Apple Silicon macOS v3.4.0：逐题零误差复现 Track A `heldout3` 本地 + 实时 `198/200 = 99.0%`、Track B LoCoMo 1,986 本地检索 `1,208 → 1,277/1,540` [+69]、Track C LongMemEval S 235 留出半检索 `218/235` 对 BM25 `202/235` [+16]）。LoCoMo / LongMemEval S 端到端及 Linux 平台仍开放外部复现（`#139`）。
-> - **纯离线基线下的下意识（3.0/3.1，2026-11-30，留出数据、先登记再跑）：** 可选的本地语义召回和段落重排（`semantic.py setup`，约 600 MB 模型）。
->   第 45 套留出半（第 57 套 B，宿主 `deepseek-flash`）：宿主拿到的候选里有正确页 51 → 65 / 72，宿主的回答不变（提及说对 47–48 / 48，
->   改过的规则 24 / 24，0 次把旧规则当现行规则），登记的标准全部过线。同样的消息和宿主，对 Hindsight（第 58 套）：回答一样，
->   每句输入 token 约为它的四分之一（3,265 对 13,611；4,445 对 14,511），48 句无关消息它插手 48 句、KRouter 13–14 句。
->   LongMemEval 留出半 100 题，同一读题模型，Sonnet 5.5 盲判（第 59 套）：KRouter 89、Hindsight 90，配对 95% 置信区间 [−7, +5]，没分出差别（`deepseek-flash` 第二裁判为 88 对 89）；
->   Hindsight 存库时抽取花了 9,900 万 token，KRouter 不调模型；读题时 KRouter 每题 15,716 token、Hindsight 6,744（开启 v3.4 Decision Gate 后 KRouter 在第 59 套读题输入降至每题 `5,714` token，同 `deepseek-flash` 裁判为 `89/100` 对 Hindsight `89/100`，`gemini-3.8-flash` 达 `90/100` @ `5,915`）。
->   LongMemEval 留出半只看检索、不调模型（第 57 套 A）：默认查询 235 题里 218 题把答案会话交齐，给同样多会话的纯 BM25 202 题（+16，配对 95% 置信区间 [+6, +26]）；语义召回本身对 2.3.0 引擎（212）+6 [−1, +13]，没过登记的线。
->   可选纯离线本地 CPU 重排会明显增加笔记本延迟（开启 v3.4 Decision Gate 时自动跳过；详细耗时见 `docs/NUMBERS.zh.md`）。
-> - **留出测评**（合成的 110 页库上 200 道从没调过分的题，*不是*真实流量）。**2.3.0 的默认**（宿主模型看着回执里的段落
->   自己判断）：零错引，80 道库里答不了的题全拒，120 道可答题答对 117 道（第 55、56 套；Claude Sonnet 5.5 当宿主；
->   两种顺序下 200 题答案相同；短页面，中位 173 字）。只靠回执自己的门槛、没有宿主判断（2.2.1 的默认）：KRouter 引错 26%，
->   80 道库里答不了的题拒答 47 道，120 道可答题答对 102 道。默认设置下 claude-mem 引错 64%、basic-memory 78%，分别答对 72 和 45 道；
->   两者都没有拒答机制。给 BM25 加上 KRouter 那两条规则（跳过已被取代的页、匹配太弱就拒答），它就和门槛打平；把 BM25 的
->   前五页交给同一个做判断的读者，也和 KRouter 的一样好（第 53 套）：领先来自规则和判断，不是排序算法。
-> - **答案准确率**（LongMemEval S，也就是别家公布的那个数；测的是只交 3 页的 1.3.0）：500 道答对 400 道，80.0%
->   [76.4, 83.4]；只给 KRouter 引用的前三页，作答和评判都是 Claude Sonnet 5.5、用基准自带的提示词，不是多数项目用的 GPT-4o。最弱的是要把好几段
->   聊天加起来的题（121 道答对 69 道）。同一个作答模型改看纯 BM25 排前三的聊天，答对 405 道（81.0%）：看不出差距
->   （配对差 −1.0 个百分点 [−2.8, +0.8]）；什么都不给时，470 道可答题一道都答不对。在这个基准上，检索和 BM25 持平，
->   不是领先。直接给基准标注的答案所在聊天（检索满分）时，同一个模型答对 492 道（98.4%）：还差的 18 个百分点
->   [15.0, 21.8] 丢在检索上，不在作答模型上。2.0 交 5 页，其中两页是库里和命中页相关联的：留出的 235 道题里 210 道
->   所需的答案会话都在这 5 页里（BM25 前 5 是 198），多会话题 47 道里 40 道（31）（[第 18 套](https://github.com/398894496-arch/KRouter/blob/main/bench/memory_honesty/HELDOUT.md)）。
->   **按 2.1.1 默认交页的答案准确率**（平均每题约 5.6 页；第 22 套，2026-11-13，同一读题和评判）：**500 道答对 449 道，89.8%
->   [87.2, 92.4]**，留出的一半 235 道答对 201 道（85.5%）；多会话题 121 道答对 100 道（原 69），时间题 127 道答对 111 道（原 97）。给 BM25 同样多的会话（第 55 套，同一个读题和判分模型）：500 道答对 440 道，88.0%；配对差 +1.8 个百分点 [−0.6, +4.2]，**没分出差别**（留出半 201 对 202）。查到的页和 BM25 差不多；实测的提升在宿主怎么用这些页（第 55 套：heldout3 零错引，48 次提及答对 47）。
-> - **别人出的基准**（按出题方标注评分，不用模型当裁判）：LongMemEval S 470 道可答题里 439 道引到答案会话（1.x，交 3 页）；
->   30 道无答案题，现在的拒答门槛拒 9 道（第 14 套；以前常引的「3 道」是 1.1.1 的；再加读题模型，30 道里 29 道回答「没提到」，但什么都不给读题模型时它也是 30 道全答「没提到」，所以这一层主要是模型的功劳，见 [`NUMBERS.zh.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.zh.md)）；LoCoMo 1 540 道里 991 道第一条就是证据，446 道陷阱题拒了 37 道。测的是找没找对页，不是答案
->   准确率；纯 BM25 找到的也差不多。
-> - **新查询上的真实流量盲测**（[VERIFY.md](https://github.com/398894496-arch/KRouter/blob/main/docs/VERIFY.md) 第 4 层，第 67 套）：
->   已跑完（从 2026-11-09 以来 157 条去重真实查询中抽 60 条，脱敏洗牌 X/Y 盲判）：KRouter（Set 66 Decision Gate）均值 1.60 / 2.00（41/60 直接命中）对去旧页纯 BM25 1.65 / 2.00（43/60），配对差 −0.05 [−0.27, +0.17]（**没分出差别**）；KRouter 5 次拒答中 1 次正确拒掉安全陷阱（2 对 0），另 4 次为关键词堆叠式查询被问句提示词误拒。
-> - **留出题是谁写的：** claude.ai 里单独会话中的 Claude Opus，不是真人。真人写的一套在计划中。
-> - **举一反三**（留出集；宿主模型看经验卡摘要自己判断）：换了题材、处境相同的中文任务，Sonnet 5.5 14 / 14、Haiku 5.5
->   11 / 14 提出了对的经验，英文 14 / 14 和 13 / 14；14 道不该提的一道都没打扰；agent 自己写卡在第 23 套过线（13 / 16，忠于原会话 92%）。
-> - **发版节奏：** 3.4.1（2026-12-26）：v3.4.x 稳定补丁版，修复离线 `memory: none` 与 `host_judge:` 回执指令矛盾及 `KROUTER_STRICT=1` 段落泄漏（#147）、修复精简容器定时任务单测（#147）、新增 `docs/STABILITY.md` 与 `python3 bench/reproduce.py`（#146），并公布零调参全量 BEAM-100K（`72.30%` / `72.35%`，`abstention 100%`）、BEAM-1M（700 题 100% 留出、`flash` 读题：`62.41%`，`abstention 96.43%`）与 HaluMem-Medium（3,467 题：`71.91%` 正确 / `19.30%` 幻觉 / `8.80%` 遗漏，`Memory Boundary 95.65%`）实测。3.4.0（2026-12-23，第 64–70 套）：`decision_gate.py` 扩大候选池至 `K = 10`（合并 `hits[:3] + assoc + hits[3:] + more`）、跳过慢速本地 CPU 重排、透传页面日期并解耦整题拒答与多跳选页提示词（`T = 0.15, PT = 0.10`：`heldout3` 119/120 答对、79/80 拒答、1.7% 错引 [英文 100/100]；LongMemEval S 500 题 `deepseek-flash` 端到端 455/500 = 91.0%，留出半 209/235 = 88.9%，读题 token 降 65.0%，第 59 套 89/100 且每题 5,714 token 低于 Hindsight 的 6,744；LoCoMo 1,986 题端到端 1,619/1,986 = 81.5% [第 65 套 1,621]，第 1 类多跳 38.7% → 51.8%）；沿用第 66 套冻结选页的旗舰强模型读题对照（第 68 套，`0` 新检索/Decision 调用，同款 `deepseek-flash` 裁判）：**`Gemini 4 Neon`**（反重力订阅工作流，读题 API 费 `$0`）LongMemEval S 达 **467/500（93.4%）**（留出半 210/235 = 89.4%，`_abs` 30/30、`knowledge-update` 78/78、`single-session-assistant` 56/56 三项 100%；`gemini-3.8-flash` 单题 API 463/500 = 92.6% 且第 59 套 **90/100** @ 5,915 tok/题）、LoCoMo 达 **1,697/1,986（85.4%）**（第 1–4 类 82.0%、第 5 类对抗 **97.3%**）；每句可选 `KROUTER_HOOK_DECISION`（`T = 0.50, PT = 0.65`，第 64 套：`set45held` 纯词法 8 → 36/48、叠加 `--embed` 42/48，0 错页、0 旧页、+0 安静打扰，中位 0.37 秒）；新增 Antigravity 会话导入（`import_sessions.py`）与 `agy` CLI 通道（`llm.py`）；第三方零 LLM 入库与超长对话实测（第 69–70 套，MemoryBench Adapter PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) 已提且 CI 全绿、`100K-01` 通过 `verify`/`audit`）：BEAM-100K 入库 `11.27 秒` / 检索 `6.5 秒`，BEAM-1M（约 3,678 万 token）入库 `205.45 秒`（每段百万 token 对话均值 `5.9 秒`）/ 检索 `20.4 秒`，HaluMem-Medium（320 万 token）建库 `19.23 秒` / 因果检索 `51.19 秒`——三者入库 LLM token 均为 **`0`**（全量 BEAM/HaluMem QA 读题停在干净断点待周额度重置）。3.3.0（2026-12-18）：新增强烈推荐的 Gemini Decision 2 拒答门与单页过滤（`decision_gate.py`，第 62 套，在 `~/.dsh-krouter-keys.env` 写入 `GEMINI_API_KEY` 即默认启用，无 key 或出错自动退回本地；`heldout3` 严格 Top-1 错引率 26.1% → 2.5%、中文 34.5% → 3.3%，LoCoMo 对抗拒答 8.3% → 68.6%，平均交付页 4.14 → 1.62，端到端 LoCoMo 74.7% → 78.5%、读题输入 −63.7%）。3.2.0（2026-12-14）：语义召回不再把字面最准的页挤出前三（第 61 套，LoCoMo 留出：答对率 71.9% → 74.7%，拒答不变）；常驻查询进程闲置自动关闭，所有库合计有上限；可选的 Cursor exec-gate 钩子先解析路径再判断（#126）。3.1.0（2026-11-30）：每条消息的钩子凭重排模型直接带页（第 60 套：第 45 套留出半，钩子单独 8 → 16 / 48，没有错页）；查询不再被改过的长页拖住；夜间新增 `embed`。3.0.0（2026-11-30）：可选的语义召回和段落重排，装了才开；首页压成一屏。2.3.0（2026-11-28）：由正在用的那个模型判断查询和提及该带出哪页，不用 key、不外发（默认开：`KROUTER_ASK_HOST`、`KROUTER_HOOK_HOST`、`KROUTER_INDEX_PAGES`；第 55 套：heldout3 零错引、该拒的 80/80 全拒，第 45 套留出半 48 次提及答对 47）；模型调用默认不限次数。2.2.1（2026-11-27）：发到 PyPI，包名 `krouter-memory`（`pip install krouter-memory`，装好后命令仍是 `krouter`；`krouter` 这个名字已被别人占用），引擎没改。2.2.0（2026-11-27）：Windows 上 Claude Code 插件的钩子能跑了（原来调到商店空壳，#103）；claude-mem 导入读空时不再删页（#105）；短回复不再带出无关的页（第 50 套）；会话导入给夜间步骤留出每天的命令行额度；两个模型裁判，都默认关：钩子拿不准时问模型（`KROUTER_RECALL_JUDGE`，第 51 套），查询时让模型决定哪几页回答了问题（`KROUTER_ASK_JUDGE`，第 53、54 套：短规则页错引 26% → 5.9%，答对 102 → 111/120；LongMemEval 留出半答到 213 → 218/235）。2.1.2（2026-11-13）：引擎没改；第 22 套答题正确率实测和文档（500 道答对 449 道，留出的一半 235 道答对 201 道）。2.1.1（2026-11-12）：参考资料按正面证据认（来源网址、作者或署名；在一个真实库上主人自己的页误判从 692 页里 30 页降到 3 页，第 42 套），60 天没用到的经验卡和钩子触发词排到后面（`hot_days`，规则页不降）。2.1.0（2026-11-11，见下一条）；2.0.0（2026-11-10）：提到就想起；经验能举一反三、长成技能；一次交 5 页（含库里相关联的页）；不配 key
->   改主意也算数；安装更轻、英文从头到尾是英文；路由器目录改成 `skill/krouter`（升级时旧路径留成指向新目录的链接）。
->   每周五发一版（自上一版以来 `main` 有改动就发），中间只为等不了的修复发补丁；`KROUTER_TAG` 可以固定版本。
-> - **2.1.0（2026-11-11）新增：** 加了知识库这一层：`krouter-kb.txt` 里声明的文件夹（以及原来就认的剪藏）是参考资料，回执里单列在 `knowledge_base:` 下，不影响置信度；只有它们对得上时，回执第一行是 `memory: none`（有测试，第 37 套的合成用例）。`krouter kb add / suggest / import`（PDF、Word、HTML，用本机已有的转换工具）。另研究了一条多拒近似题的规则（第 37 套，只在开发数据上）：216 条候选没有一条能在可答题最多掉 1 个百分点的前提下多拒 10 道（最好的多拒 3 道），**没有上线**，上面的拒答数字不变。改为在回执第一行写明 `memory: direct`、`related`（只有相关的页）或 `none`（LongMemEval 那 30 道：0 / 21 / 9）；可选的严格模式把 `related` 当 `none`，在只有会话页的记忆上几乎什么都不答（第 38 套）。还有：README 的团队一节、拒答数字分两层写，回执点出排第一的页没提到的问题词（效果**没测过**）。
-> - **团队服务**（自己部署，没有 KRouter 云）：一个服务挂几份互不相通的记忆，各有 token，有 Prometheus `/metrics`；
->   有 Docker、Compose、Kubernetes 和 systemd 的部署文件。一台 M2 笔记本上走 HTTP：1 万页每次 13 ms、32 个调用方时每秒
->   答 301 次，5 万页 54 ms、每秒 75 次（合成库，`bench/scale/serve_load.py`）。Kubernetes 清单和 systemd 服务由测试检查过，
->   还没在真集群、真主机上跑过。
-> - **安装和自动记：** 一行安装什么都不问，把本机装了的应用都接上（Claude Code 连同插件、Codex、Cursor、Claude Desktop、
->   VS Code、Copilot CLI、Gemini CLI、Kiro、Zed、Cline CLI），逐条列出改过的设置文件（每个都留了备份），不导入以前的会话
->   （`--all` 在本机导入近 7 天、不调模型；`--minimal` 只装查询、只接你点名的应用）。从这以后
->   Claude Code、Codex、Cursor 都通过会话钩子在每一轮结束时记下（只在本机、不调模型；Codex 要先在 `/hooks` 里信任；Cursor
->   的在它的 agent 命令行里跑过，那里打出来的纠正不会被记下）。用模型提炼和夜间任务会先问（`--ask`）。从 clone 手动跑 `install.sh` 会直接装夜间任务（`KROUTER_NO_TIMER=1` 跳过）。查询从不出本机。
-> - **夜间写入通道：** API key 通道本机不跑任何进程；grok（内核沙箱）和 claude（工具白名单）只能动库；Codex 能读整个账号、
->   只写库，所以只有你点名或设 `KROUTER_ALLOW_CODEX=1` 才用；其他 CLI 没有约束，不设 `KROUTER_ALLOW_UNCONFINED=1` 就不会被选用。对照表见 [SECURITY.md](https://github.com/398894496-arch/KRouter/blob/main/SECURITY.md)。
+> **`main` 的当前状态（最新发布版 v3.4.1，2026-12-26）。** 一行安装拿到的是最新发布版；CHANGELOG.md 里
+> 「Unreleased」下的改动只在 `main` 上。精简评估卡：
+> [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md) ·
+> 完整基准与负结果：[`docs/NUMBERS.zh.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.zh.md)。
+> - **架构与写入成本：** 本地优先纯 Markdown + SQLite FTS5 + 库内关系图（写入阶段 `0` LLM token；BEAM-1M 约 3,678 万
+>   token 本地入库 `205.5 秒`、BEAM-100K `11.3 秒`、HaluMem-Medium `19.2 秒`；MemoryBench PR
+>   [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) CI 全绿）。开箱 100% 纯离线
+>   零 Key 可用；配置可选 `GEMINI_API_KEY` 启用亚秒级 `gemini-decision-2` 读时门控（`0` 输出 token、`$0.10/1M` 输入、
+>   中位 `0.37–0.55 秒`、`secret: true` 永不外发、断网或报错静默回退本地）。
+> - **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1，第 55、66 套）：** 开箱默认离线宿主裁决（零 Key，Sonnet 5.5）：
+>   **`0%` 错引、`80/80` 全拒、`117/120` 答对**。可选 Decision Gate：**`1.7%` 错引、`79/80` 拒答、`119/120` 答对**
+>   （英文 `100/100` / `0.0%`；中文 `98/100` / `3.3%`）。零模型纯词法下界：KRouter 引错 26%、80 道库里答不了的题拒答 47 道、
+>   120 道可答题答对 102 道——对比默认设置下 claude-mem 引错 64%、basic-memory 78%，分别答对 72 和 45 道（两者均无拒答机制）。
+> - **长程基准（单题可比口径，第 57–70 套）：**
+>   **LongMemEval S（500 题）：** `455/500（91.0%）`（`deepseek-flash`，读题输入 `−65%` 至 `5,412` tok/题；第 59 套 `89/100`
+>   对同裁判 Hindsight `89/100`）与 `463/500（92.6%）`（`gemini-3.8-flash`，第 59 套 `90/100`）；纯离线第 59 套盲判
+>   `89/100` 对 Hindsight `90/100`（CI `[−7, +5]`），写入 `0` 对 `9,900 万` token；纯离线检索 `218/235` 对 BM25 `202/235`
+>   （`+16`）。**LoCoMo（1,986 题）：** 开启 Decision Gate `1,619/1,986（81.5%）`（读题输入 `−45%`），纯离线字面锚定
+>   `1,484/1,986（74.7%）`。**零调参外部基准**（Gemini 读题 / `flash` 裁判，与 `gpt-4o` 表口径独立）：**BEAM-100K** 全量
+>   `72.30%` / 留出 `72.35%`（`abstention 100%`）、**BEAM-1M** `62.41%`（`abstention 96.4%`，`flash`/`flash`）、
+>   **HaluMem-Medium**（3,467 题）`71.91%` 正确（`Memory Boundary 95.65%`、`Memory Conflict 75.42%` 正确 / `3.90%` 幻觉）。
+>   **每句下意识钩子（`set45held`）：** 纯离线全链路准确率与 Hindsight 持平、输入 token 仅 ¼；可选 `KROUTER_HOOK_DECISION=1`
+>   召回 `42/48` 提及、`22/24` 改主意、`0` 错页、`+0` 打扰（中位 `0.37 秒`）。
+> - **第三方复现与稳定线：** 4 位独立评测者跨 Windows（`#125`）与 Apple Silicon macOS（`#139`，`198/200` 实时 Decision Gate、
+>   LoCoMo 检索、LongMemEval 检索）逐题复现；一条命令本地自验 `python3 bench/reproduce.py`。已进入 `v3.4.x` 稳定线
+>   （`docs/STABILITY.md`，支持 `KROUTER_TAG` 锁版本与回滚）；完整版本史见
+>   [`CHANGELOG.md`](https://github.com/398894496-arch/KRouter/blob/main/CHANGELOG.md)，完整负结果与边界（含第 67 套真实流量
+>   盲测与去旧页 BM25 持平、强读题消融及单机实验性团队服务说明）见
+>   [`docs/NUMBERS.zh.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.zh.md)。
 <!-- krouter-status:end -->
 
 十个项目并排看，每一格都有出处：[`COMPARE-ALL.zh.md`](COMPARE-ALL.zh.md)。
