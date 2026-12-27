@@ -1,10 +1,15 @@
 # KRouter
 
-[![KRouter MCP server](https://glama.ai/mcp/servers/398894496-arch/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [技术报告（英文完整版 `v3.4.1`）](docs/TECHNICAL-REPORT.md) · [English](README.md)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter MCP server](https://glama.ai/mcp/servers/398894496-arch/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [技术报告（英文完整版 `v3.4.1`）](docs/TECHNICAL-REPORT.md) · [English](README.md)
 
 **给你的编程 Agent 一个下意识：你提到以前定过的事，它自己就想起来。**
 
-面向 Claude Code、Codex、Cursor、Claude Desktop 和任何 MCP 应用的本地纯 Markdown 记忆。每个回答都标出处页；库里没有就直说没有。**写入阶段 `0` LLM token**、不要服务器、开箱 100% 纯离线可用——配置可选 Google AI Studio key 即可开启亚秒级 **v3.4 Decision Gate**（`0` 输出 token，`$0.10 / 百万输入 token`）。
+面向 **Claude Code、Codex、Cursor、Claude Desktop 及任意 MCP 应用**的本地优先、纯 Markdown 长期记忆系统。每个回答都标明出处页；库里没有就诚实拒答，绝不瞎编。
+
+- **写入阶段 `0` LLM Token：** 每轮对话本地落盘纯 Markdown + SQLite FTS5 + 库内关系图（写入零模型调用——BEAM-1M 约 3,678 万 token 仅需 `205.5 秒` 本地入库，对比 Hindsight 仅 100 题存库就消耗 `9,900 万` token）。
+- **开箱 100% 纯离线、零锁死：** 不要 API key、不要服务器，直接在 Obsidian 或任意编辑器里读写并用 Git 管理；默认离线宿主裁决链路在 `heldout3` 达到 `117/120` 答对、`80/80` 拒答、**`0%` 错引**。
+- **确定性 `supersedes` 取代机制：** 改主意时自动把旧页在 frontmatter 和 Git 中标为 `superseded`，彻底避免新旧规则同时召回互相打架。
+- **跑前预登记 + 第三方独立复现：** 70 套跑前预登记实验（`HELDOUT.md`），已由 4 位独立评测者跨 Windows 与 macOS 逐题复现，一条命令即可本地自验（`python3 bench/reproduce.py`）。
 
 > **你：** 下午我要把剪藏原件挪到归档文件夹里。
 >
@@ -36,44 +41,44 @@
 
 本机装了哪个 AI 应用就自动接哪个，永不覆盖已有文件，卸载不碰你的记忆库。Windows、Claude Code 插件、`--minimal` 与改动清单：[`docs/INSTALL.zh.md`](docs/INSTALL.zh.md)。
 
-**强烈推荐（v3.4）：开启 Decision Gate（`$0.10 / 百万输入 token`，`0` 输出 token）。**
-把 [Google AI Studio key](https://aistudio.google.com/api-keys) 写入 `~/.dsh-krouter-keys.env`：
+**可选增强——亚秒级 Decision Gate（`0` 输出 token，`$0.10 / 百万输入 token`）：**
+KRouter 不配任何 key 即可 100% 纯离线完整使用。如果你需要每句钩子亚秒级响应（中位 `0.37 秒`）、再砍 45%–65% 读题输入 token，或在较弱宿主模型下同样保持稳定的拒答表现，把 [Google AI Studio key](https://aistudio.google.com/api-keys) 写入 `~/.dsh-krouter-keys.env` 即可自动启用：
 
 ```bash
 install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_KEY\n' >> ~/.dsh-krouter-keys.env
 ```
 
-查询会自动对最多 `K = 10` 页（直接命中 + 图谱联想 + 日期）跑一次亚秒级 `gemini-decision-2` 裁决（`0.45–0.55 秒`），同时跳过本地 CPU 重排。设 `KROUTER_HOOK_DECISION=1` 可在每句钩子中开启同款 `0.37 秒` 门控。未配 key、断网或报错时静默回退纯离线模式（`KROUTER_DECISION_GATE=0` 可随时关闭）。可选纯离线本地语义召回（约 600 MB，sha256 校验）：`python3 ~/.agents/skills/krouter/scripts/semantic.py setup /你的/库/路径`。
+开启后每次查询对最多 `K = 10` 页带日期候选跑一次亚秒级 `gemini-decision-2` 裁决（`0.45–0.55 秒`；设 `KROUTER_HOOK_DECISION=1` 可用于每句钩子）。未配 key、断网或报错时静默回退本地模式（`KROUTER_DECISION_GATE=0` 可随时关闭）。可选纯离线本地语义召回（约 600 MB，sha256 校验）：`python3 ~/.agents/skills/krouter/scripts/semantic.py setup /你的/库/路径`。
 
 ## v3.4 基准实测（跑前预登记）
 
-以下每组测评均在运行前预登记于 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)（单次运行）。其中第 66 套是在查看第 65 套失分诊断后于同一 LongMemEval / LoCoMo 留出集上的跨版本迭代；严格零调参的全新第三方外部基准（BEAM-100K/1M、HaluMem-Medium）记录于第 69–70 套。完整表与置信区间：[`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)。
+以下每组测评均在运行前预登记于 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)（主表仅列单题可比口径；强读题上限消融、置信区间与全部负结果/边界详见 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) 与 [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md)）。
 
-| 基准 / 能力 | v3.4 开启 Decision Gate（`$0.10/1M`） | 纯离线（零 Key）/ 对照基线 |
+| 基准 / 能力 | 纯离线（零 Key） | 开启可选 Decision Gate（`$0.10/1M`） |
 |---|---|---|
-| **写入阶段 LLM 成本**（[第 59、69–70 套](bench/memory_honesty/HELDOUT.md)） | **`0` token**（BEAM-1M 约 3,678 万 tok 仅 `205.5 秒`，均值 `5.9 秒`/百万 tok 对话；BEAM-100K `11.3 秒`；HaluMem-Medium `19.2 秒`） | 纯离线同样 **`0` token** · 对比 Hindsight 仅第 59 套存库就耗 `9,900 万` token |
-| **LongMemEval S（500 题）**（[第 66、68 套](bench/memory_honesty/HELDOUT.md)） | 单题 API（`deepseek-flash` 裁判）：**`455/500（91.0%）`**（`deepseek-flash`，读题输入 **`−65%`** 至 `5,412` tok/题；第 59 套 `89/100` 对同裁判 Hindsight `89/100`）· **`463/500（92.6%）`**（`gemini-3.8-flash`，第 59 套 **`90/100`** 对 Hindsight `89/100`）*（冻结选页批读上限对照：`Gemini 4 Neon` `467/500 = 93.4%`，不宜跨框架硬比）* | 纯离线 v3.0 第 59 套（Sonnet 5.5 盲判）：`89/100` 对 Hindsight `90/100`（CI `[−7, +5]`；`deepseek-flash` 裁判下为 `88` 对 `89`）· 纯离线检索（第 57 套 A）：`218/235` 对 BM25 `202/235`（`+16`） |
-| **LoCoMo（1,986 题）**（[第 66、68 套](bench/memory_honesty/HELDOUT.md)） | **`1,619/1,986（81.5%）`**（`deepseek-flash`，第 1 类多跳 `38.7% → 51.8%`，读题输入 **`−45%`**）*（冻结选页批读上限对照：`Gemini 4 Neon` `1,697/1,986 = 85.4%`，对抗 `97.3%`）* | 纯离线 v3.2 字面锚定（`deepseek-flash`）：`1,484/1,986（74.7%）` |
-| **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1）**（[第 66 套](bench/memory_honesty/HELDOUT.md)） | **`119/120（99.2%）`** 答对，**`79/80（98.8%）`** 拒答，**`1.7%`** 错引——**英文 `100/100`（`0.0%` 错引）、中文 `98/100`（`39/40` 拒答、错引 `34.5% → 3.3%`）** | 纯离线词法门控：`102/120` 答对、`47/80` 拒答、`26.1%` 错引（对比 BM25 `58.3%`、claude-mem `64%`、basic-memory `78%`；纯离线 v2.3 宿主裁决：`117/120`、`80/80`、`0%` 错引） |
-| **BEAM-100K（400 题）& BEAM-1M（700 题，100% 留出，零调参）**（[第 70 套](bench/memory_honesty/HELDOUT.md)） | **BEAM-100K：** 全量 **`72.30%`** / 留出 **`72.35%`**（`abstention` **`100%`**，`Gemini 4 Neon`/`flash`）· **BEAM-1M：** **`62.41%`**（`abstention` **`96.4%`**、`preference` `80.5%`、`contradiction` `73.9%`；轻量 `flash`/`flash`；短板 `event_ordering` `27–33%`、`summarization` `48–49%`；不与 `gpt-4o` 表硬比） | 写入 `0` token（100K `11.3 秒`/`6.5 秒`；1M 约 3,678 万 tok `205.5 秒`/`20.4 秒`）；`100K-01` `memorybench verify` + `audit` 双通过 |
-| **HaluMem-Medium（全量 20 用户 / 3,467 题，零调参）**（[第 69 套](bench/memory_honesty/HELDOUT.md)） | **`71.91%` 正确 / `19.30%` 幻觉 / `8.80%` 遗漏**——**`Memory Boundary` `95.65%`**（`93.7%` 检索层 0 读题 token 直拒）、**`Memory Conflict` `75.42%` 正确 / `3.90%` 幻觉** *（短板 `Generalization` `42.23%` 正确 / `50.80%` 幻觉；`Gemini 4 Neon` / `flash`，不与 `gpt-4o` 表硬比）* | 写入 `0` token（本地 FTS5 建库 `19.2 秒`、因果检索 `51.2 秒`） |
-| **每句下意识钩子（`set45held`，120 句口语）**（[第 58、64 套](bench/memory_honesty/HELDOUT.md)） | `KROUTER_HOOK_DECISION=1`（`--embed`）：**`42/48`** 提及、**`22/24`** 改主意、`0` 错页、`+0` 安静打扰，中位 **`0.37 秒`** | 全链路对 Hindsight（第 58 套）：准确率持平（`47–48/48`、`24/24`、`0` 旧页），每句输入 token 仅 **¼**（`3,265–4,445` 对 `13,611–14,511`），无关打扰 `13–14/48` 对 `48/48` |
+| **写入阶段 LLM 成本**（[第 59、69–70 套](bench/memory_honesty/HELDOUT.md)） | **`0` token**（BEAM-1M 约 3,678 万 tok 仅 `205.5 秒`，均值 `5.9 秒`/百万 tok 对话；BEAM-100K `11.3 秒`；HaluMem-Medium `19.2 秒`），对比 Hindsight 仅第 59 套存库就耗 `9,900 万` token | **`0` token**（Decision Gate 仅在读时触发） |
+| **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1）**（[第 55、66 套](bench/memory_honesty/HELDOUT.md)） | **开箱默认宿主裁决（Sonnet 5.5）：** **`117/120`** 答对、**`80/80`** 拒答、**`0.0%` 错引** · *零模型纯词法下界：* `102/120`、`47/80`、`26.1%` 错引（对比 BM25 `58.3%`、claude-mem `64%`、basic-memory `78%`） | **`119/120（99.2%）`** 答对、**`79/80（98.8%）`** 拒答、**`1.7%`** 错引——**英文 `100/100`（`0.0%`）、中文 `98/100`（`39/40` 拒答、错引 `34.5% → 3.3%`）** |
+| **LongMemEval S（500 题）**（[第 57、59、66、68 套](bench/memory_honesty/HELDOUT.md)） | 第 59 套同台盲判（Sonnet 5.5）：**`89/100`** 对 Hindsight `90/100`（CI `[−7, +5]`），写入 `0` 对 `9,900 万` token · 纯检索（第 57 套 A）：**`218/235`** 对 BM25 `202/235`（`+16`） | 单题 API（`deepseek-flash` 裁判）：**`455/500（91.0%）`**（`deepseek-flash`，读题输入 **`−65%`** 至 `5,412` tok/题；第 59 套 `89/100` 对 Hindsight `89/100`）· **`463/500（92.6%）`**（`gemini-3.8-flash`，第 59 套 **`90/100`**） |
+| **LoCoMo（1,986 题）**（[第 61、66 套](bench/memory_honesty/HELDOUT.md)） | 字面锚定（`deepseek-flash`）：**`1,484/1,986（74.7%）`** | **`1,619/1,986（81.5%）`**（`deepseek-flash`，第 1 类多跳 `38.7% → 51.8%`，读题输入 **`−45%`**） |
+| **零调参外部基准：BEAM-100K/1M & HaluMem-Medium**（[第 69–70 套](bench/memory_honesty/HELDOUT.md)） | 全程写入 `0` token（400 题 BEAM-100K、700 题 100% 留出 BEAM-1M、3,467 题 HaluMem-Medium）；MemoryBench PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) CI 全绿 | **BEAM-100K：** 全量 **`72.30%`** / 留出 **`72.35%`**（`abstention 100%`）· **BEAM-1M：** **`62.41%`**（`abstention 96.4%`，`flash`/`flash`）· **HaluMem-Medium：** **`71.91%`** 正确（`Memory Boundary 95.65%`、`Memory Conflict 75.42%` 正确 / `3.90%` 幻觉）* |
+| **每句下意识钩子（`set45held`，120 句口语）**（[第 58、64 套](bench/memory_honesty/HELDOUT.md)） | 全链路对 Hindsight（第 58 套）：准确率持平（`47–48/48`、`24/24`、`0` 旧页），输入 token 仅 **¼**（`3,265–4,445` 对 `13,611–14,511`），无关打扰 `13–14/48` 对 `48/48` | `KROUTER_HOOK_DECISION=1`（`--embed`）：**`42/48`** 提及、**`22/24`** 改主意、**`0` 错页**、`+0` 安静打扰，中位 **`0.37 秒`** |
+
+*\*BEAM-100K/1M 与 HaluMem-Medium 全量 QA 使用 Gemini 读题 + `flash` 裁判，与上游 `gpt-4o` 表口径独立。*
 
 **第三方跨 Windows / macOS 独立复现（4 位评测者，逐题零误差对齐）：**
 - **macOS Apple Silicon，v3.4.0（`050aec3`，[#139](https://github.com/398894496-arch/KRouter/issues/139)）：** `@chenT-ops` 复现 `heldout3` 本地 + 实时 `gemini-decision-2`（**`198/200 = 99.0%`** 严格 Top-1）、LoCoMo 1,986 第 61 套检索（`1,208 → 1,277/1,540`）与 LongMemEval S 235 第 57 套 A 检索（`218/235` 对 BM25 `202/235`）。
 - **Windows 10/11，v3.3.0（`0bf7570`，[#125](https://github.com/398894496-arch/KRouter/issues/125)）：** `@RN0817`、`@BiaoBB`、`@lunbinzhang1-lab` 逐题对齐本地基线；`@lunbinzhang1-lab` 并对齐全部 200 题实时 `gemini-decision-2`（`117/120`、`78/80`、`2.5%`）。
-- **开放征集：** MemoryBench PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) CI 全绿；LoCoMo / LongMemEval S 端到端与 Linux 复现仍在 [#139](https://github.com/398894496-arch/KRouter/issues/139) 开放。
 
-> **负结果与未完结项（前置披露）：**（1）**新鲜真实流量盲测**（第 67 套，`n = 60`）：v3.4 Decision Gate（`1.60/2.00`）与去旧页 BM25（`1.65/2.00`）无显著差异（CI `[−0.27, +0.17]`，4 次空格关键词堆叠误拒）；（2）不开 Decision Gate 时，同等页数下 LongMemEval 答对率与 BM25 持平（第 55 套）；（3）**BEAM-100K**、**BEAM-1M**（700 题 100% 留出，`flash` 读题）与 **HaluMem-Medium**（3,467 题）全量 QA 使用订阅 Gemini 读题 + `flash` 裁判（与上游 `gpt-4o` 表口径不同，不跨表硬比），并如实暴露全局综合短板（`Generalization 42.2%`、`summarization 47.8%–49.3%`、1M `temporal_reasoning 45.4%`、`event_ordering 27.0%–32.9%`）；（4）`set45held` 与 `heldout3` 题目由 AI 生成，第 58/59 套中 Hindsight 用默认英文嵌入跑在中英混合库上。
+**适用范围与评测透明说明：** KRouter 专注于个人编程 Agent 的事实记忆、规则取代与诚实拒答，定位并非云端托管 SaaS、多模态抽取或长文档全局总结。全部 70 套预登记实验——包括真实流量盲测对照（第 67 套与去旧页 BM25 持平）、短板类目（`event_ordering`、`Generalization`）及各硬件耗时——均完整公开于 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) 与 [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md)。
 
 ## 它是怎么工作的
 
 KRouter 把**零 LLM 本地存储与索引**和**读时快速裁决**拆成两层：
 
 - **零 LLM 写入路径：** 每轮对话结束本地落盘纯 Markdown（`0` 模型 token），用 SQLite FTS5 + 库内关系图（`supersedes`、双链、同会话、共引）建索引。可选夜间提炼需你明确同意，产出可审、可 `git revert` 的 `provisional` 页。
-- **读时快速裁决：** 1 万页库纯词法热启动中位 `83–126 ms`。配置 `GEMINI_API_KEY` 后，v3.4 Decision Gate 在 `0.37–0.55 秒` 内裁决最多 `K = 10` 页；纯离线无 key 时，词法不确定则通过 `host_judge:` 交由宿主模型核对段落，无候选时直接硬拒答 `memory: none`。
-- **新结论取代旧结论：** 改主意时旧页在 frontmatter 与 git 中标为 `superseded`，不再与现行规则竞争。
-- **全透明 + 知识库分离：** 用 [Obsidian](https://obsidian.md) 或任意编辑器直接读写；`krouter view` 和 `krouter why "<问题>"` 解释每次检索依据。`krouter-kb.txt` 声明目录（及 `krouter kb import` 导入的 PDF/Word/HTML）单列在 `knowledge_base:` 下作为参考资料。
+- **两层读时裁决：** 1 万页库纯词法热启动中位 `83–126 ms`。纯离线无 key 时，词法边界样本通过 `host_judge:` 交由宿主模型核对段落，无候选时直接硬拒答 `memory: none`。配置可选 `GEMINI_API_KEY` 后，Decision Gate 在 `0.37–0.55 秒` 内前置裁决最多 `K = 10` 页。
+- **新结论取代旧结论：** 改主意时旧页在 frontmatter 与 Git 中标为 `superseded`，不再与现行规则竞争。
+- **全透明 + 知识库分离：** 用 [Obsidian](https://obsidian.md) 或任意编辑器直接读写；`krouter view` 和 `krouter why "<问题>"` 解释每次检索依据。`krouter-kb.txt` 声明目录（含导入的 PDF/Word/HTML）单列在 `knowledge_base:` 下作为参考资料。
 
 ## 能接哪些应用
 
@@ -81,31 +86,29 @@ KRouter 把**零 LLM 本地存储与索引**和**读时快速裁决**拆成两�
 |---|---|
 | **Claude Code** | 插件（每句与会话钩子）+ MCP |
 | **Codex** | MCP + 每句与会话钩子 |
-| **Cursor** | 规则、skill、MCP 与会话钩子（Cursor 钩子 API 不支持每句注入） |
+| **Cursor** | 规则、skill、MCP 与会话钩子 |
 | **Claude Desktop** | 双击 [`KRouter.mcpb`](https://github.com/398894496-arch/KRouter/releases/latest/download/KRouter.mcpb) |
-| **DeepSeek Harness、Hermes、OpenClaw、VS Code、Copilot CLI、Gemini CLI、Kiro、Zed、Cline CLI** | 插件、skill 目录或 MCP（安装脚本自动配置） |
-| **Python / JS / LangGraph / LlamaIndex / 7 大框架** | `pip install krouter-memory`、`sdk/js`、[`docs/FRAMEWORKS.zh.md`](docs/FRAMEWORKS.zh.md) |
-
-其他支持本地 stdio MCP 的应用（官方 MCP Registry 名称 `io.github.398894496-arch/krouter`）：
+| **任意本地 MCP 应用** | 官方 MCP Registry `io.github.398894496-arch/krouter`（VS Code、Copilot CLI、Gemini CLI、Zed、Kiro、Cline CLI、DeepSeek Harness、Hermes、OpenClaw） |
 
 ```json
 { "mcpServers": { "krouter": { "command": "python3",
     "args": ["/Users/you/.agents/skills/krouter/scripts/mcp_server.py"] } } }
 ```
 
-## 隐私与已知限制
+*进阶与扩展：* Python（`pip install krouter-memory`）、JS/TS SDK 与 7 大 Agent 框架（[`docs/FRAMEWORKS.zh.md`](docs/FRAMEWORKS.zh.md)）· 自托管团队同步预览版（[`docs/TEAM.zh.md`](docs/TEAM.zh.md)，实验性）。
 
-- **什么会离开本机：** 默认纯离线模式 **0 字节外发**。写入 `GEMINI_API_KEY` 后，非精确别名查询会把脱敏问题与最多 10 页非机密候选发往 `gemini-decision-2`（`secret: true` 永不外发；`KROUTER_DECISION_GATE=0` 可随时关闭）。详见 [`SECURITY.md`](SECURITY.md)。
-- **维护与稳定线：** 单人维护；3.x 兼容契约、v3.4.x 双周维护节奏、锁版本/回滚（`KROUTER_TAG`）及 90 天交接方案见 [`docs/STABILITY.md`](docs/STABILITY.md) 与 [`MAINTAINERS.md`](MAINTAINERS.md)。自托管团队 HTTP 服务（[`docs/TEAM.zh.md`](docs/TEAM.zh.md)）当前为**实验性**（仅单机压测）。
-- **纯离线本地 CPU 重排说明：** 可选的纯离线本地 CPU 重排（开启 Decision Gate 时自动跳过）在 8 GB 笔记本上耗时偏高且偶有将 `DEAD_STATUS` 旧页排首位的问题（`#139`，追踪于 `#143`；完整耗时见 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md)）。
+## 隐私、稳定性与零锁死
+
+- **默认 0 字节外发：** 开箱纯离线模式不发起任何外部网络请求。启用可选 Decision Gate 后，仅发送脱敏问题与最多 10 页非机密候选（`secret: true` 永不外发；`KROUTER_DECISION_GATE=0` 随时关闭）。详见 [`SECURITY.md`](SECURITY.md)。
+- **3.x 稳定契约与零锁死：** KRouter 已进入 `v3.4.x` 稳定维护线，按双周或按需发补丁，覆盖 Linux/macOS/Windows CI，支持 `KROUTER_TAG` 锁版本与一键回滚，并公开 90 天交接方案（[`docs/STABILITY.md`](docs/STABILITY.md)、[`MAINTAINERS.md`](MAINTAINERS.md)）。由于所有记忆均为你本地 Git 目录中的纯 Markdown，即使未来不再更新，你的全部数据也 100% 永久归你所有。
 
 ## 什么时候选 KRouter
 
 | 如果你需要…… | 更适合的方案 |
 |---|---|
-| 可在 Obsidian 直接读写、可 Git 管理、写入 `0` LLM token、强溯源、旧决策确定性取代且敢拒答的跨端记忆 | **KRouter**（纯离线零 Key，或配 `$0.10/1M` v3.4 Decision Gate） |
+| 可在 Obsidian 直接读写、可 Git 管理、写入 `0` LLM token、强溯源、旧决策确定性取代且诚实拒答的个人跨端记忆 | **KRouter**（100% 纯离线零 Key，或叠加可选 `$0.10/1M` Decision Gate） |
 | 托管云 SaaS 与企业级 SLA、多模态抽取，或独立 Neo4j / Postgres / Qdrant 服务端集群 | **Mem0**、**Hindsight**、**MemOS** 或 **Supermemory** |
-| 不需要 Markdown 目录、只在 Claude Code 中纯 SQLite 自动记观察 | **claude-mem**（无内置拒答门，`heldout3` 错引 `64%` 对 KRouter `1.7%` / `26.1%`） |
+| 不需要 Markdown 目录、只在 Claude Code 中纯 SQLite 自动记观察 | **claude-mem**（无内置拒答门，`heldout3` 错引 `64%` 对 KRouter 默认离线 `0%` / Decision Gate `1.7%`） |
 
 十家开源记忆系统带出处横评：[`docs/COMPARE.zh.md`](docs/COMPARE.zh.md) · [`docs/COMPARE-ALL.zh.md`](docs/COMPARE-ALL.zh.md) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md)。
 

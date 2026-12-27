@@ -1,6 +1,6 @@
 # KRouter v3.4: Zero-LLM-Ingest, File-Native Persistent Memory for Coding Agents
 
-**Technical Report · Version 3.4.1 · December 2026**  
+**Technical Report · Version 3.4.1 · December 2026 · DOI:** [10.5281/zenodo.25678474](https://doi.org/10.5281/zenodo.25678474)  
 **Repository**: [github.com/398894496-arch/KRouter](https://github.com/398894496-arch/KRouter) · **License**: MIT · **PyPI**: `krouter-memory` · **MCP Registry**: `io.github.398894496-arch/krouter`
 
 ---
@@ -165,13 +165,15 @@ Upstream MemoryBench adapter PR: [`supermemoryai/memorybench#128`](https://githu
 ## Citation (BibTeX)
 
 ```bibtex
-@techreport{krouter2026v34,
+@techreport{zheng2026krouter,
   title       = {KRouter v3.4: Zero-LLM-Ingest, File-Native Persistent Memory for Coding Agents},
-  author      = {KRouter Maintainers},
+  author      = {Zheng, Feihong},
   year        = {2026},
   month       = {December},
   version     = {3.4.1},
-  url         = {https://github.com/398894496-arch/KRouter},
-  note        = {MIT License. Pre-registered benchmark ledger in bench/memory_honesty/HELDOUT.md}
+  publisher   = {Zenodo},
+  doi         = {10.5281/zenodo.25678474},
+  url         = {https://doi.org/10.5281/zenodo.25678474},
+  note        = {MIT License. Code: https://github.com/398894496-arch/KRouter; Pre-registered benchmark ledger in bench/memory_honesty/HELDOUT.md}
 }
 ```
