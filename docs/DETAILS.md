@@ -1,7 +1,7 @@
 # KRouter in detail
 
 <!-- krouter-status:start (source: docs/STATUS.md; run scripts/sync_status.py) -->
-> **Current status of `main` (latest release v3.4.1, 2026-12-26).** One-line installs get the latest release;
+> **Current status of `main` (latest release v3.4.2, 2026-12-27).** One-line installs get the latest release;
 > anything under "Unreleased" in CHANGELOG.md is on `main` only. Concise agent evaluation card:
 > [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md) ·
 > Full tables & negative runs: [`docs/NUMBERS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.md).

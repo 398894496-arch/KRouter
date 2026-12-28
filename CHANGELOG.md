@@ -15,6 +15,18 @@ details.
 
 Nothing yet.
 
+## 3.4.2 — 2026-12-27
+
+Patch release on the **v3.4.x stabilization line**: cleans up the published `SKILL.md` for general plain-Markdown / Obsidian users, fixes an idle-worker teardown race in CI tests, ships the Zenodo technical report & demo assets, aligns entry documentation around comparable single-question protocols and offline-first framing, and automates Official MCP Registry publishing via GitHub OIDC.
+
+### Fixed
+- **Published `SKILL.md` cleanup (`skill/krouter/SKILL.md`).** Replaced author-specific Chinese vault paths (`90 系统文件/自动化/自进化钥匙.md`, `夜间维护.md`, `别名候选.md`) and a conflicting key-pasting hint with standard English/localized vault paths and `~/.dsh-krouter-keys.env`, aligned the title/description to plain-Markdown or Obsidian vaults, and fixed the duplicate `9.` workflow numbering.
+- **Resident worker idle-reap test race (`tests/test_resident_lookups.py`).** `test_an_idle_worker_is_closed_and_the_next_lookup_starts_a_new_one` now waits until both `pool.count() == 0` and `first.proc.poll() is not None`, eliminating a macOS CI race between `_reap_idle()` marking `retired = True` under `_LIVE_COND` and calling `w.close()` after releasing the lock.
+
+### Docs, Verification & Distribution
+- **Technical report, demo & entry-doc alignment (#150).** Published the formal technical report on Zenodo ([DOI: 10.5281/zenodo.25678474](https://doi.org/10.5281/zenodo.25678474)), added the 18-second `docs/img/demo.gif` and Glama MCP badge, and unified `README.md`, `README.zh.md`, `llms.txt`, `docs/FOR-AGENTS.md`, and synced `docs/STATUS*.md` blocks around comparable single-question benchmark protocols and 100% offline-first framing.
+- **Automated Official MCP Registry publishing (#149).** Added `.github/workflows/mcp-registry.yml` to publish `server.json` updates to the Official MCP Registry (`io.github.398894496-arch/krouter`) automatically via GitHub OIDC.
+
 ## 3.4.1 — 2026-12-26
 
 First patch release on the **v3.4.x stabilization line**: fixes an offline receipt instruction contradiction and strict-mode passage leak found during an independent fresh-clone audit, fixes a minimal-container scheduler test failure, adds one-command offline reproduction and stability/rollback governance docs, and records completed zero-tuning full-set results on **BEAM-100K (400 Q)**, **BEAM-1M (700 Q, 100% held-out)**, and **HaluMem-Medium (20 users / 3,467 Q)**.

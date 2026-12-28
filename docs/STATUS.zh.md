@@ -1,4 +1,4 @@
-> **`main` 的当前状态（最新发布版 v3.4.1，2026-12-26）。** 一行安装拿到的是最新发布版；CHANGELOG.md 里
+> **`main` 的当前状态（最新发布版 v3.4.2，2026-12-27）。** 一行安装拿到的是最新发布版；CHANGELOG.md 里
 > 「Unreleased」下的改动只在 `main` 上。精简评估卡：
 > [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md) ·
 > 完整基准与负结果：[`docs/NUMBERS.zh.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.zh.md)。
