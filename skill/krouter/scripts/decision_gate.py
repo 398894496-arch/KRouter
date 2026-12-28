@@ -215,11 +215,52 @@ def _page_text(vault: Path, rel: str) -> tuple[str, str, str]:
     return title, page_date, body
 
 
+_EN_QUESTION_WORDS = re.compile(
+    r"\b(?:what|which|who|whom|whose|when|where|why|how|is|are|was|were|am|"
+    r"do|does|did|can|could|should|would|will|may|might|must|shall|has|have|had|"
+    r"please|tell|explain|describe|list|summarize|whether|if)\b",
+    re.I,
+)
+_ZH_QUESTION_WORDS = re.compile(
+    r"(什么|怎么|怎样|如何|哪[里儿个些位]|多少|几[个次天年项条]|是否|有没有|能不|可不|是不是|"
+    r"为何|为什么|吗|呢|嘛|请问|帮我|告诉我|对不对|行不行|要不要|该不该|能不能|可以吗)"
+)
+_EN_SENTENCE_GLUE = frozenset(
+    {"the", "a", "an", "to", "of", "in", "on", "for", "with", "that", "this", "our", "my", "we", "i"}
+)
+
+
+def is_keyword_query(query: str) -> bool:
+    """Detect terse space-separated keyword lookups (e.g. `krouter beam 1m`, `ffmpeg 竖屏 字幕`).
+
+    Conservative by design: natural-language questions (including all heldout3 / LongMemEval / LoCoMo prompts)
+    must return False so their registered Decision Gate prompts stay byte-identical.
+    """
+    q = (query or "").strip()
+    if not q or len(q) > 80:
+        return False
+    if re.search(r"[?？。!！,，;；\n]", q):
+        return False
+    if _EN_QUESTION_WORDS.search(q) or _ZH_QUESTION_WORDS.search(q):
+        return False
+    parts = q.split()
+    if len(parts) == 1:
+        # 单个紧凑专名或标识符（如 DSH-KRouter、KROUTER_HOOK_DECISION、封账），排除较长中文陈述句
+        return len(q) <= 32 and not re.search(r"[\u4e00-\u9fff]{7,}", q)
+    if 2 <= len(parts) <= 6 and all(len(p) <= 28 for p in parts):
+        # 排除带多个冠词/介词的英文陈述短语
+        if sum(1 for p in parts if p.lower() in _EN_SENTENCE_GLUE) >= 2:
+            return False
+        return True
+    return False
+
+
 def build_payload(vault: Path, query: str, cands: list[str], model: str = MODEL) -> dict:
     """Build the Decisions API payload for `answerable` + per-page `p1..pK` questions."""
     import recall_index as ri
 
     q_clean = ri.redact(query.strip())
+    keyword_mode = is_keyword_query(q_clean)
     blocks: list[str] = []
     used = 0
     kept_n = 0
@@ -242,29 +283,52 @@ def build_payload(vault: Path, query: str, cands: list[str], model: str = MODEL)
         used += len(block)
         kept_n += 1
 
-    questions: dict[str, dict] = {
-        "answerable": {
-            "type": "noul",
-            "instructions": (
-                "Do the Retrieved Pages contain the direct answer to the User Question "
-                "(or, if the question asks for a personalized recommendation or advice, the user's specific "
-                "preferences/constraints needed to personalize it)?"
-            ),
+    if keyword_mode:
+        # Issue #144：空格关键词短查询不是完整问句，按主题/规则覆盖判断，避免把关键词误当无法直接作答的问句拒掉
+        questions: dict[str, dict] = {
+            "answerable": {
+                "type": "noul",
+                "instructions": (
+                    "Do the Retrieved Pages specifically document, define, or contain substantive notes/decisions "
+                    "about the topic or terms in User Search Keywords (not merely an unrelated page that happens "
+                    "to share one generic word)?"
+                ),
+            }
         }
-    }
-    for i in range(1, kept_n + 1):
-        questions[f"p{i}"] = {
-            "type": "noul",
-            "instructions": (
-                f"Does Retrieved Page {i} contain any fact, date/event, multi-hop clue, or user "
-                "preference/constraint needed to answer or personalize the response to the User Question "
-                "(even if this single page alone is only part of the answer)?"
-            ),
+        for i in range(1, kept_n + 1):
+            questions[f"p{i}"] = {
+                "type": "noul",
+                "instructions": (
+                    f"Does Retrieved Page {i} specifically cover or contain substantive notes, rules, or records "
+                    "for the User Search Keywords?"
+                ),
+            }
+        input_header = f"User Search Keywords: {q_clean}"
+    else:
+        questions = {
+            "answerable": {
+                "type": "noul",
+                "instructions": (
+                    "Do the Retrieved Pages contain the direct answer to the User Question "
+                    "(or, if the question asks for a personalized recommendation or advice, the user's specific "
+                    "preferences/constraints needed to personalize it)?"
+                ),
+            }
         }
+        for i in range(1, kept_n + 1):
+            questions[f"p{i}"] = {
+                "type": "noul",
+                "instructions": (
+                    f"Does Retrieved Page {i} contain any fact, date/event, multi-hop clue, or user "
+                    "preference/constraint needed to answer or personalize the response to the User Question "
+                    "(even if this single page alone is only part of the answer)?"
+                ),
+            }
+        input_header = f"User Question: {q_clean}"
 
     return {
         "model": model,
-        "input": f"User Question: {q_clean}\n\n" + "\n\n".join(blocks),
+        "input": f"{input_header}\n\n" + "\n\n".join(blocks),
         "questions": questions,
     }
 

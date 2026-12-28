@@ -158,6 +158,28 @@ def test_recall_brings_a_page_that_shares_no_word(tmp_path, fake, monkeypatch):
     assert "Handbook/API deprecation.md" not in [h["rel"] for h in plain["hits"]]
 
 
+def test_zero_lexical_overlap_still_runs_semantic_for_host_and_gate_off(tmp_path, fake):
+    """Even when zero query tokens appear anywhere in the vault (`qtok == []`), semantic recall still runs for
+    `gate=False` (host_judge / Decision Gate candidates) while `gate=True` preserves lexical refusal and dead pages
+    sink behind live ones."""
+    v = tmp_path / "clean_vault"
+    write(v, "Handbook/API deprecation.md", "---\ntitle: API deprecation\nstatus: active\n---\nWe retire old fields after two minor versions.")
+    write(v, "Handbook/Old deprecation.md", "---\ntitle: Old deprecation\nstatus: superseded\n---\nWe used to drop old fields immediately.")
+    write(v, "Handbook/Release.md", "# Release\n\nWe deploy on Fridays after the tests pass.")
+    # "废弃" 在全库零字面出现（qtok == []），但向量落入 deprecation 语义轴
+    gated = ri.recall(v, "什么时候废弃", gate=True, assoc=False)
+    assert gated["confidence"] == "none"
+    open_res = ri.recall(v, "什么时候废弃", gate=False, assoc=False)
+    assert open_res["query_tokens"] == []
+    assert open_res["hits"], "expected semantic candidates when qtok is empty and gate=False"
+    assert open_res["hits"][0]["rel"] == "Handbook/API deprecation.md"
+    assert open_res["hits"][0]["sem"] >= 1
+    # 已被取代的旧页必须沉在现行页后面
+    rels = [h["rel"] for h in open_res["hits"]]
+    if "Handbook/Old deprecation.md" in rels:
+        assert rels.index("Handbook/API deprecation.md") < rels.index("Handbook/Old deprecation.md")
+
+
 def test_the_gate_still_weighs_words_only(tmp_path, fake, monkeypatch):
     v = vault_of(tmp_path)
     qs = ["should we sunset that field", "what is the espresso policy", "is the coffee on floor 3", "kubernetes upgrade"]
@@ -272,3 +294,28 @@ def test_a_venv_python_linked_to_this_python_still_counts_as_another_environment
     assert krouter_home.in_extras() is False  # 同一个解释器文件，但不在那个环境里：要切换
     monkeypatch.setattr(sys, "prefix", str(venv))
     assert krouter_home.in_extras() is True
+
+
+def test_krouter_cli_exposes_semantic_subcommand():
+    sys.path.insert(0, str(REPO / "sdk"))
+    from krouter.cli import build_parser
+
+    ns = build_parser().parse_args(["semantic", "status"])
+    assert ns.cmd == "semantic" and ns.rest == ["status"]
+    ns2 = build_parser().parse_args(["semantic", "setup", "--source=huggingface"])
+    assert ns2.cmd == "semantic" and ns2.rest == ["setup", "--source=huggingface"]
+
+
+def test_paraphrase_probe_lexical_baseline_runs_offline(tmp_path, monkeypatch):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("paraphrase_probe_run", REPO / "bench/paraphrase_probe/run.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    v = tmp_path / "vault"
+    mod._build_vault(v)
+    res = mod._eval_mode(v, tmp_path / "cache", use_semantic=False)
+    assert res["available"] is True
+    assert res["total"] == len(mod.QUERIES) == 24
+    assert 0 <= res["top1_open"] <= res["top5_open"] <= res["total"]
+    assert set(res["by_lang"]) == {"en", "zh", "cross"}

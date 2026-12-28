@@ -4,7 +4,7 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 case "${1:-}" in
-  doctor|demo|ask|why|view|note|mcp|--version|-h|--help)
+  doctor|demo|ask|why|view|note|kb|semantic|mcp|--version|-h|--help)
     PYTHONPATH="$ROOT/sdk${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m krouter.cli "$@" ;;
 esac
 exec "$ROOT/skill/krouter/scripts/route_knowledge.sh" "$@"

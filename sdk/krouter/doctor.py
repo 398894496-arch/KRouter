@@ -253,6 +253,22 @@ def run(vault_arg: str | None = None) -> int:
     if not shutil.which("rg"):
         rows.append(("note", "ripgrep: not found; literal search uses the built-in fallback (same answers, slower on "
                              "large vaults)"))
+    try:
+        import krouter_home
+        import semantic
+
+        sem_ready = semantic.available() or (
+            semantic.enabled()
+            and (semantic.model_dir() / "onnx" / "model.onnx").is_file()
+            and krouter_home.extras_python() is not None
+        )
+        if sem_ready:
+            rows.append(("ok", "semantic recall: enabled (100% offline local embeddings for paraphrased wording)"))
+        else:
+            rows.append(("note", "semantic recall: off (lexical-only mode; paraphrased wording recall needs local "
+                                 "semantic embeddings: krouter semantic setup)"))
+    except Exception:  # noqa: BLE001 - 语义检测失败不影响核心诊断
+        pass
     zh = vault is not None and vault.is_dir() and zones.lang(vault) == "zh"  # 中文名字的库：结论用中文说
     width = max(len(s) for s, _ in rows)
     print("krouter doctor")
@@ -319,6 +335,10 @@ ZH = [
     (r"^connected: (.+)$", r"已接上：\1"),
     (r"^ripgrep: not found; literal search uses the built-in fallback \(same answers, slower on large vaults\)$",
      r"ripgrep：没找到；字面搜索用内置的替代（答案一样，大库上慢一些）"),
+    (r"^semantic recall: enabled \(100% offline local embeddings for paraphrased wording\)$",
+     r"本地语义召回：已启用（100% 纯离线本地向量，支持换说法召回）"),
+    (r"^semantic recall: off \(lexical-only mode; paraphrased wording recall needs local semantic embeddings: (.+)\)$",
+     r"本地语义召回：未开启（当前为纯字面模式；换说法召回需安装本地离线向量：\1）"),
 ]
 
 

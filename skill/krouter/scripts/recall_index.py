@@ -568,16 +568,18 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
     named = phrase_terms(con, bigrams)
     titled = phrase_terms(con, bigrams, ("title",))
     qtok = [t for t in present if not is_cjk_bigram(t) or t in named or wordness(t, df) >= WORDNESS_MIN] or present
-    if not qtok:
-        return {"hits": [], "stats": stats, "query_tokens": [], "confidence": "none", "margin": 0.0}
-    match = "{title triggers body} : (" + " OR ".join('"' + t.replace('"', "") + '"' for t in qtok) + ")"
-    rows = con.execute(
-        "SELECT rowid, rel, tier, status, how, title, name, bm25(docs, 0, 4.0, 4.0, 1.0, 0, 0, 0, 0, 0) AS s "
-        "FROM docs WHERE docs MATCH ? ORDER BY s LIMIT 80",
-        (match,),
-    ).fetchall()
+    if qtok:
+        match = "{title triggers body} : (" + " OR ".join('"' + t.replace('"', "") + '"' for t in qtok) + ")"
+        rows = con.execute(
+            "SELECT rowid, rel, tier, status, how, title, name, bm25(docs, 0, 4.0, 4.0, 1.0, 0, 0, 0, 0, 0) AS s "
+            "FROM docs WHERE docs MATCH ? ORDER BY s LIMIT 80",
+            (match,),
+        ).fetchall()
+    else:
+        rows = []
     # 全库语义召回（semantic.py，照 Hindsight 的语义一路）：换了说法、一个词都不沾的页也能进候选。
-    # 这些页按 0 分加进来：拒答门槛和置信度仍只看字面，语义只参与交出去的顺序（下面和字面排序做 RRF）
+    # 即使字面无命中（qtok 为空），只要本地语义可用也照样召回，供 host_judge / Decision Gate 复核；
+    # 这些页按 0 分加进来：词法拒答门槛和置信度仍只看字面，语义只参与候选顺序（下面和字面排序做 RRF）
     sem = semantic.search(vault, query, con, cache_path(vault))
     sem_rank: list[str] = []
     if sem:
@@ -589,6 +591,8 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
             rows = list(rows) + [(*row, 0.0) for row in con.execute(
                 "SELECT d.rowid, d.rel, d.tier, d.status, d.how, d.title, d.name FROM files f JOIN docs d "
                 f"ON d.rowid = f.rid WHERE f.rel IN ({marks})", extra)]
+    if not rows:
+        return {"hits": [], "stats": stats, "query_tokens": qtok, "confidence": "none", "margin": 0.0}
     scope = scope.strip("/")
     hits = []
     qset = set(raw)
@@ -655,7 +659,7 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
         rr = rerank.order(vault, query, order if order is not None else hits, tokens)
         if rr is not None:
             order = rr
-    if order is not None and LEX_ANCHOR:
+    if order is not None and LEX_ANCHOR and any(h["score"] > 0 for h in hits):
         order = anchored(order, hits, LEX_ANCHOR)
     out = _decide(*args, hits, assoc, conflict, rival=rival, crowded=crowded, order=order, assoc_cap=cap,
                   ev_gate=ev_on)
@@ -684,12 +688,24 @@ def anchored(order: list[dict], lexical: list[dict], k: int) -> list[dict]:
 def fuse(lexical: list[dict], sem_rank: list[str], k: int = 60) -> list[dict] | None:
     """Reciprocal rank fusion of the lexical order and the semantic arm's (Hindsight's fusion, k=60): each page
     scores 1/(k + its rank) in each list it is in. Pages the semantic arm did not return keep their lexical order
-    relative to one another. None when the semantic arm adds nothing to the order."""
+    relative to one another. When every candidate has zero lexical score (zero-overlap paraphrase), rank purely by
+    semantic order while keeping superseded/dead pages below live ones. None when the semantic arm adds nothing."""
     srank = {r: i + 1 for i, r in enumerate(sem_rank)}
     if not any(h["rel"] in srank for h in lexical):
         return None
-    score = {id(h): 1.0 / (k + i + 1) + (1.0 / (k + srank[h["rel"]]) if h["rel"] in srank else 0.0)
-             for i, h in enumerate(lexical)}
+    has_lex = any(h.get("score", 0) > 0 for h in lexical)
+    if not has_lex:
+        for h in lexical:
+            if h["rel"] in srank:
+                h["sem"] = srank[h["rel"]]
+        return sorted(lexical, key=lambda h: (1 if h.get("tier") == "dead" else 0, srank.get(h["rel"], 10**9)))
+    score = {
+        id(h): (
+            1.0 / (k + i + 1)
+            + ((TIER_BOOST["dead"] if h.get("tier") == "dead" else 1.0) / (k + srank[h["rel"]]) if h["rel"] in srank else 0.0)
+        )
+        for i, h in enumerate(lexical)
+    }
     for h in lexical:
         if h["rel"] in srank:
             h["sem"] = srank[h["rel"]]
@@ -747,7 +763,7 @@ def _decide(con: sqlite3.Connection, vault: Path, query: str, limit: int, stats:
     second = hits[1]["score"] if len(hits) > 1 else 0.0
     if rival is not None:
         second = max(second, rival)  # 最接近的对手也可能是知识库的页
-    margin = top / second if second else 9.9
+    margin = (top / second if second else 9.9) if top > 0 else 0.0
     # bm25 的量级随库大小变化：小库按文档数等比缩放下限，千篇以上用满额
     scale = min(1.0, n_docs / 1000)
     # 关键词式查询（`DSH`、`SyGJ`）本身只有一个实词，命中它就够；整句问题仍要求至少两个实词

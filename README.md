@@ -9,7 +9,7 @@
 Local-first, plain-Markdown persistent memory and MCP server for **Claude Code, Codex, Cursor, Claude Desktop, and any MCP app**. Every answer cites its source Markdown page; when your vault has nothing, it refuses instead of guessing.
 
 - **Zero LLM tokens at write time:** Stores turns as plain Markdown + SQLite FTS5 + vault link graph (`0` ingestion LLM tokens — BEAM-1M's 36.8M tokens ingest locally in `205.5 s`, vs `99M` retain tokens for LLM-extracting baselines on 100 questions).
-- **100% offline out of the box, zero lock-in:** Works immediately with no API key and no server. Your memory is plain Markdown you can edit in Obsidian or version with Git; default offline lookup with host judgment hits `117/120` right, `80/80` refused, **`0%` wrong citations** on `heldout3`.
+- **100% offline storage & zero lock-in:** Works immediately with no API key and no server; every memory is plain Markdown you can edit in Obsidian or version with Git. Default zero-setup retrieval is lexical FTS5 (`102/120` right, `47/80` refused, `26.1%` wrong on `heldout3`); add 100% offline local semantic recall (`krouter semantic setup`) for paraphrased queries, or pair with your host model (`host_judge:`, `117/120`, `80/80`, `0%` wrong in Set 55) or the optional Decision Gate (`119/120`, `79/80`, `1.7%` wrong).
 - **Deterministic `supersedes` lifecycle:** When you change a decision, KRouter retires the old page in frontmatter/Git so outdated rules never compete with current ones.
 - **Pre-registered & independently reproduced:** 70 pre-registered benchmark sets (`HELDOUT.md`), reproduced across Windows and macOS by 4 independent evaluators, with one-command local verification (`python3 bench/reproduce.py`).
 
@@ -43,27 +43,35 @@ You mentioned it in passing; KRouter recognised a settled rule and handed the ag
 
 It connects the AI apps it finds, never overwrites existing files, and `uninstall.sh` never touches your vault. Windows, Claude Code plugin, `--minimal`, and every file touched: [`docs/INSTALL.md`](docs/INSTALL.md).
 
-**Optional upgrade — sub-second Decision Gate (`0` output tokens, `$0.10 / 1M` input):**
-KRouter works 100% offline with zero keys. If you want sub-second per-message hook gating (`0.37 s` median), 45%–65% lower reader token usage, and consistent refusal across weaker host models, add a [Google AI Studio key](https://aistudio.google.com/api-keys) to `~/.dsh-krouter-keys.env`:
+**Recommended offline upgrade — 100% offline local semantic recall (`0` API keys, paraphrased wording):**
+Zero-setup offline mode uses lexical FTS5 only (fast and deterministic when queries share wording with your notes, weak on paraphrased wording that avoids note keywords: `8/24` Top-5 candidate recall on `bench/paraphrase_probe`). To catch paraphrased and cross-lingual queries while staying 100% offline (`22/24` Top-5 candidate recall, `0/4` stale above live), install the sha256-verified local embedding model (~600 MB):
+
+```bash
+~/.dsh-krouter/current/scripts/krouter semantic setup
+```
+
+**Optional cloud upgrade — sub-second Decision Gate (`0` output tokens, `$0.10 / 1M` input):**
+If you also want sub-second per-message hook gating (`0.37 s` median), 45%–65% lower reader token usage, and consistent Chinese/English refusal across weaker host models, add a [Google AI Studio key](https://aistudio.google.com/api-keys) to `~/.dsh-krouter-keys.env`:
 
 ```bash
 install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_KEY\n' >> ~/.dsh-krouter-keys.env
 ```
 
-Lookups then run one sub-second `gemini-decision-2` pass (`0.45–0.55 s`) over up to `K = 10` date-stamped candidates (set `KROUTER_HOOK_DECISION=1` for the per-message hook). Without a key, offline, or on API error, KRouter falls back silently to local mode (`KROUTER_DECISION_GATE=0` disables it anytime). Optional 100% offline local semantic recall (~600 MB, sha256-verified): `python3 ~/.agents/skills/krouter/scripts/semantic.py setup /path/to/your/vault`.
+Lookups then run one sub-second `gemini-decision-2` pass (`0.45–0.55 s`) over up to `K = 10` date-stamped candidates (set `KROUTER_HOOK_DECISION=1` for the per-message hook). Without a key, offline, or on API error, KRouter falls back silently to local mode (`KROUTER_DECISION_GATE=0` disables it anytime).
 
 ## v3.4 benchmarks (pre-registered)
 
-Every run below was registered before execution in [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md) (single-question comparable protocols shown below; reader-scaling ablations, confidence intervals, and full negative/boundary results live in [`docs/NUMBERS.md`](docs/NUMBERS.md) and [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md)).
+Every run below was registered before execution in [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md) (single-question comparable protocols shown below; **retrieval-only offline numbers and LLM-judged numbers are reported separately**. Reader-scaling ablations, confidence intervals, and full negative/boundary results live in [`docs/NUMBERS.md`](docs/NUMBERS.md) and [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md)).
 
-| Benchmark / Capability | Offline (zero key) | With optional Decision Gate (`$0.10/1M`) |
+| Benchmark / Capability | Pure local offline (zero LLM, zero key) | With host LLM (`host_judge:`) or optional Decision Gate (`$0.10/1M`) |
 |---|---|---|
-| **Write-time LLM cost** ([sets 59, 69–70](bench/memory_honesty/HELDOUT.md)) | **`0` tokens** (BEAM-1M ~36.8M tok in `205.5 s`, avg `5.9 s`/1M chat; BEAM-100K `11.3 s`; HaluMem-Medium `19.2 s`) vs Hindsight `99M` retain tokens on Set 59 alone | **`0` tokens** (Decision Gate runs only at read time) |
-| **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1)** ([sets 55, 66](bench/memory_honesty/HELDOUT.md)) | **Default host-decided (Sonnet 5.5):** **`117/120`** right, **`80/80`** refused, **`0.0%` wrong** · *Retrieval-only lexical floor (zero LLM):* `102/120`, `47/80`, `26.1%` wrong (vs BM25 `58.3%`, claude-mem `64%`, basic-memory `78%`) | **`119/120 (99.2%)`** right, **`79/80 (98.8%)`** refused, **`1.7%`** wrong — **EN `100/100` (`0.0%`), ZH `98/100` (`39/40` refused, wrong `34.5% → 3.3%`)** |
-| **LongMemEval S (500 Q)** ([sets 57, 59, 66, 68](bench/memory_honesty/HELDOUT.md)) | Set 59 head-to-head (Sonnet 5.5 blind judge): **`89/100`** vs Hindsight `90/100` (CI `[−7, +5]`) at `0` vs `99M` write tokens · Pure retrieval (Set 57 A): **`218/235`** vs BM25 `202/235` (`+16`) | Single-question API (`deepseek-flash` judge): **`455/500 (91.0%)`** (`deepseek-flash`, reader tokens **`−65%`** to `5,412/q`; Set 59 `89/100` vs Hindsight `89/100`) · **`463/500 (92.6%)`** (`gemini-3.8-flash`, Set 59 **`90/100`**) |
-| **LoCoMo (1,986 Q)** ([sets 61, 66](bench/memory_honesty/HELDOUT.md)) | Lexical anchor (`deepseek-flash`): **`1,484/1,986 (74.7%)`** | **`1,619/1,986 (81.5%)`** (`deepseek-flash`, Cat 1 multi-hop `38.7% → 51.8%`, reader input **`−45%`**) |
+| **Write-time LLM cost** ([sets 59, 69–70](bench/memory_honesty/HELDOUT.md)) | **`0` tokens** (BEAM-1M ~36.8M tok in `205.5 s`, avg `5.9 s`/1M chat; BEAM-100K `11.3 s`; HaluMem-Medium `19.2 s`) vs Hindsight `99M` retain tokens on Set 59 alone | **`0` tokens** (both `host_judge:` and Decision Gate run only at read time) |
+| **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1)** ([sets 55, 66](bench/memory_honesty/HELDOUT.md)) | **KRouter lexical (`0` setup):** `102/120` right, `47/80` refused, `26.1%` wrong (EN `13.0%`, ZH `34.5%` — Chinese offline refusal is weak) · **Baselines (same script):** `BM25` `83/120`, `1/80`, `58.3%` wrong; **`bm25-floor` `67/120`, `64/80`, `21.2%` wrong** (lower wrong rate at `-35` right answers) · *2026-10-14 snapshots (newer upstream releases exist):* `claude-mem 13.39` `64%`, `basic-memory 0.23.2` `78%` | **+ Host LLM (`host_judge:`, 0 extra key, Sonnet 5.5, Set 55):** `117/120` right, `80/80` refused, `0.0%` wrong *(end-to-end host judgment; Set 54 showed BM25 + same reader achieves similar refusal gain)* · **+ Decision Gate (Set 66):** **`119/120 (99.2%)`** right, **`79/80 (98.8%)`** refused, **`1.7%`** wrong (**EN `100/100` / `0.0%`**, **ZH `98/100` / `3.3%`**) |
+| **Offline paraphrase probe** ([`bench/paraphrase_probe`](bench/paraphrase_probe/run.py), 24 keyword-avoiding zh/en/cross-lingual Q, 0 API keys) | **Lexical (`0` setup):** Top-1 `7/24`, Top-5 candidate pool `8/24` (`1/4` stale > live) · **+ Local semantic (`krouter semantic setup`, still 0 keys):** Top-1 **`16/24`**, Top-5 pool **`22/24`** (EN `9/10`, ZH `9/10`, cross-lingual `4/4`, `0/4` stale > live) | Candidates feed directly into `host_judge:` or Decision Gate (`python3 bench/reproduce.py --semantic`) |
+| **LongMemEval S (500 Q)** ([sets 57, 59, 66, 68](bench/memory_honesty/HELDOUT.md)) | Pure retrieval (Set 57 A, local semantic + rerank): **`218/235`** vs BM25 `202/235` (`+16`) · Offline Set 59 head-to-head (Sonnet 5.5 blind judge): **`89/100`** vs Hindsight `90/100` (CI `[−7, +5]`) at `0` vs `99M` write tokens | Decision Gate + single-question API (`deepseek-flash` judge): **`455/500 (91.0%)`** (`deepseek-flash`, reader input **`−65%`** to `5,412/q`; Set 59 `89/100` vs Hindsight `89/100`) · **`463/500 (92.6%)`** (`gemini-3.8-flash`, Set 59 **`90/100`**) |
+| **LoCoMo (1,986 Q)** ([sets 61, 66](bench/memory_honesty/HELDOUT.md)) | Offline lexical anchor retrieval + `deepseek-flash` reader: **`1,484/1,986 (74.7%)`** | Decision Gate + `deepseek-flash`: **`1,619/1,986 (81.5%)`** (Cat 1 multi-hop `38.7% → 51.8%`, reader input **`−45%`**) |
 | **Zero-tuning external suites: BEAM-100K/1M & HaluMem-Medium** ([sets 69–70](bench/memory_honesty/HELDOUT.md)) | `0` write tokens across 400 Q BEAM-100K, 700 Q BEAM-1M (100% held-out), and 3,467 Q HaluMem-Medium; MemoryBench adapter PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) CI green | **BEAM-100K:** **`72.30%`** full / **`72.35%`** held-out (`abstention 100%`) · **BEAM-1M:** **`62.41%`** (`abstention 96.4%`, `flash`/`flash`) · **HaluMem-Medium:** **`71.91%`** Correct (`Memory Boundary 95.65%`, `Memory Conflict 75.42%` C / `3.90%` H)* |
-| **Per-message subconscious hook (`set45held`, 120 msgs)** ([sets 58, 64](bench/memory_honesty/HELDOUT.md)) | Full chain vs Hindsight (Set 58): identical accuracy (`47–48/48`, `24/24`, `0` stale) at **¼ prompt tokens** (`3,265–4,445` vs `13,611–14,511`) & `13–14/48` quiet touches vs `48/48` | `KROUTER_HOOK_DECISION=1` (`--embed`): **`42/48`** mentions, **`22/24`** changed rules, **`0` wrong**, `+0` quiet noise at **`0.37 s`** median |
+| **Per-message subconscious hook (`set45held`, 120 msgs)** ([sets 58, 64](bench/memory_honesty/HELDOUT.md)) | Lexical hook alone: `8/48` mentions (with local reranker: `16/48`). Full chain with host `standing_index` vs Hindsight (Set 58): identical accuracy (`47–48/48`, `24/24`, `0` stale) at **¼ prompt tokens** (`3,265–4,445` vs `13,611–14,511`) & `13–14/48` quiet touches vs `48/48` | `KROUTER_HOOK_DECISION=1` (`--embed`): **`42/48`** mentions, **`22/24`** changed rules, **`0` wrong**, `+0` quiet noise at **`0.37 s`** median |
 
 *\*BEAM-100K/1M and HaluMem-Medium QA runs use Gemini readers + `flash` judge (separate protocol from upstream `gpt-4o` tables).*
 
@@ -110,16 +118,17 @@ KRouter separates **zero-LLM local storage/indexing** from **fast read-time judg
 |---|---|
 | Human-readable, Git-versioned Markdown (Obsidian) memory with `0` write-time LLM tokens, source citations, deterministic `supersedes`, and honest refusal across Claude Code / Codex / Cursor / MCP | **KRouter** (100% offline zero-key, or + optional `$0.10/1M` Decision Gate) |
 | Managed cloud SaaS with enterprise SLAs, multi-modal extraction, or a dedicated Neo4j / Postgres / Qdrant cluster | **Mem0**, **Hindsight**, **MemOS**, or **Supermemory** |
-| SQLite-only automatic Claude Code session logging without Markdown files | **claude-mem** (no built-in refusal gate on `heldout3`: `64%` wrong vs KRouter `0%` default offline / `1.7%` Decision Gate) |
+| SQLite-only automatic session observer without Markdown files | **claude-mem** (larger community & zero-config session logging; note: its 2026-10-14 v13.39 snapshot had no refusal gate on `heldout3` at `64%` wrong vs KRouter lexical `26.1%` / Decision Gate `1.7%`; check latest upstream release) |
 
-Full 10-project sourced comparison: [`docs/COMPARE.md`](docs/COMPARE.md) · [`docs/COMPARE-ALL.md`](docs/COMPARE-ALL.md) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md).
+Full 10-project sourced comparison (historical 2026-11-11 snapshots for external projects): [`docs/COMPARE.md`](docs/COMPARE.md) · [`docs/COMPARE-ALL.md`](docs/COMPARE-ALL.md) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md).
 
 ## Reproduce in one command
 
-Re-runs all offline `heldout3` baselines, status sync checks, and core tests in an isolated temp directory (~1–6 s, no API key; add `--live-decision` or `--markdown` for [#139](https://github.com/398894496-arch/KRouter/issues/139)):
+Re-runs all offline `heldout3` baselines (`bm25`, `bm25-floor`, `krouter`), status sync checks, and core tests in an isolated temp directory (~1–6 s, no API key; add `--semantic` for the offline paraphrase probe, `--live-decision`, or `--markdown` for [#139](https://github.com/398894496-arch/KRouter/issues/139)):
 
 ```bash
 python3 bench/reproduce.py
+python3 bench/reproduce.py --semantic   # compare lexical vs 100% offline local embeddings on paraphrases
 ```
 
 ## More

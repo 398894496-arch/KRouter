@@ -8,6 +8,7 @@ and prints either a compact summary table, JSON (`--json`), or a GitHub-ready Ma
 
 Examples:
     python3 bench/reproduce.py                  # offline heldout3 baselines + sync check + core tests
+    python3 bench/reproduce.py --semantic       # also run offline paraphrase probe (lexical vs local embeddings)
     python3 bench/reproduce.py --markdown       # print a report ready to paste into issue #139
     python3 bench/reproduce.py --live-decision  # also run live gemini-decision-2 (requires GEMINI_API_KEY)
 """
@@ -148,6 +149,14 @@ def _run_core_tests(tmp_dir: str) -> tuple[str, str]:
     return ("passed" if proc.returncode == 0 else "failed"), tail
 
 
+def _run_paraphrase_probe() -> dict:
+    probe_py = ROOT / "bench/paraphrase_probe/run.py"
+    proc = subprocess.run([sys.executable, str(probe_py), "--json"], cwd=ROOT, capture_output=True, text=True, timeout=240)
+    if proc.returncode != 0:
+        raise RuntimeError(f"paraphrase_probe failed (exit {proc.returncode}):\n{proc.stderr or proc.stdout}")
+    return json.loads(proc.stdout)
+
+
 def _format_markdown(report: dict) -> str:
     env = report["environment"]
     lines = [
@@ -184,12 +193,30 @@ def _format_markdown(report: dict) -> str:
         f"- **`scripts/sync_status.py --check`:** `{'PASS' if report['sync_check']['ok'] else 'FAIL'}` ({report['sync_check']['output']})",
         f"- **Core unit tests:** `{report['core_tests']['status']}` ({report['core_tests']['summary']})",
     ]
+    if report.get("paraphrase_probe"):
+        pp = report["paraphrase_probe"]
+        lex, sem = pp["lexical"], pp["semantic"]
+        lines += [
+            "",
+            f"### Offline paraphrase probe ({pp['pages']} bilingual pages, {pp['queries']} keyword-avoiding paraphrases, 0 API keys)",
+            "",
+            "| Offline Mode | Top-1 candidate (`gate=False`) | Top-5 pool (`host_judge:`) | Stale > Live | Time |",
+            "|---|---:|---:|---:|---:|",
+            f"| `lexical` (0-setup default) | `{lex['top1_open']}/{lex['total']}` | `{lex['top5_open']}/{lex['total']}` | `{lex['stale_above_live']}/{lex['changed_total']}` | {lex['elapsed_s']}s |",
+        ]
+        if sem.get("available"):
+            lines.append(
+                f"| `lexical + local semantic` (0 API key) | `{sem['top1_open']}/{sem['total']}` | `{sem['top5_open']}/{sem['total']}` | `{sem['stale_above_live']}/{sem['changed_total']}` | {sem['elapsed_s']}s |"
+            )
+        else:
+            lines.append(f"| `lexical + local semantic` | skipped ({sem.get('reason')}) | — | — | — |")
     return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Reproduce KRouter's published heldout3 baselines and core checks in one command.")
     ap.add_argument("--live-decision", action="store_true", help="also run live gemini-decision-2 on heldout3 (requires GEMINI_API_KEY)")
+    ap.add_argument("--semantic", action="store_true", help="also run offline paraphrase probe comparing lexical vs local semantic embeddings")
     ap.add_argument("--no-tests", action="store_true", help="skip pytest core unit tests")
     ap.add_argument("--json", action="store_true", dest="as_json", help="emit structured JSON")
     ap.add_argument("--markdown", action="store_true", help="emit a GitHub-ready Markdown report for issue #139")
@@ -225,6 +252,8 @@ def main(argv: list[str] | None = None) -> int:
             if test_status == "failed":
                 ok = False
 
+        paraphrase_res = _run_paraphrase_probe() if args.semantic else None
+
     report = {
         "ok": ok,
         "environment": {
@@ -236,6 +265,7 @@ def main(argv: list[str] | None = None) -> int:
         },
         "adapters": adapters,
         "live_decision": live_res,
+        "paraphrase_probe": paraphrase_res,
         "sync_check": {"ok": sync_ok, "output": sync_out},
         "core_tests": {"status": test_status, "summary": test_summary},
     }

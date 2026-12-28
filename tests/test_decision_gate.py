@@ -342,3 +342,37 @@ def test_decide_uses_assoc_more_and_configurable_k(box, monkeypatch):
     assert set(captured["payload"]["questions"]) == {"answerable", "p1", "p2", "p3"}
     assert out is not None
     assert [h["rel"] for h in out["hits"]] == ["Handbook/restore.md", "Handbook/retention.md"]
+
+
+def test_keyword_query_detection_and_prompt_routing(box):
+    import decision_gate as dg
+
+    # 空格关键词短查询 & 单个紧凑术语应走关键词模式（Issue #144）
+    for kw in ("krouter beam 1m", "ffmpeg 竖屏 字幕 对齐", "clash tun anthropic", "KROUTER_HOOK_DECISION", "封账 规则"):
+        assert dg.is_keyword_query(kw), f"expected keyword mode for {kw!r}"
+
+    # 自然语言问句与陈述长句必须保持原问答模式，不改变预登记基准的 prompt
+    for nl in (
+        QUESTION,
+        "本地开发用什么数据库",
+        "What is the timeout for the payments API",
+        "我们之前定好的发布流程",
+        "Check the config for the billing service",
+    ):
+        assert not dg.is_keyword_query(nl), f"expected natural-language mode for {nl!r}"
+
+    # 校验 payload 分流：关键词模式使用 User Search Keywords，自然语言问句保持 User Question 原样
+    v = box["vault"]
+    pub = v / "Handbook" / "kw-test-note.md"
+    pub.write_text("---\ntitle: Backup Retention\n---\nKeep backups for 30 days.\n", encoding="utf-8")
+    try:
+        kw_payload = dg.build_payload(v, "backup retention days", ["Handbook/kw-test-note.md"])
+        assert kw_payload["input"].startswith("User Search Keywords: backup retention days\n\n")
+        assert "User Search Keywords" in kw_payload["questions"]["answerable"]["instructions"]
+        assert "User Search Keywords" in kw_payload["questions"]["p1"]["instructions"]
+
+        nl_payload = dg.build_payload(v, QUESTION, ["Handbook/kw-test-note.md"])
+        assert nl_payload["input"].startswith(f"User Question: {QUESTION}\n\n")
+        assert "direct answer to the User Question" in nl_payload["questions"]["answerable"]["instructions"]
+    finally:
+        pub.unlink(missing_ok=True)

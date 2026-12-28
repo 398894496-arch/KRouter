@@ -13,7 +13,16 @@ details.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+- **Decision Gate keyword-lookup over-refusal (#144, `decision_gate.py`).** Added conservative `is_keyword_query()` detection for terse space-separated keyword lookups (e.g. `krouter beam 1m`, `ffmpeg 竖屏 字幕`) and routed them to a topic/record coverage prompt (`User Search Keywords:`) instead of requiring a direct answer to a natural-language question — eliminating the 4 keyword over-refusals diagnosed in Set 67 while keeping all natural-language question prompts byte-identical for `heldout3`, LongMemEval, and LoCoMo.
+- **Zero-overlap paraphrase short-circuit & stale-page rank suppression (`recall_index.py`).** Previously, when a paraphrased or cross-lingual query shared zero lexical tokens with the vault (`qtok == []`), `_recall()` returned early before calling `semantic.search()`, starving `host_judge:` and Decision Gate of local semantic candidates even when `semantic.py setup` was installed. Now local semantic candidates still run for `gate=False` (preserving lexical-only refusal for `gate=True` and keeping `margin = 0.0` when lexical scores are zero), and `fuse()` scales `dead` (`superseded`) pages by `TIER_BOOST["dead"]` (`0.25`) so replaced rules stay below live rules.
+
+### Added
+- **First-class offline semantic CLI & diagnostics (`cli.py`, `scripts/krouter`, `doctor.py`).** Added `krouter semantic [setup|build|status|fetch|nightly]` so users can enable 100% offline local embeddings in one short command, and added bilingual `semantic recall` status reporting to `krouter doctor` (clarifying when KRouter is running in lexical-only mode).
+- **Public offline paraphrase probe (`bench/paraphrase_probe/run.py`, `bench/reproduce.py --semantic`).** Added a 20-page bilingual (zh/en) engineering vault with 24 keyword-avoiding and cross-lingual paraphrases (0 API keys): zero-setup lexical Top-5 candidate pool `8/24` (Top-1 `7/24`, `1/4` stale > live) vs 100% offline local semantic **`22/24`** (Top-1 **`16/24`**, EN `9/10`, ZH `9/10`, cross-lingual `4/4`, **`0/4`** stale > live).
+
+### Docs
+- **Three-tier benchmark clarity, `bm25-floor` baseline & external snapshot boundaries.** Separated pure zero-LLM retrieval (`heldout3` `102/120`, `47/80`, `26.1%` wrong) from host-model passage judgment (`117/120`, `80/80`, `0.0%` wrong, Sonnet 5.5) and optional Decision Gate (`119/120`, `79/80`, `1.7%` wrong) across `README.md`, `README.zh.md`, `llms.txt`, `docs/FOR-AGENTS.md`, and synced `docs/STATUS*.md` blocks; added the missing `bm25-floor` baseline (`67/120`, `64/80`, `21.2%` wrong) next to plain BM25; and added explicit snapshot date boundaries to `docs/COMPARE*.md` and historical `claude-mem 13.39` / `basic-memory 0.23.2` rows.
 
 ## 3.4.2 — 2026-12-27
 
