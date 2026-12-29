@@ -11,6 +11,10 @@ contract, experimental boundaries, and upgrade/rollback runbook live in [`docs/S
 [`docs/DETAILS.md`](docs/DETAILS.md#stability-and-versions)). Each entry starts with what you will notice, then the
 details.
 
+## Unreleased
+
+Nothing yet.
+
 ## 3.4.3 — 2026-12-28
 
 Patch release on the **v3.4.x stabilization line**: fixes the zero-overlap semantic fallback short-circuit and Decision Gate keyword-lookup over-refusal, ships first-class `krouter semantic` CLI & `bench/paraphrase_probe`, migrates the canonical home to the **`krouter-memory/KRouter`** GitHub organization (**KRouter Memory**), and upgrades all 5 MCP tool definitions & schemas to **Glama TDQS 4.8/5 (all-A)**.
