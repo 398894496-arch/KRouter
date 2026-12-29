@@ -13,7 +13,7 @@ details.
 
 ## Unreleased
 
-Nothing yet.
+- Offline reranking now favors current answers to “what replaced the old rule?” and leaves unscored pages in place (#152).
 
 ## 3.6.0 — 2026-12-30
 
