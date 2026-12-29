@@ -105,6 +105,45 @@ def test_recall_uses_the_reranked_order(tmp_path, fake, monkeypatch):
     assert "rr" not in plain["hits"][0]
 
 
+@pytest.mark.parametrize("query, expected", [
+    ("What is the current drink policy?", "current"),
+    ("Which drink policy replaced the previous one?", "current"),
+    ("What superseded the previous drink policy?", "current"),
+    ("What was the previous drink policy?", "old"),
+    ("What was the drink policy before the switch?", "old"),
+    ("Which drink policy was retired?", "old"),
+    ("现在的饮品规定是什么？", "current"),
+    ("以前的饮品规定是什么？", "old"),
+    ("什么取代了旧版饮品规定？", "current"),
+    ("哪条规则替代了以前的饮品规定？", "current"),
+])
+def test_recall_status_with_local_reranker(tmp_path, fake, monkeypatch, query, expected):
+    monkeypatch.setenv("KROUTER_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("KROUTER_DECISION_GATE", "0")
+    vault = tmp_path / "vault"
+    page(vault, "a/current.md", "---\nstatus: active\n---\nDrink policy 饮品规定: tea.")
+    page(vault, "a/old.md", "---\nstatus: superseded\n---\nDrink policy 饮品规定: coffee coffee coffee.")
+    hits = ri.recall(vault, query, gate=False, assoc=False)["hits"]
+    assert {h["rel"] for h in hits} == {"a/current.md", "a/old.md"}
+    assert hits[0]["rel"] == f"a/{expected}.md"
+
+
+@pytest.mark.parametrize("status", sorted(ri.DEAD_STATUS))
+def test_demote_dead_after_rerank_keeps_unscored_tail_and_relative_order(status):
+    hits = [{"status": status, "rr": 0.98}, {"rr": 0.95}, {"status": "provisional", "rr": 0.8},
+            {"status": "retired", "rr": 0.7}, {"status": "active", "rr": 0.6}, {"status": "active"}]
+    assert ri.demote_dead_after_rerank("What rule applies?", hits) == [hits[i] for i in (2, 1, 4, 0, 3, 5)]
+    assert ri.demote_dead_after_rerank("Show past decisions", hits) == hits
+    assert ri.demote_dead_after_rerank("What rule applies?", hits[:2]) == hits[:2]
+
+
+def test_demote_dead_after_rerank_without_passage_scores():
+    old = {"tier": "dead"}
+    current = {"status": "ACTIVE"}
+    assert ri.demote_dead_after_rerank("Which policy replaced the old one?", [old, current]) == [current, old]
+    assert ri.demote_dead_after_rerank("Which policy was superseded?", [old, current]) == [old, current]
+
+
 def test_out_of_time_gives_the_lexical_order(tmp_path, fake, monkeypatch):
     import time as _time
 

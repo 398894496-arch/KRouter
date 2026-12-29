@@ -655,12 +655,14 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
         fused = fuse(order if order is not None else hits, sem_rank)
         if fused is not None:
             order = fused
-    if hits:
-        rr = rerank.order(vault, query, order if order is not None else hits, tokens)
-        if rr is not None:
-            order = demote_dead_after_rerank(query, rr)
+    rr = rerank.order(vault, query, order if order is not None else hits, tokens) if hits else None
+    if rr is not None:
+        order = rr
     if order is not None and LEX_ANCHOR and any(h["score"] > 0 for h in hits):
         order = anchored(order, hits, LEX_ANCHOR)
+    if rr is not None and order is not None:
+        # Apply after anchoring so a lexical anchor cannot re-promote a stale passage.
+        order = demote_dead_after_rerank(query, order)
     out = _decide(*args, hits, assoc, conflict, rival=rival, crowded=crowded, order=order, assoc_cap=cap,
                   ev_gate=ev_on)
     if lib:
@@ -674,22 +676,45 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
 
 
 _HISTORY_INTENT_RE = re.compile(
-    r"(?:\b(?:before|previously|prior|former|formerly|old|older|retired|superseded|deprecated|history|originally|used to)\b"
-    r"|以前|之前|原来|曾经|旧版|旧规|历史|取代前|废弃前|最早)",
+    r"\b(?:before|previous(?:ly)?|prior|former(?:ly)?|old|older|retired|superseded|deprecated|archived|"
+    r"rejected|history|historical|originally|used to|(?:past|original) (?:rules?|decisions?|polic(?:y|ies)|versions?))\b"
+    r"|以前|之前|原来|曾经|旧版|旧规|历史|取代前|废弃前|最早|最初|过去|旧政策|已废弃|已替代|已停用",
+    re.IGNORECASE,
+)
+# "What superseded the previous policy?" asks for the successor, not the historical page.
+_SUCCESSOR_QUERY_RE = re.compile(
+    r"\b(?:what|which)(?:\s+[\w-]+){0,3}\s+(?:policy|rule|decision|version)\s+(?:superseded|replaced)\b"
+    r"|\b(?:what|which)\s+(?:superseded|replaced)\b|(?<!被)(?:取代了|替代了)",
     re.IGNORECASE,
 )
 
 
 def demote_dead_after_rerank(query: str, order: list[dict]) -> list[dict]:
-    """Keep active/live hits ahead of `DEAD_STATUS` / `dead` hits after neural reranking for current-rule queries,
-    while preserving neural order when the query explicitly asks about historical/superseded decisions (Issue #143)."""
-    if not order or _HISTORY_INTENT_RE.search(query or ""):
+    """Keep live decisions ahead of stale ones without moving unrelated or unscored hits."""
+    query = query or ""
+    if not order or (_HISTORY_INTENT_RE.search(query) and not _SUCCESSOR_QUERY_RE.search(query)):
         return order
-    live = [h for h in order if h.get("tier") != "dead" and str(h.get("status") or "").lower() not in DEAD_STATUS]
-    if not live or len(live) == len(order):
+
+    # Only the scored head has rr. Callers passing a bare ranking omit rr on every hit.
+    has_scores = any("rr" in hit for hit in order)
+    live, stale, slots = [], [], []
+    for i, hit in enumerate(order):
+        if has_scores and "rr" not in hit:
+            continue
+        status = str(hit.get("status") or "").lower()
+        if hit.get("tier") == "dead" or status in DEAD_STATUS:
+            stale.append(hit)
+        elif status in {"active", "provisional"}:
+            live.append(hit)
+        else:
+            continue
+        slots.append(i)
+    if not live or not stale:
         return order
-    dead = [h for h in order if h.get("tier") == "dead" or str(h.get("status") or "").lower() in DEAD_STATUS]
-    return live + dead
+    result = order.copy()
+    for i, hit in zip(slots, live + stale):
+        result[i] = hit
+    return result
 
 
 def anchored(order: list[dict], lexical: list[dict], k: int) -> list[dict]:
