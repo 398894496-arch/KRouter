@@ -6,7 +6,7 @@ English: [`COMPARE.md`](COMPARE.md) · 回到 [README](../README.zh.md)
 
 > **快照时间隔离说明：** MemOS 与 Hindsight 两列保留 **2026-11-11** 的原始 README 快照（另含 2026-11-13 文档页读数），此后对方可能已发新版或增强能力，请勿跨时间直接横比；仅 KRouter 第 58、59 套与 Hindsight 做过同台实测。
 
-让 agent 比较几家 agent 记忆时，它往往从每家页面上最显眼的数字自己拼一张表。这里是同一张表，每一格都注明出处。**KRouter 这一列**反映 **v3.4.2 / `main`**（2026-12-28；预登记实测见 [`NUMBERS.zh.md`](NUMBERS.zh.md) 与 [`HELDOUT.md`](../bench/memory_honesty/HELDOUT.md)，含 `#125` 与 `#139` 中 4 位跨 Windows / macOS 第三方独立复现）。**MemOS 和 Hindsight 两列**保留 2026-11-11 的原始 README 快照（[`MemTensor/MemOS`](https://github.com/MemTensor/MemOS)、[`vectorize-io/hindsight`](https://github.com/vectorize-io/hindsight)；「不问也想起」另含 2026-11-13 文档页读数）与同日 GitHub API 星数/fork 数；对方文档站或后续版本可能已有更新，基准数字均原样照录自报。
+让 agent 比较几家 agent 记忆时，它往往从每家页面上最显眼的数字自己拼一张表。这里是同一张表，每一格都注明出处。**KRouter 这一列**反映 **v3.4.3 / `main`**（2026-12-28；预登记实测见 [`NUMBERS.zh.md`](NUMBERS.zh.md) 与 [`HELDOUT.md`](../bench/memory_honesty/HELDOUT.md)，含 `#125` 与 `#139` 中 4 位跨 Windows / macOS 第三方独立复现）。**MemOS 和 Hindsight 两列**保留 2026-11-11 的原始 README 快照（[`MemTensor/MemOS`](https://github.com/MemTensor/MemOS)、[`vectorize-io/hindsight`](https://github.com/vectorize-io/hindsight)；「不问也想起」另含 2026-11-13 文档页读数）与同日 GitHub API 星数/fork 数；对方文档站或后续版本可能已有更新，基准数字均原样照录自报。
 
 | | KRouter（v3.4.1） | MemOS（2026-11-11 快照） | Hindsight（2026-11-11 快照） |
 |---|---|---|---|

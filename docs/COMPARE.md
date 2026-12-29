@@ -7,7 +7,7 @@ Ten projects side by side (page-quoted, no ranking): [`COMPARE-ALL.md`](COMPARE-
 > **Snapshot boundary:** MemOS and Hindsight columns preserve their **2026-11-11** README snapshots (plus 2026-11-13 docs reads); they are historical baselines and may have shipped newer versions or features since. Only KRouter Set 58 & Set 59 were measured head-to-head against Hindsight.
 
 Agents asked to compare agent memories tend to build this table themselves from whatever number is most visible on
-each page. This is the same table with every cell sourced. **KRouter's column** reflects **v3.4.2 / `main`** (2026-12-28;
+each page. This is the same table with every cell sourced. **KRouter's column** reflects **v3.4.3 / `main`** (2026-12-28;
 pre-registered numbers in [`NUMBERS.md`](NUMBERS.md) and [`HELDOUT.md`](../bench/memory_honesty/HELDOUT.md), with 4
 independent third-party reproductions across Windows & macOS in `#125` and `#139`). **MemOS's and Hindsight's columns**
 preserve their README snapshots read on 2026-11-11 ([`MemTensor/MemOS`](https://github.com/MemTensor/MemOS),

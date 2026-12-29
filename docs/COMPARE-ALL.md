@@ -4,7 +4,7 @@
 
 > **Snapshot boundary (read before comparing):** The nine external rows below were captured on **2026-11-11** (UTC; plus 2026-11-13 doc reads for Hindsight and MemOS) and are **historical snapshots, not live telemetry**. Several projects have shipped major updates since (for example, `claude-mem` has moved past `v15.16` to `v17.x`, `basic-memory` has progressed on its `1.x` line, and newer local-first memory tools such as `MemPalace` have emerged). Do **not** treat December KRouter measurements as head-to-head comparisons against November snapshots of other projects; always verify stars and latest features on each upstream repository.
 
-Fetched 2026-11-11 (UTC) for the other nine projects (plus doc-page reads on 2026-11-13 for Hindsight and MemOS). **KRouter's row reflects `v3.4.2` / `main` (2026-12-28)** from this repository's pre-registered benchmarks and third-party reproductions (`#125`, `#139`); the other nine rows keep their 2026-11-11 snapshots unchanged. Rows are in alphabetical order.
+Fetched 2026-11-11 (UTC) for the other nine projects (plus doc-page reads on 2026-11-13 for Hindsight and MemOS). **KRouter's row reflects `v3.4.3` / `main` (2026-12-28)** from this repository's pre-registered benchmarks and third-party reproductions (`#125`, `#139`); the other nine rows keep their 2026-11-11 snapshots unchanged. Rows are in alphabetical order.
 
 ### 2.1 Front-page short version
 
