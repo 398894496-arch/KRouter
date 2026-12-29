@@ -473,26 +473,21 @@ Excerpt:
 {text}
 """
 # 宿主 agent 自己写卡（krouter_learn / `experience.py learn`）时看到的说明：和上面两段要的是同一张卡
-LEARN_HELP = ("Record one lesson from this session as an experience card, so it can be offered on later tasks with "
-              "another subject in the same situation. Only when the session hit a problem (something did not work or went "
-              "wrong), tried a way out, and saw whether it worked; not for drafting, polishing, formatting or comparing "
-              "options, nor for a step carried out as asked. When in doubt, do not record. Fields, one plain sentence each: situation "
-              "(what the problem was; may name the subject); action (only steps the session shows were actually carried "
-              "out, by the person or confirmed by them; leave out anything only suggested, planned or dropped along the "
-              "way); result (the outcome as the session ends: where a figure or a cause was corrected later in the "
-              "session, use the corrected one; add no detail the session does not state); subject (the 2–6 words that name this session's subject: tools, products, objects, domain terms, "
-              "e.g. [\"nginx\", \"server_name\"] or [\"红烧肉\", \"糖\"]); lesson (\"When …, …\" / 「……时，……」 with none of "
-              "the subject words and no other domain term, so that it reads unchanged for a task in an unrelated area: "
-              "replace each specific term with a general word, \"the execution plan\" → \"how it actually runs\", "
-              "「大件家具」→「东西」). Test it: would the lesson make sense word for word to someone fixing a bug, someone "
-              "writing a report and someone cooking? If it only fits this kind of thing, say it once more one level "
-              "higher); title (optional, the lesson in one line, same rule). Write in the language of the session; no keys, names or private "
-              "details. Leave specific numbers out of action and result unless the lesson cannot do without them; every "
-              "number that stays anywhere in the card must appear in quotes (the short verbatim snippets of the session "
-              "that state it), or the card is sent back. If the experience digest already has this lesson (the same "
-              "situation and the same way out, whatever the subject), write no new card: call with same_as set to that "
-              "line's id instead, which records that the lesson came up again. Before calling, reread the session and check situation, action "
-              "and result against it sentence by sentence.")
+LEARN_HELP = (
+    "Record one generalized lesson from this session as an experience card so it can be offered on future tasks in the same situation.\n"
+    "- When to use: Only after hitting a real error or wrong result, trying a fix, and observing whether it worked. "
+    "Do NOT use for routine edits, drafting, polishing, formatting, comparing options, or steps that succeeded as asked; "
+    "use krouter_note for simple facts and krouter_correct for user decision changes. When in doubt, do not record.\n"
+    "- Deduplication: If the session experience digest already has this lesson (same situation and remedy regardless of subject), "
+    "pass `same_as` with that card's id instead of creating a new card.\n"
+    "- Field rules (one plain sentence each, in the session language; no keys, names, or private details): "
+    "`situation` (the failure; may name the subject); `action` (only steps actually executed or confirmed); "
+    "`result` (final corrected outcome, no unstated details); `subject` (2–6 domain/tool words for this session); "
+    "`lesson` ('When …, …' using none of the `subject` words or domain jargon so it transfers to unrelated domains); "
+    "`title` (optional one-line lesson, same rule). Any number kept anywhere in the card must appear verbatim in `quotes` or validation rejects the card.\n"
+    "- Side effects & output: Writes a local experience card (or increments repeat count for `same_as`) in one revertible git commit, "
+    "and returns the card id/path or validation feedback. Reread the session sentence by sentence before calling."
+)
 
 
 def _json_array(text: str) -> list:

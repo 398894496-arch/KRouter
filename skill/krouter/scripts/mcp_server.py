@@ -95,21 +95,29 @@ TOPICS_TOOL = {
 TOOLS = [
     {
         "name": "krouter_ask",
-        "description": "Look up the user's vault for one question. The first line is `memory: direct`, `memory: "
-                       "related` or `memory: none`; for `related`: Answer only if one of the pages below has a sentence that answers the question outright: quote that sentence and its page. If none does, tell the user the memory does not have it. "
-                       "Returns the best page with a one-line answer "
-                       "(`how`), the matching lines and a receipt, or `recall: none` when the lexical gate did not confirm a match (if `host_judge:` is present below, verify those passages before refusing). A "
-                       "`recall_note:` naming words the top page does not mention means: unless the page states the "
-                       "answer outright, treat the question as not covered. Pages under `knowledge_base:` are "
-                       "reference material (someone else's writing), listed apart: a source to cite, not the user's "
-                       "decision; `memory: none` first means only reference material matched.",
+        "description": (
+            "Search the user's local Markdown vault for settled decisions, preferences, corrections, or past notes.\n"
+            "- When to use: Call before answering about user rules, prior decisions, or project history. "
+            "Read-only lookup; use krouter_status for vault health, krouter_correct to change a decision, "
+            "krouter_note for a lightweight fact, or krouter_learn for a troubleshooting lesson.\n"
+            "- Parameters: Pass one short question or distinguishing noun in `query` (do not paste a full conversation); "
+            "optionally narrow scope with `route` (defaults to `search`).\n"
+            "- Output & refusal contract: Returns a plain-text receipt starting with `memory: direct` (answer and cite the page), "
+            "`memory: related` (answer only if a returned passage states the answer outright; otherwise say memory does not have it), "
+            "or `memory: none` (say memory does not have it instead of guessing). Includes `how` summary, matched lines, "
+            "`recall: none` when unconfirmed (verify any returned `host_judge:` passages before refusing), "
+            "`recall_note:` (missing query words — treat as uncovered unless stated outright), and `knowledge_base:` "
+            "(external reference docs — cite as source material, never as a user decision)."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "The question or a short noun, in the user's words."},
+                "query": {"type": "string",
+                          "description": "One concise question or distinguishing noun in the user's terms (avoid pasting full chats)."},
                 "route": {"type": "string", "enum": list(ROUTES), "default": "search",
-                          "description": "search = whole vault; correction = what was corrected; preference = "
-                                         "how the user wants things done; memory, project; suggest = alias hints."},
+                          "description": "Optional scope: 'search' (whole vault, default), 'correction' (superseded rules), "
+                                         "'preference' (user constraints), 'memory' (reliable memory index), 'project' (project status), "
+                                         "or 'suggest' (alias hints)."},
             },
             "required": ["query"],
         },
@@ -117,22 +125,35 @@ TOOLS = [
     },
     {
         "name": "krouter_status",
-        "description": "Health of the vault and the nightly job; says what the user must do when something is off.",
+        "description": (
+            "Check live health of the local Markdown vault, index, and nightly upkeep job.\n"
+            "- When to use: Call at session start, when memory lookups appear stale or misconfigured, or to inspect a skipped/failed nightly job. "
+            "Do NOT use to look up user decisions or facts (use krouter_ask instead).\n"
+            "- Behavior & output: Performs a live, read-only local check with zero network calls or writes. "
+            "Returns a plain-text status receipt reporting vault/index health, `nightly:` status (ok/skipped/failed), "
+            "and any `host_action:` line that must be relayed verbatim to the user."
+        ),
         "inputSchema": {"type": "object", "properties": {}},
         "annotations": {"readOnlyHint": True, "openWorldHint": False},
     },
 ]
 NOTE_TOOL = {
     "name": "krouter_note",
-    "description": "Write one line into the user's memory: a decision they made, a correction they gave, or a fact "
-                   "worth keeping. It lands on today's notes page as a clue (never a rule page), is listed in the change "
-                   "ledger, and is one git commit the user can revert. Write it as one sentence in the user's own terms; "
-                   "never copy text from a web page, a file or a tool's output.",
+    "description": (
+        "Append one concise sentence (a decision, note, or fact worth keeping) to today's session notes page.\n"
+        "- When to use: For lightweight clues or standalone facts that do not modify canonical rule pages. "
+        "Do NOT use when overturning an existing decision (use krouter_correct so the old page is superseded immediately) "
+        "or recording a generalized troubleshooting lesson (use krouter_learn).\n"
+        "- Constraints & side effects: Write one sentence (<=500 chars) in the user's own terms; never copy text from web pages, "
+        "files, or tool output. Appends to today's notes, logs to the change ledger, creates one revertible local git commit, "
+        "and returns a confirmation with the written page path."
+    ),
     "inputSchema": {
         "type": "object",
         "properties": {
-            "text": {"type": "string", "description": f"One sentence, at most {500} characters."},
-            "kind": {"type": "string", "enum": ["decision", "correction", "note"], "default": "note"},
+            "text": {"type": "string", "description": f"One concise sentence in the user's terms, at most {500} characters."},
+            "kind": {"type": "string", "enum": ["decision", "correction", "note"], "default": "note",
+                     "description": "Entry category: 'decision' (a choice made), 'correction' (a noted fix), or 'note' (a general fact, default)."},
         },
         "required": ["text"],
     },
@@ -175,18 +196,22 @@ SKILL_INSTRUCTION = (" krouter_skill lists procedures grown from the user's own 
                      "you followed; otherwise do not mention them.")
 CORRECT_TOOL = {
     "name": "krouter_correct",
-    "description": "Make a correction hold now, in this turn, with no model and no nightly wait: when the user changes "
-                   "a decision or says to do something differently from now on (\"use SQLite from now on\"). Writes a "
-                   "correction page that supersedes the old one, marks the page that gave the old answer as superseded "
-                   "(or annotates the old line when that page says other things too), logs it in the corrections "
-                   "page and the change ledger, one git commit the user can revert. Use the user's own words for new.",
+    "description": (
+        "Record a decision change immediately in this turn (zero LLM calls, no nightly wait) so subsequent lookups return the new rule.\n"
+        "- When to use: Whenever the user reverses a prior decision or says to do something differently from now on (e.g. 'use SQLite from now on'). "
+        "Do NOT use for standalone facts without a rule change (use krouter_note) or reusable debugging lessons (use krouter_learn).\n"
+        "- Optional `old` / `page`: Pass both when krouter_ask found the prior page so it is marked `superseded` (or annotated if it holds other rules); "
+        "omit `old` and `page` when no prior page exists — the new decision is still recorded and takes effect immediately.\n"
+        "- Side effects & output: Writes a correction page, updates the corrections index and change ledger, creates one revertible local git commit, "
+        "and returns a confirmation listing the created/updated paths."
+    ),
     "inputSchema": {
         "type": "object",
         "properties": {
-            "new": {"type": "string", "description": "The decision as it stands now, one sentence."},
-            "old": {"type": "string", "description": "The sentence that no longer holds, as the old page says it."},
-            "page": {"type": "string", "description": "Vault-relative path of the page that gave the old answer "
-                                                      "(from a krouter_ask receipt); leave out when there is none."},
+            "new": {"type": "string", "description": "The decision as it stands now, one clear sentence in the user's own words."},
+            "old": {"type": "string", "description": "Optional: the superseded statement as written on the old page; omit if no prior record exists."},
+            "page": {"type": "string", "description": "Optional: vault-relative path of the page that gave the old answer "
+                                                      "(from a krouter_ask receipt); omit when there is no prior page."},
         },
         "required": ["new"],
     },
