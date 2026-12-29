@@ -45,7 +45,7 @@ container runs as user 10001, so give it the token file (`chown 10001 /etc/krout
 ```bash
 docker run -d --name krouter-team --restart unless-stopped -p 8787:8787 \
   -v /srv/team-vault:/vault:ro -v /etc/krouter/token:/run/secrets/krouter_token:ro \
-  ghcr.io/398894496-arch/krouter:v3.4.0
+  ghcr.io/krouter-memory/krouter:v3.4.0
 ```
 
 Keep the vault current with a pull every few minutes (cron, a systemd timer, or a CI job):
@@ -353,7 +353,7 @@ asks it over MCP. It is self-hosted: there is no KRouter cloud.
 
 | | |
 |---|---|
-| **Deploy** | `mcp_server.py --http` (standard-library Python, no packages), the Docker image `ghcr.io/398894496-arch/krouter`, [Compose](../deploy/docker-compose.yml) (two memories and a git-pull sidecar), a [Kubernetes manifest](../deploy/kubernetes/krouter.yaml), a hardened [systemd unit](../deploy/systemd/krouter.service) |
+| **Deploy** | `mcp_server.py --http` (standard-library Python, no packages), the Docker image `ghcr.io/krouter-memory/krouter`, [Compose](../deploy/docker-compose.yml) (two memories and a git-pull sidecar), a [Kubernetes manifest](../deploy/kubernetes/krouter.yaml), a hardened [systemd unit](../deploy/systemd/krouter.service) |
 | **Isolation** | several memories ("banks") on one server, each at `/mcp/NAME` with its own index, its own label on every answer and its own token; one bank's lookups never read another's folder |
 | **Auth** | a token per person or agent (`--users`: only hashes kept, read or write, limited to some memories if you like), or one shared token per memory, or both; the server refuses to listen beyond this machine while any memory has none; browser Origins allow-listed; the access log keeps a hash of each question and the person's name, never the text or a token |
 | **Attribution** | every write names who made it: on the page, in the change ledger, in a journal (`krouter_changes`: who changed this, and when) and as the git author; two people correcting one thing in opposite ways: the later holds, the earlier is kept as superseded and named in the reply |

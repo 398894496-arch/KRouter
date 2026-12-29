@@ -2,7 +2,7 @@ name: pypi
 
 # `pip install krouter-memory` (the name `krouter` was taken on PyPI): every published release goes to PyPI through Trusted Publishing (no token stored anywhere;
 # PyPI trusts this workflow's GitHub identity). The PyPI side, once, by the maintainer: pypi.org → Your projects →
-# Publishing → add a pending publisher: owner 398894496-arch, repository KRouter, workflow pypi.yml, environment pypi.
+# Publishing → add a pending publisher: owner krouter-memory, repository KRouter, workflow pypi.yml, environment pypi.
 # A release published before that is configured fails here and nowhere else; run this workflow by hand with its tag.
 on:
   release:

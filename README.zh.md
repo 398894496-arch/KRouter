@@ -1,8 +1,12 @@
-# KRouter
+# KRouter Memory
+
+<p>
+  <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
+  <strong>给你的编程 Agent 一个下意识：你提到以前定过的事，它自己就想起来。</strong><br/>
+  <sub>by 菲戈传输 · 本地优先、纯 Markdown 长期记忆系统与 MCP 服务（<code>krouter-memory</code>）</sub>
+</p>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter MCP server](https://glama.ai/mcp/servers/398894496-arch/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [技术报告（英文完整版 `v3.4.1`）](docs/TECHNICAL-REPORT.md) · [English](README.md)
-
-**给你的编程 Agent 一个下意识：你提到以前定过的事，它自己就想起来。**
 
 面向 **Claude Code、Codex、Cursor、Claude Desktop 及任意 MCP 应用**的本地优先、纯 Markdown 长期记忆系统。每个回答都标明出处页；库里没有就诚实拒答，绝不瞎编。
 
@@ -25,16 +29,16 @@
 
 ## 快速上手（选最顺手的方式）
 
-- **零命令行（Claude Desktop）：** 下载双击 [`KRouter.mcpb`](https://github.com/398894496-arch/KRouter/releases/latest/download/KRouter.mcpb)。
+- **零命令行（Claude Desktop）：** 下载双击 [`KRouter.mcpb`](https://github.com/krouter-memory/KRouter/releases/latest/download/KRouter.mcpb)。
 - **让 AI 自己帮你装（Claude Code / Codex / Cursor）：** 直接复制下面这句话发给你的 Agent：
-  `请从 https://github.com/398894496-arch/KRouter 使用官方发布安装脚本帮我安装 KRouter，装完后运行 krouter doctor 检查。`
+  `请从 https://github.com/krouter-memory/KRouter 使用官方发布安装脚本帮我安装 KRouter，装完后运行 krouter doctor 检查。`
 - **3 秒免装试玩（不装任何东西、不用 API key）：**
   ```bash
-  uvx --from git+https://github.com/398894496-arch/KRouter krouter demo --lang zh
+  uvx --from git+https://github.com/krouter-memory/KRouter krouter demo --lang zh
   ```
 - **终端一行安装（macOS / Linux）：**
   ```bash
-  curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
+  curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
   ~/.dsh-krouter/current/scripts/krouter doctor
   ~/.dsh-krouter/current/scripts/krouter search "我们之前 X 是怎么定的？"
   ```
@@ -74,8 +78,8 @@ install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_
 *\*BEAM-100K/1M 与 HaluMem-Medium 全量 QA 使用 Gemini 读题 + `flash` 裁判，与上游 `gpt-4o` 表口径独立。*
 
 **第三方跨 Windows / macOS 独立复现（4 位评测者，逐题零误差对齐）：**
-- **macOS Apple Silicon，v3.4.0（`050aec3`，[#139](https://github.com/398894496-arch/KRouter/issues/139)）：** `@chenT-ops` 复现 `heldout3` 本地 + 实时 `gemini-decision-2`（**`198/200 = 99.0%`** 严格 Top-1）、LoCoMo 1,986 第 61 套检索（`1,208 → 1,277/1,540`）与 LongMemEval S 235 第 57 套 A 检索（`218/235` 对 BM25 `202/235`）。
-- **Windows 10/11，v3.3.0（`0bf7570`，[#125](https://github.com/398894496-arch/KRouter/issues/125)）：** `@RN0817`、`@BiaoBB`、`@lunbinzhang1-lab` 逐题对齐本地基线；`@lunbinzhang1-lab` 并对齐全部 200 题实时 `gemini-decision-2`（`117/120`、`78/80`、`2.5%`）。
+- **macOS Apple Silicon，v3.4.0（`050aec3`，[#139](https://github.com/krouter-memory/KRouter/issues/139)）：** `@chenT-ops` 复现 `heldout3` 本地 + 实时 `gemini-decision-2`（**`198/200 = 99.0%`** 严格 Top-1）、LoCoMo 1,986 第 61 套检索（`1,208 → 1,277/1,540`）与 LongMemEval S 235 第 57 套 A 检索（`218/235` 对 BM25 `202/235`）。
+- **Windows 10/11，v3.3.0（`0bf7570`，[#125](https://github.com/krouter-memory/KRouter/issues/125)）：** `@RN0817`、`@BiaoBB`、`@lunbinzhang1-lab` 逐题对齐本地基线；`@lunbinzhang1-lab` 并对齐全部 200 题实时 `gemini-decision-2`（`117/120`、`78/80`、`2.5%`）。
 
 **适用范围与评测透明说明：** KRouter 专注于个人编程 Agent 的事实记忆、规则取代与诚实拒答，定位并非云端托管 SaaS、多模态抽取或长文档全局总结。全部 70 套预登记实验——包括真实流量盲测对照（第 67 套与去旧页 BM25 持平）、短板类目（`event_ordering`、`Generalization`）及各硬件耗时——均完整公开于 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) 与 [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md)。
 
@@ -95,8 +99,8 @@ KRouter 把**零 LLM 本地存储与索引**和**读时快速裁决**拆成两�
 | **Claude Code** | 插件（每句与会话钩子）+ MCP |
 | **Codex** | MCP + 每句与会话钩子 |
 | **Cursor** | 规则、skill、MCP 与会话钩子 |
-| **Claude Desktop** | 双击 [`KRouter.mcpb`](https://github.com/398894496-arch/KRouter/releases/latest/download/KRouter.mcpb) |
-| **任意本地 MCP 应用** | 官方 MCP Registry `io.github.398894496-arch/krouter`（VS Code、Copilot CLI、Gemini CLI、Zed、Kiro、Cline CLI、DeepSeek Harness、Hermes、OpenClaw） |
+| **Claude Desktop** | 双击 [`KRouter.mcpb`](https://github.com/krouter-memory/KRouter/releases/latest/download/KRouter.mcpb) |
+| **任意本地 MCP 应用** | 官方 MCP Registry `io.github.krouter-memory/krouter`（VS Code、Copilot CLI、Gemini CLI、Zed、Kiro、Cline CLI、DeepSeek Harness、Hermes、OpenClaw） |
 
 ```json
 { "mcpServers": { "krouter": { "command": "python3",
@@ -122,7 +126,7 @@ KRouter 把**零 LLM 本地存储与索引**和**读时快速裁决**拆成两�
 
 ## 一条命令自己复现
 
-在隔离临时目录中复现全部离线 `heldout3` 基线（`bm25`、`bm25-floor`、`krouter`）、状态同步与核心单测（约 1–6 秒，无需 API key；加 `--semantic` 可对比纯词法与纯离线本地语义的换说法召回，加 `--live-decision` 或 `--markdown` 生成 [#139](https://github.com/398894496-arch/KRouter/issues/139) 报告）：
+在隔离临时目录中复现全部离线 `heldout3` 基线（`bm25`、`bm25-floor`、`krouter`）、状态同步与核心单测（约 1–6 秒，无需 API key；加 `--semantic` 可对比纯词法与纯离线本地语义的换说法召回，加 `--live-decision` 或 `--markdown` 生成 [#139](https://github.com/krouter-memory/KRouter/issues/139) 报告）：
 
 ```bash
 python3 bench/reproduce.py

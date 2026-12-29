@@ -1,6 +1,6 @@
 #!/bin/sh
 # One line for anyone on macOS / Linux:
-#   curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
+#   curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
 # (saved to a file first: a failed download then stops with a non-zero exit; `curl … | sh` would run an empty script)
 # Options pass through to bootstrap.py, e.g. `sh /tmp/krouter-install.sh --minimal --apps claude --lang en`.
 # Fetches the latest release (a tag, never main) into ~/.dsh-krouter/<tag>, checks its SHA-256 against the release's
@@ -8,7 +8,7 @@
 # `| KROUTER_TAG=v3.4.0 sh` stays on one release. From a clone, it uses the clone.
 set -eu
 
-REPO="398894496-arch/KRouter"
+REPO="krouter-memory/KRouter"
 HOME_DIR="${KROUTER_HOME:-$HOME/.dsh-krouter}"
 
 if ! command -v python3 >/dev/null 2>&1; then

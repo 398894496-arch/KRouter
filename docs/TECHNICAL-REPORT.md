@@ -1,7 +1,7 @@
 # KRouter v3.4: Zero-LLM-Ingest, File-Native Persistent Memory for Coding Agents
 
 **Technical Report · Version 3.4.1 · December 2026 · DOI:** [10.5281/zenodo.25678474](https://doi.org/10.5281/zenodo.25678474)  
-**Repository**: [github.com/398894496-arch/KRouter](https://github.com/398894496-arch/KRouter) · **License**: MIT · **PyPI**: `krouter-memory` · **MCP Registry**: `io.github.398894496-arch/krouter`
+**Repository**: [github.com/krouter-memory/KRouter](https://github.com/krouter-memory/KRouter) · **License**: MIT · **PyPI**: `krouter-memory` · **MCP Registry**: `io.github.krouter-memory/krouter`
 
 ---
 
@@ -128,7 +128,7 @@ Four independent evaluators across Windows and macOS reproduced KRouter's publis
 | **@BiaoBB** | Windows 11, `v3.3.0` | `heldout3` local (`bm25`, `bm25-floor`, `krouter`) + `sync_status.py` | **Exact match** on all local baselines and status checks. |
 | **@RN0817** | Windows 11, `v3.3.0` | `heldout3` local + unit tests | **Exact match** on local baselines; unit tests passed. |
 
-Open verification tracks (Linux third-party reruns and end-to-end third-party reader/judge runs on LoCoMo / LongMemEval S) remain tracked in [Issue #139](https://github.com/398894496-arch/KRouter/issues/139).
+Open verification tracks (Linux third-party reruns and end-to-end third-party reader/judge runs on LoCoMo / LongMemEval S) remain tracked in [Issue #139](https://github.com/krouter-memory/KRouter/issues/139).
 
 ---
 
@@ -147,7 +147,7 @@ Open verification tracks (Linux third-party reruns and end-to-end third-party re
 Anyone can verify KRouter's offline claims in ~1 second without API keys or external servers:
 
 ```bash
-git clone https://github.com/398894496-arch/KRouter
+git clone https://github.com/krouter-memory/KRouter
 cd KRouter
 python3 bench/reproduce.py
 ```
@@ -155,7 +155,7 @@ python3 bench/reproduce.py
 Or explore an interactive sandbox with nothing permanently installed:
 
 ```bash
-uvx --from git+https://github.com/398894496-arch/KRouter krouter demo
+uvx --from git+https://github.com/krouter-memory/KRouter krouter demo
 ```
 
 Upstream MemoryBench adapter PR: [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128).
@@ -174,6 +174,6 @@ Upstream MemoryBench adapter PR: [`supermemoryai/memorybench#128`](https://githu
   publisher   = {Zenodo},
   doi         = {10.5281/zenodo.25678474},
   url         = {https://doi.org/10.5281/zenodo.25678474},
-  note        = {MIT License. Code: https://github.com/398894496-arch/KRouter; Pre-registered benchmark ledger in bench/memory_honesty/HELDOUT.md}
+  note        = {MIT License. Code: https://github.com/krouter-memory/KRouter; Pre-registered benchmark ledger in bench/memory_honesty/HELDOUT.md}
 }
 ```

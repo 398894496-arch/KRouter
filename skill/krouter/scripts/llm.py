@@ -711,7 +711,7 @@ def lock_flagship(model_ids: list[str], fallback: str = "") -> str:
 def openai_headers(key: str, name: str) -> dict[str, str]:
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json", "Accept": "application/json"}
     if name == "OPENROUTER_API_KEY":
-        headers["HTTP-Referer"] = "https://github.com/398894496-arch/KRouter"
+        headers["HTTP-Referer"] = "https://github.com/krouter-memory/KRouter"
         headers["X-Title"] = "KRouter"
     return headers
 

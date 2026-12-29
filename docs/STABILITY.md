@@ -47,11 +47,11 @@ Your vault is plain Markdown — **we strongly recommend keeping your vault in G
 git -C /path/to/your/vault status && git -C /path/to/your/vault add -A && git -C /path/to/your/vault commit -m "chore: snapshot before KRouter upgrade"
 
 # 2) Upgrade to a specific pinned release (never tracks main)
-KROUTER_TAG=v3.4.0 sh -c 'curl -fsSL https://github.com/398894496-arch/KRouter/releases/download/$KROUTER_TAG/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh'
+KROUTER_TAG=v3.4.0 sh -c 'curl -fsSL https://github.com/krouter-memory/KRouter/releases/download/$KROUTER_TAG/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh'
 ~/.dsh-krouter/current/scripts/krouter doctor
 
 # 3) Roll back to any earlier release tag in one command (your vault files are untouched)
-KROUTER_TAG=v3.3.0 sh -c 'curl -fsSL https://github.com/398894496-arch/KRouter/releases/download/$KROUTER_TAG/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh'
+KROUTER_TAG=v3.3.0 sh -c 'curl -fsSL https://github.com/krouter-memory/KRouter/releases/download/$KROUTER_TAG/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh'
 
 # 4) Rebuild caches cleanly without touching a single note (if an index ever looks stale)
 rm -rf "${KROUTER_CACHE_DIR:-$HOME/.cache/krouter}" && ~/.dsh-krouter/current/scripts/krouter doctor
@@ -65,7 +65,7 @@ Windows PowerShell equivalent for pinning/rollback:
 
 ```powershell
 $env:KROUTER_TAG = "v3.4.0"
-irm "https://github.com/398894496-arch/KRouter/releases/download/$env:KROUTER_TAG/bootstrap.ps1" | iex
+irm "https://github.com/krouter-memory/KRouter/releases/download/$env:KROUTER_TAG/bootstrap.ps1" | iex
 ```
 
 ---

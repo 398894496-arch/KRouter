@@ -53,7 +53,7 @@ def frame(title, day_color, lines, footer=True):
         draw_text(d, X0, y, text, color, bold)
         y += LH
     if footer:
-        d.text((X0, H - 28), "Real output: Claude Code + KRouter plugin on a demo vault (github.com/398894496-arch/KRouter)",
+        d.text((X0, H - 28), "Real output: Claude Code + KRouter plugin on a demo vault (github.com/krouter-memory/KRouter)",
                font=SMALL, fill=DIM)
     return im
 

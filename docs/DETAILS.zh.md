@@ -3,8 +3,8 @@
 <!-- krouter-status:start (source: docs/STATUS.zh.md; run scripts/sync_status.py) -->
 > **`main` 的当前状态（最新发布版 v3.4.2，2026-12-27）。** 一行安装拿到的是最新发布版；CHANGELOG.md 里
 > 「Unreleased」下的改动只在 `main` 上。精简评估卡：
-> [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md) ·
-> 完整基准与负结果：[`docs/NUMBERS.zh.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.zh.md)。
+> [`docs/FOR-AGENTS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/FOR-AGENTS.md) ·
+> 完整基准与负结果：[`docs/NUMBERS.zh.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.zh.md)。
 > - **架构与写入成本：** 本地优先纯 Markdown + SQLite FTS5 + 库内关系图（写入阶段 `0` LLM token；BEAM-1M 约 3,678 万
 >   token 本地入库 `205.5 秒`、BEAM-100K `11.3 秒`、HaluMem-Medium `19.2 秒`；MemoryBench PR
 >   [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) CI 全绿）。零配置纯离线模式
@@ -34,9 +34,9 @@
 > - **第三方复现与稳定线：** 4 位独立评测者跨 Windows（`#125`）与 Apple Silicon macOS（`#139`，`198/200` 实时 Decision Gate、
 >   LoCoMo 检索、LongMemEval 检索）逐题复现；一条命令本地自验 `python3 bench/reproduce.py`（加 `--semantic` 跑离线换说法对比）。
 >   已进入 `v3.4.x` 稳定线（`docs/STABILITY.md`，支持 `KROUTER_TAG` 锁版本与回滚）；完整版本史见
->   [`CHANGELOG.md`](https://github.com/398894496-arch/KRouter/blob/main/CHANGELOG.md)，完整负结果与边界（含第 67 套真实流量
+>   [`CHANGELOG.md`](https://github.com/krouter-memory/KRouter/blob/main/CHANGELOG.md)，完整负结果与边界（含第 67 套真实流量
 >   盲测与去旧页 BM25 持平、强读题消融及单机实验性团队服务说明）见
->   [`docs/NUMBERS.zh.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.zh.md)。
+>   [`docs/NUMBERS.zh.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.zh.md)。
 <!-- krouter-status:end -->
 
 十个项目并排看，每一格都有出处：[`COMPARE-ALL.zh.md`](COMPARE-ALL.zh.md)。
@@ -52,21 +52,21 @@
 ## 安装 —— 一行，什么都不用懂
 
 ```bash
-curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
+curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
 ```
 
 Windows（PowerShell，不需要管理员）：
 
 ```powershell
-irm https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.ps1 | iex
+irm https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.ps1 | iex
 ```
 
 它会下载最新发布版（tag，永远不是 `main`），先按 release 里的 `SHA256SUMS` 核对 SHA-256，再在 `文稿/第二大脑` 建一座库（语言是中文就用中文模板：先看 `--lang`，再看 `LC_ALL` / `LC_MESSAGES` / `LANG`，最后才看系统语言；英文库的目录和文件名都是英文），装好路由器和 agent 规则；从终端运行时在 Obsidian 里打开这座库（`--open` 总是打开，`--no-open` 从不，agent 代跑时不打开）。`--minimal` 只装查询：不导入、不装插件和钩子、不写 Cursor 规则，只接 `--apps` 点名的应用。它还会把本机装了的应用都接上（首页那张表：各写进应用自己的 MCP 设置，Claude Code 另外从同一个发布包装插件），逐条列出改过的设置文件（每个都在旁边留了 `*.krouter-bak`），从这以后开始记会话，不导入以前的会话（`--all`，或安装最后几行给的那条命令，会把近 7 天的会话导成页面：只在本机、先脱敏、不调模型、每页记在变更记录里）。默认到此为止：什么都不问，没有内容离开本机；`--no-import` 不导入。加 `--ask` 会在导入前先问，并问要不要用你的模型提炼、要不要装夜间任务，并用一句话说清：会用哪个 CLI、以什么权限运行，每晚会发出多少页、多少 token——数字来自在新库上的一次预演。没有终端可问就当不要；`--timer`、`--import` 表示事先同意。升级时保留你以前同意过的。想固定在某个版本：`KROUTER_TAG=v3.0.0 sh /tmp/krouter-install.sh`（Windows 先设 `$env:KROUTER_TAG`）。已有的库（`sh /tmp/krouter-install.sh --vault ~/MyVault`）一个文件都不动，只补缺失的骨架文件。同一行再跑一次就是升级。唯一的前提是 Python 3（Windows 脚本缺 Python 时会用 winget 自动装）。最后一行会告诉你还剩哪一步：登录一个 AI 编程工具，或者贴一个 API key。之后不需要维护任何东西——锁名词只是可选的快捷方式，不是前提；召回自己就能按页面标题和正文答，答不了就直说，不硬猜。哪天晚上的活没干成，会弹桌面通知说明原因。数据去向、CLI 写入器能看到什么：[`SECURITY.md`](../SECURITY.md)。
 
 ### Claude Code 插件
 
-一行安装会从同一个校验过的发布包装上插件。想手动装：`/plugin install krouter --marketplace 398894496-arch/KRouter`
-需要 Claude Code 2.1.275 或更高；在 shell 里用 `claude plugin install krouter --marketplace 398894496-arch/KRouter`
+一行安装会从同一个校验过的发布包装上插件。想手动装：`/plugin install krouter --marketplace krouter-memory/KRouter`
+需要 Claude Code 2.1.275 或更高；在 shell 里用 `claude plugin install krouter --marketplace krouter-memory/KRouter`
 需要 2.1.292。第三方插件市场不会自动更新：运行 `claude plugin update krouter@krouter`，或在 `/plugin` → Marketplaces →
 krouter 里选 Enable auto-update。
 
@@ -262,7 +262,7 @@ python3 -m pytest -q tests/test_lock_vs_neighbor.py
 这段只证明锁能在**本仓 `template/`** 上打到 `Q01`，不是在你已有的库上。不蒸馏昨天。不需要 GPU、Docker、嵌入进程。`first_run.sh` 故意不继承 `OBSIDIAN_VAULT`；要换一棵树，设 `KROUTER_FIRST_RUN_VAULT`。
 
 ```bash
-git clone https://github.com/398894496-arch/KRouter.git
+git clone https://github.com/krouter-memory/KRouter.git
 cd KRouter
 python3 -m venv .venv && . .venv/bin/activate
 python3 -m pip install -r requirements.txt
@@ -333,11 +333,11 @@ export OBSIDIAN_VAULT=/path/to/YourVault
 | Cursor | `install.sh` → `extras/cursor/krouter.mdc` |
 | Codex | `extras/codex/AGENTS.snippet.md` |
 | Claude Code | `extras/claude-code/CLAUDE.snippet.md` |
-| DeepSeek Harness | DSH 插座。克隆后：`dsh plugin add /path/to/this/repo`。目录：`dsh plugin --profile web add github:398894496-arch/KRouter`。只读工具，含 **correction**；`memory` 是库内路由，不是聊天记忆。卸插件不删库 |
+| DeepSeek Harness | DSH 插座。克隆后：`dsh plugin add /path/to/this/repo`。目录：`dsh plugin --profile web add github:krouter-memory/KRouter`。只读工具，含 **correction**；`memory` 是库内路由，不是聊天记忆。卸插件不删库 |
 
 ```bash
 node extras/dsh/test-bridge.mjs
-dsh plugin --profile web add github:398894496-arch/KRouter
+dsh plugin --profile web add github:krouter-memory/KRouter
 ```
 
 需要 `python3`、`rg`、PyYAML。测试：`python3 -m pip install -r requirements-dev.txt && python3 -m pytest -q`。

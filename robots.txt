@@ -1,5 +1,5 @@
 # KRouter documentation site crawler policy
-# Machine-readable summary: https://398894496-arch.github.io/KRouter/llms.txt
+# Machine-readable summary: https://krouter-memory.github.io/KRouter/llms.txt
 
 User-agent: *
 Allow: /
@@ -19,4 +19,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://398894496-arch.github.io/KRouter/sitemap.xml
+Sitemap: https://krouter-memory.github.io/KRouter/sitemap.xml

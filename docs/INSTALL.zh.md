@@ -3,11 +3,11 @@
 README 只留了最短的一条路（一行安装，再跑 `krouter doctor` 和问第一句）。其余关于安装的都在这里：Windows、Claude Code 插件、`--minimal`、安装会新建或改动的每个文件、不配 key 时哪些能用、装之前先看看、卸载，以及从你自己的代码里调用。
 
 ```bash
-curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
+curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
 ```
 
-先把脚本存成文件再运行：下载失败就停在这一步，退出码非零（`curl … | sh` 会拿空脚本跑一遍，还报成功）。Windows（PowerShell）：`irm https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.ps1 | iex`
-· 只装 Claude Code 插件：`/plugin install krouter --marketplace 398894496-arch/KRouter`（[版本要求和更新办法](DETAILS.zh.md#claude-code-插件)）。
+先把脚本存成文件再运行：下载失败就停在这一步，退出码非零（`curl … | sh` 会拿空脚本跑一遍，还报成功）。Windows（PowerShell）：`irm https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.ps1 | iex`
+· 只装 Claude Code 插件：`/plugin install krouter --marketplace krouter-memory/KRouter`（[版本要求和更新办法](DETAILS.zh.md#claude-code-插件)）。
 
 唯一的前提是 Python 3；装了 ripgrep 只是让大库的原文搜索快一点。两种装法都什么都不问，选一种（参数跟在脚本后面：`sh /tmp/krouter-install.sh --minimal --apps claude`）：
 
@@ -64,7 +64,7 @@ curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bo
 想先看看再装？下面只有最后一行会改动你的机器：
 
 ```bash
-git clone https://github.com/398894496-arch/KRouter.git && cd KRouter
+git clone https://github.com/krouter-memory/KRouter.git && cd KRouter
 ./scripts/first_run.sh                      # 在示例库的临时副本上出一张回执
 python3 scripts/bootstrap.py --dry-run      # 列出安装会改的每个文件和应用设置，一处都不改
 python3 scripts/bootstrap.py --minimal --apps claude --vault ~/notes   # 只装查询、只接 Claude Code、用你的文件夹
@@ -120,7 +120,7 @@ python3 ~/.agents/skills/krouter/scripts/import_sessions.py --days 3650 --distil
 Python 3.9+，同样的查询、收据和笔记：
 
 ```bash
-pipx install "git+https://github.com/398894496-arch/KRouter"      # 或者：uvx --from git+https://github.com/398894496-arch/KRouter krouter ask "…"
+pipx install "git+https://github.com/krouter-memory/KRouter"      # 或者：uvx --from git+https://github.com/krouter-memory/KRouter krouter ask "…"
 krouter ask "我们怎么发版？"
 ```
 

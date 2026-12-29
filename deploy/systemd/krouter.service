@@ -2,7 +2,7 @@
 # current by your own pull job, or a synced folder). The server only reads them.
 #
 #   sudo useradd --system --home /var/lib/krouter --shell /usr/sbin/nologin krouter
-#   sudo git clone https://github.com/398894496-arch/KRouter /opt/krouter     # or unpack a release tarball
+#   sudo git clone https://github.com/krouter-memory/KRouter /opt/krouter     # or unpack a release tarball
 #   sudo install -d -o krouter -m 700 /etc/krouter
 #   openssl rand -hex 24 | sudo tee /etc/krouter/team.token >/dev/null; sudo chown krouter /etc/krouter/team.token
 #   sudo chmod 600 /etc/krouter/team.token

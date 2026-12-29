@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| **部署** | `mcp_server.py --http`（只用 Python 标准库，不装包）、Docker 镜像 `ghcr.io/398894496-arch/krouter`、[Compose](../deploy/docker-compose.yml)（两份记忆，加一个定时 git pull 的边车）、[Kubernetes 清单](../deploy/kubernetes/krouter.yaml)、加固过的 [systemd 服务](../deploy/systemd/krouter.service) |
+| **部署** | `mcp_server.py --http`（只用 Python 标准库，不装包）、Docker 镜像 `ghcr.io/krouter-memory/krouter`、[Compose](../deploy/docker-compose.yml)（两份记忆，加一个定时 git pull 的边车）、[Kubernetes 清单](../deploy/kubernetes/krouter.yaml)、加固过的 [systemd 服务](../deploy/systemd/krouter.service) |
 | **隔离** | 一个服务挂好几份记忆，各在 `/mcp/NAME`，各有自己的索引、每条回答上的标签和 token；查一份记忆从不读另一份的文件夹 |
 | **鉴权** | 每个人（或每个 agent）一个令牌（`--users`：只存哈希，分读、写，可限定哪几份记忆），或者每份记忆一个共享 token，两种可以并用；只要有一份记忆没有任何令牌，服务就拒绝监听本机以外的地址；浏览器来源按白名单放行；访问日志只记问题的哈希和人名，不记原文和令牌 |
 | **归属** | 每次写入都记下是谁：页面上、变更记录里、一份变更日志（`krouter_changes` 可查"这条是谁在什么时候改的"）、git 提交作者；两个人对同一件事给出相反的纠正，后到的生效，先到的保留为被取代并在回执里点名 |

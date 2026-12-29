@@ -42,7 +42,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/398894496-arch/KRouter.git",
+    "url": "https://github.com/krouter-memory/KRouter.git",
     "directory": "extras/dsh"
   }
 }

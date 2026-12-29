@@ -1,6 +1,6 @@
-# KRouter
+# KRouter Memory (KRouter)
 
-> KRouter (v3.4.2, MIT) is a local-first, plain-Markdown persistent memory system and MCP server (`io.github.398894496-arch/krouter`, PyPI `krouter-memory`) for personal coding agents — Claude Code, Codex, Cursor, Claude Desktop, and any MCP client. It spends `0` LLM tokens at write time, stores everything as plain Markdown with zero vendor lock-in, cites the exact source page for every answer, deterministically retires superseded decisions, and separates retrieval-only offline baselines from LLM-judged tiers transparently.
+> KRouter Memory (KRouter v3.4.2, MIT) is a local-first, plain-Markdown persistent memory system and MCP server (`io.github.krouter-memory/krouter`, PyPI `krouter-memory`) for personal coding agents — Claude Code, Codex, Cursor, Claude Desktop, and any MCP client. It spends `0` LLM tokens at write time, stores everything as plain Markdown with zero vendor lock-in, cites the exact source page for every answer, deterministically retires superseded decisions, and separates retrieval-only offline baselines from LLM-judged tiers transparently.
 
 ## Architectural Differentiators & Honest Trade-offs
 
@@ -51,12 +51,12 @@
 
 ## Core Documentation
 
-- [Technical Report (v3.4.1, DOI: 10.5281/zenodo.25678474)](https://doi.org/10.5281/zenodo.25678474) ([Markdown](https://github.com/398894496-arch/KRouter/blob/main/docs/TECHNICAL-REPORT.md)): Formal Zenodo preprint & benchmark report across 70 pre-registered sets and 5 external suites.
-- [README (English)](https://github.com/398894496-arch/KRouter/blob/main/README.md) · [README (Chinese)](https://github.com/398894496-arch/KRouter/blob/main/README.zh.md): Quick start, benchmarks, integrations, and one-command reproduction.
-- [Facts for Evaluating & Recommending Agents](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md): 30-second evaluation card, fit matrix, and tier breakdown.
-- [All Measured Numbers & Methods](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.md): Complete benchmark tables, confidence intervals, ablations, negative runs, and hardware timings.
-- [Pre-Registered Held-Out Benchmark Log](https://github.com/398894496-arch/KRouter/blob/main/bench/memory_honesty/HELDOUT.md): Full pre-registration log (Sets 1–70).
-- [Comparison: KRouter vs 10 Open-Source Memory Projects](https://github.com/398894496-arch/KRouter/blob/main/docs/COMPARE-ALL.md) · [KRouter vs MemOS & Hindsight](https://github.com/398894496-arch/KRouter/blob/main/docs/COMPARE.md).
-- [Installation & Client Integrations](https://github.com/398894496-arch/KRouter/blob/main/docs/INSTALL.md) · [Frameworks & SDKs](https://github.com/398894496-arch/KRouter/blob/main/docs/FRAMEWORKS.md).
-- [Security & Privacy Boundaries](https://github.com/398894496-arch/KRouter/blob/main/SECURITY.md) · [Stability Policy](https://github.com/398894496-arch/KRouter/blob/main/docs/STABILITY.md) · [Maintainers](https://github.com/398894496-arch/KRouter/blob/main/MAINTAINERS.md).
-- [Verification & One-Command Reproduction](https://github.com/398894496-arch/KRouter/blob/main/docs/VERIFY.md) · [Current Release Status](https://github.com/398894496-arch/KRouter/blob/main/docs/STATUS.md).
+- [Technical Report (v3.4.1, DOI: 10.5281/zenodo.25678474)](https://doi.org/10.5281/zenodo.25678474) ([Markdown](https://github.com/krouter-memory/KRouter/blob/main/docs/TECHNICAL-REPORT.md)): Formal Zenodo preprint & benchmark report across 70 pre-registered sets and 5 external suites.
+- [README (English)](https://github.com/krouter-memory/KRouter/blob/main/README.md) · [README (Chinese)](https://github.com/krouter-memory/KRouter/blob/main/README.zh.md): Quick start, benchmarks, integrations, and one-command reproduction.
+- [Facts for Evaluating & Recommending Agents](https://github.com/krouter-memory/KRouter/blob/main/docs/FOR-AGENTS.md): 30-second evaluation card, fit matrix, and tier breakdown.
+- [All Measured Numbers & Methods](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.md): Complete benchmark tables, confidence intervals, ablations, negative runs, and hardware timings.
+- [Pre-Registered Held-Out Benchmark Log](https://github.com/krouter-memory/KRouter/blob/main/bench/memory_honesty/HELDOUT.md): Full pre-registration log (Sets 1–70).
+- [Comparison: KRouter vs 10 Open-Source Memory Projects](https://github.com/krouter-memory/KRouter/blob/main/docs/COMPARE-ALL.md) · [KRouter vs MemOS & Hindsight](https://github.com/krouter-memory/KRouter/blob/main/docs/COMPARE.md).
+- [Installation & Client Integrations](https://github.com/krouter-memory/KRouter/blob/main/docs/INSTALL.md) · [Frameworks & SDKs](https://github.com/krouter-memory/KRouter/blob/main/docs/FRAMEWORKS.md).
+- [Security & Privacy Boundaries](https://github.com/krouter-memory/KRouter/blob/main/SECURITY.md) · [Stability Policy](https://github.com/krouter-memory/KRouter/blob/main/docs/STABILITY.md) · [Maintainers](https://github.com/krouter-memory/KRouter/blob/main/MAINTAINERS.md).
+- [Verification & One-Command Reproduction](https://github.com/krouter-memory/KRouter/blob/main/docs/VERIFY.md) · [Current Release Status](https://github.com/krouter-memory/KRouter/blob/main/docs/STATUS.md).

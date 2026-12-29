@@ -35,7 +35,7 @@ KRouter 是给 coding agent（Claude Code、Codex、Cursor、DeepSeek Harness、
 ## 安装
 
 ```bash
-curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
+curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
 ~/.dsh-krouter/current/scripts/krouter doctor                              # 给出结论：OK，或者缺什么、怎么修
 ~/.dsh-krouter/current/scripts/krouter search "我们之前 X 是怎么定的？"      # 问第一句
 ```
@@ -45,7 +45,7 @@ curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bo
 **不用安装、不用 key，几秒钟亲眼看一遍**：同样的过程，在一个用完即删的临时记忆库上跑。
 
 ```bash
-uvx --from git+https://github.com/398894496-arch/KRouter krouter demo --lang zh      # 或者在 clone 里：PYTHONPATH=sdk python3 -m krouter.cli demo --lang zh
+uvx --from git+https://github.com/krouter-memory/KRouter krouter demo --lang zh      # 或者在 clone 里：PYTHONPATH=sdk python3 -m krouter.cli demo --lang zh
 ```
 
 用你自己的库、Claude Desktop 和 Obsidian：见[写东西的例子](OVERVIEW.zh.md#在-claude-desktop-里用写东西的库)。
@@ -79,14 +79,14 @@ uvx --from git+https://github.com/398894496-arch/KRouter krouter demo --lang zh 
 - 问的是记忆里某件事的近邻时，它还是会作答，多半是 `low` 或 `medium`。段落级证据（第 39 套）在 LoCoMo 上多拒了（223 道里 18 → 61），在 LongMemEval 上没有（30 道里 9 → 10），所以默认关。
 - 参考资料不用声明，逐页自动认；在一个真实库上（用它的一半调过）主人自己的页误判 0.4%（第 40、42 套）；认错了用 `krouter kb mine 页面` 改。
 
-[![ci](https://github.com/398894496-arch/KRouter/actions/workflows/ci.yml/badge.svg)](https://github.com/398894496-arch/KRouter/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/398894496-arch/KRouter)](https://github.com/398894496-arch/KRouter/releases/latest) [![license](https://img.shields.io/badge/license-MIT-blue)](../LICENSE) · English: [`README.md`](../README.md)
+[![ci](https://github.com/krouter-memory/KRouter/actions/workflows/ci.yml/badge.svg)](https://github.com/krouter-memory/KRouter/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/krouter-memory/KRouter)](https://github.com/krouter-memory/KRouter/releases/latest) [![license](https://img.shields.io/badge/license-MIT-blue)](../LICENSE) · English: [`README.md`](../README.md)
 
 **工程事实**，每一条现在就能核对：项目创建于 2026-08，目前一个维护者（[`MAINTAINERS.md`](../MAINTAINERS.md)）。
 
 - 每次推送都在 Linux、macOS、Windows 上跑全量测试（2.1.0 时 687 个；`python3 -m pytest -q`），另有一个容器冒烟测试（[`ci.yml`](../.github/workflows/ci.yml)）。
-- 每个发布版带 SHA-256 校验和与 GitHub 构建来源证明（`gh attestation verify <安装包> --repo 398894496-arch/KRouter`）；一行安装只用 tag、从不拉 `main`，运行任何东西之前先核对校验和。
-- 发布之后，有一个任务把本页给出的每条安装命令对着线上地址实跑一遍（[`release_smoke.py`](../scripts/release_smoke.py)、[`release.yml`](../.github/workflows/release.yml)）；容器镜像是 `ghcr.io/398894496-arch/krouter`。
-- 已登记在官方 MCP Registry，名字是 `io.github.398894496-arch/krouter`。
+- 每个发布版带 SHA-256 校验和与 GitHub 构建来源证明（`gh attestation verify <安装包> --repo krouter-memory/KRouter`）；一行安装只用 tag、从不拉 `main`，运行任何东西之前先核对校验和。
+- 发布之后，有一个任务把本页给出的每条安装命令对着线上地址实跑一遍（[`release_smoke.py`](../scripts/release_smoke.py)、[`release.yml`](../.github/workflows/release.yml)）；容器镜像是 `ghcr.io/krouter-memory/krouter`。
+- 已登记在官方 MCP Registry，名字是 `io.github.krouter-memory/krouter`。
 - 评测先登记再跑（没这样做的行，[`docs/NUMBERS.zh.md`](NUMBERS.zh.md) 里都写明了）；题集和脚本都在仓库里（[`HELDOUT.md`](../bench/memory_honesty/HELDOUT.md)、[自己复现](#自己复现)）。
 - [`SECURITY.md`](../SECURITY.md)、[`CHANGELOG.md`](../CHANGELOG.md)，升级 `./scripts/install.sh --upgrade`，卸载 `./scripts/uninstall.sh`，回到更早的版本用 `KROUTER_TAG=`（[`DETAILS.zh.md`](DETAILS.zh.md)）。你问的问题从不离开本机。
 
@@ -137,7 +137,7 @@ knowledge_base: 你知识库里的参考资料（文章、剪藏、文档，是�
 
 ## 从你自己的代码里用
 
-`pipx install "git+https://github.com/398894496-arch/KRouter"`，然后在 Python 里 `krouter.ask("我们怎么发版？")` 给出出处页、一句话结论、库里有没有；`krouter.note(…)` 记一笔。LangGraph 的长期记忆也能放在这个文件夹里（`krouter.integrations.langgraph.KRouterStore`，实验性）；JavaScript、LlamaIndex 和别的框架的 MCP 客户端：见 [`docs/INSTALL.zh.md`](INSTALL.zh.md#从你自己的代码里用) 和 [`docs/FRAMEWORKS.zh.md`](FRAMEWORKS.zh.md)。
+`pipx install "git+https://github.com/krouter-memory/KRouter"`，然后在 Python 里 `krouter.ask("我们怎么发版？")` 给出出处页、一句话结论、库里有没有；`krouter.note(…)` 记一笔。LangGraph 的长期记忆也能放在这个文件夹里（`krouter.integrations.langgraph.KRouterStore`，实验性）；JavaScript、LlamaIndex 和别的框架的 MCP 客户端：见 [`docs/INSTALL.zh.md`](INSTALL.zh.md#从你自己的代码里用) 和 [`docs/FRAMEWORKS.zh.md`](FRAMEWORKS.zh.md)。
 
 ## 能接哪些应用
 
@@ -148,12 +148,12 @@ knowledge_base: 你知识库里的参考资料（文章、剪藏、文档，是�
 | Claude Code | 插件（会话钩子，含每句话那一层）和 MCP，安装脚本都会装上 | 应用里实测过，也在真实会话里跑过（[`VERIFY.md`](VERIFY.md#platforms-and-real-sessions-200-candidate-2026-11-10)） |
 | Codex | MCP 加会话钩子（`~/.codex/hooks.json`；在 Codex 里 `/hooks` 信任一次），含每句话那一层 | codex-cli 0.155.0-alpha.9.2（2026-11-09）：发现工具、带出处答对、拒答，钩子都跑了；20 个真实小任务 |
 | Cursor | 规则和 skill、MCP、会话钩子；没有每句话那一层（它的钩子加不了上下文），用会话开始的索引 | Cursor 命令行 agent 2026.11.05（2026-11-09）：列出工具、带出处答对、拒答，钩子写出了会话页；3 个真实任务 |
-| DeepSeek Harness | 插件：`dsh plugin --profile web add github:398894496-arch/KRouter` | 已实测 |
+| DeepSeek Harness | 插件：`dsh plugin --profile web add github:krouter-memory/KRouter` | 已实测 |
 | Hermes | MCP：`hermes mcp add krouter --command python3 --args …/mcp_server.py`（[做法](INSTALL.zh.md#hermes-和-openclaw)）；只有查询工具，没有钩子 | Hermes Agent 0.18.2（2026-11-10），单独的配置目录：连上，列出 5 个工具；那里没问问题（没有登录模型） |
 | OpenClaw | 技能目录：OpenClaw 读 `~/.agents/skills`，安装脚本正好把 KRouter 放在那里（[做法](INSTALL.zh.md#hermes-和-openclaw)）；也能走 MCP | 已在真实使用中以技能方式运行（1.2.x）；2.x 还没在 OpenClaw 里跑过；MCP 这条没试 |
-| Claude Desktop | 双击 [`KRouter.mcpb`](https://github.com/398894496-arch/KRouter/releases/latest/download/KRouter.mcpb)，点一次安装；或者应用关着时由安装脚本写设置文件 | 扩展包在应用里实测（4.23118.1，macOS，2026-11-10）：工具连上、带出处答对、库里没有的拒答；测的是写了完整 Python 路径的包，和安装脚本做的一样 |
+| Claude Desktop | 双击 [`KRouter.mcpb`](https://github.com/krouter-memory/KRouter/releases/latest/download/KRouter.mcpb)，点一次安装；或者应用关着时由安装脚本写设置文件 | 扩展包在应用里实测（4.23118.1，macOS，2026-11-10）：工具连上、带出处答对、库里没有的拒答；测的是写了完整 Python 路径的包，和安装脚本做的一样 |
 | VS Code（Copilot）· Copilot CLI · Gemini CLI · Kiro · Zed · Cline CLI | MCP：安装脚本写好各自的设置文件；重启一次应用 | 设置按各家文档的格式由测试检查过 |
-| 其他能跑本地 MCP 服务的应用（Windsurf、opencode、Continue、Roo Code……） | 把下面这段加进应用的 MCP 设置 | 我们没跑过：[告诉我们](https://github.com/398894496-arch/KRouter/issues) |
+| 其他能跑本地 MCP 服务的应用（Windsurf、opencode、Continue、Roo Code……） | 把下面这段加进应用的 MCP 设置 | 我们没跑过：[告诉我们](https://github.com/krouter-memory/KRouter/issues) |
 | LangGraph 长期记忆（不走 MCP） | `krouter.integrations.langgraph.KRouterStore`（[`FRAMEWORKS.zh.md`](FRAMEWORKS.zh.md#langgraph-存储长期记忆)） | 实验性：真实的图里实测（langgraph 1.0 和 1.2），只在 CI 里跑；我们没有在部署出去的 agent 里跑过 |
 | LlamaIndex、LangChain、OpenAI Agents SDK、Pydantic AI、Google ADK、CrewAI、Vercel AI SDK | 自带 LlamaIndex 检索器；其他用各自的 MCP 客户端（[`FRAMEWORKS.zh.md`](FRAMEWORKS.zh.md)） | 对着服务实测，CI 也跑；其中三个连整个 agent 循环一起跑过 |
 | 你自己的代码 | Python 包和 `krouter` 命令；不依赖任何包的 JavaScript / TypeScript 客户端 | 已实测 |
@@ -163,7 +163,7 @@ knowledge_base: 你知识库里的参考资料（文章、剪藏、文档，是�
     "args": ["/Users/you/.agents/skills/krouter/scripts/mcp_server.py"] } } }
 ```
 
-已登记在官方 MCP Registry，名字是 `io.github.398894496-arch/krouter`（[登记条目](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.398894496-arch/krouter)），指向发布页上的 `KRouter.mcpb`，从注册表里找 MCP 服务的应用能搜到它。
+已登记在官方 MCP Registry，名字是 `io.github.krouter-memory/krouter`（[登记条目](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.krouter-memory/krouter)），指向发布页上的 `KRouter.mcpb`，从注册表里找 MCP 服务的应用能搜到它。
 
 路径要写到你自己的用户目录（Windows 上是 `C:\\Users\\you\\.agents\\…`，命令常常是 `python`）。这个服务只用 Python 标准库，走 stdio，提供三个工具：`krouter_ask` 和 `krouter_status` 只读；`krouter_note` 让你的 AI 记下一行（一个决定、一处纠正、一个事实）。这一行写进当天的笔记页，只当线索，不会写进规则页；它是一次单独的 git 提交，可以撤回。
 
@@ -272,6 +272,6 @@ python3 bench/locomo/locomo.py run --system krouter && python3 bench/locomo/loco
 - [`ROADMAP.zh.md`](../ROADMAP.zh.md)：下一步打算做什么，不写日期
 - [`CHANGELOG.md`](../CHANGELOG.md) · [`CONTRIBUTING.md`](../CONTRIBUTING.md)：适合新人的 issue 都打了标签
 
-**维护。** 目前只有一个维护者，这是采用它最大的风险，欢迎外部贡献。项目停了你还剩什么、没有作者时怎么继续：[`MAINTAINERS.md`](../MAINTAINERS.md)。每周五发一版（`main` 有改动就发），中间只为等不了的修复发补丁；`KROUTER_TAG=v2.3.0`（换成任何 tag）可以固定版本。哪些算稳定接口：[`DETAILS.md` → Stability and versions](DETAILS.md#stability-and-versions)。问题和 bug 提 [issue](https://github.com/398894496-arch/KRouter/issues)；安全问题见 [`SECURITY.md`](../SECURITY.md)。
+**维护。** 目前只有一个维护者，这是采用它最大的风险，欢迎外部贡献。项目停了你还剩什么、没有作者时怎么继续：[`MAINTAINERS.md`](../MAINTAINERS.md)。每周五发一版（`main` 有改动就发），中间只为等不了的修复发补丁；`KROUTER_TAG=v2.3.0`（换成任何 tag）可以固定版本。哪些算稳定接口：[`DETAILS.md` → Stability and versions](DETAILS.md#stability-and-versions)。问题和 bug 提 [issue](https://github.com/krouter-memory/KRouter/issues)；安全问题见 [`SECURITY.md`](../SECURITY.md)。
 
 *原名 DSH-KRouter，旧链接、旧 clone 地址和旧安装命令都会自动跳转。* MIT 协议。

@@ -3,12 +3,12 @@
 The README keeps the shortest path (one line, then `krouter doctor` and a first question). Everything else about installing is here: Windows, the Claude Code plugin, `--minimal`, every file the install creates or changes, what works without a key, trying it before installing, uninstalling, and calling it from your own code.
 
 ```bash
-curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
+curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
 ```
 
 The script is saved to a file first, so a failed download stops right there with a non-zero exit (`curl … | sh`
-would run an empty script and report success). Windows (PowerShell): `irm https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.ps1 | iex`
-· Claude Code plugin only: `/plugin install krouter --marketplace 398894496-arch/KRouter` ([versions, updating](DETAILS.md#the-claude-code-plugin)).
+would run an empty script and report success). Windows (PowerShell): `irm https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.ps1 | iex`
+· Claude Code plugin only: `/plugin install krouter --marketplace krouter-memory/KRouter` ([versions, updating](DETAILS.md#the-claude-code-plugin)).
 
 Python 3 is the only requirement; ripgrep, when present, only makes literal search faster on a big vault. Neither way
 asks anything. Pick one (options go after the script: `sh /tmp/krouter-install.sh --minimal --apps claude`):
@@ -83,7 +83,7 @@ correction first. The installer and `krouter doctor` both say which state you ar
 Rather look first? Nothing below changes your machine until the last line:
 
 ```bash
-git clone https://github.com/398894496-arch/KRouter.git && cd KRouter
+git clone https://github.com/krouter-memory/KRouter.git && cd KRouter
 ./scripts/first_run.sh                      # a receipt on a throwaway copy of the sample memory
 python3 scripts/bootstrap.py --dry-run      # every file and app setting the install would change, changed nowhere
 python3 scripts/bootstrap.py --minimal --apps claude --vault ~/notes   # lookup only, Claude Code only, your folder
@@ -169,7 +169,7 @@ Checked in a throwaway home with five synthetic sessions and no model (2026-11-1
 Python 3.9+, the same lookups, receipts and notes:
 
 ```bash
-pipx install "git+https://github.com/398894496-arch/KRouter"      # or: uvx --from git+https://github.com/398894496-arch/KRouter krouter ask "…"
+pipx install "git+https://github.com/krouter-memory/KRouter"      # or: uvx --from git+https://github.com/krouter-memory/KRouter krouter ask "…"
 krouter ask "how do we ship a release?"
 ```
 

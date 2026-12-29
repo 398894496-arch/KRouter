@@ -29,7 +29,7 @@ adopting it, so this page says what you keep if the project stops, and how it co
 
 ## How decisions are made
 
-- In the open: an issue or a [discussion](https://github.com/398894496-arch/KRouter/discussions) first, then a pull
+- In the open: an issue or a [discussion](https://github.com/krouter-memory/KRouter/discussions) first, then a pull
   request. A change to ranking or refusal ships with before-and-after numbers on the same run (`CONTRIBUTING.md`).
 - Benchmark sets are registered before anything runs on them, and the result is reported whatever it shows
   ([`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)).

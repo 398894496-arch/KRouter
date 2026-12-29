@@ -42,7 +42,7 @@ hook > (nothing)
 ## Install
 
 ```bash
-curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
+curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
 ~/.dsh-krouter/current/scripts/krouter doctor                                  # OK, or what is missing and how to fix it
 ~/.dsh-krouter/current/scripts/krouter search "what did we decide about X?"    # your first question
 ```
@@ -54,7 +54,7 @@ works without a key, and uninstalling: [`docs/INSTALL.md`](INSTALL.md).
 **See it in a few seconds, nothing installed, no key:** the same story on a throwaway memory, deleted afterwards.
 
 ```bash
-uvx --from git+https://github.com/398894496-arch/KRouter krouter demo      # or, in a clone: PYTHONPATH=sdk python3 -m krouter.cli demo
+uvx --from git+https://github.com/krouter-memory/KRouter krouter demo      # or, in a clone: PYTHONPATH=sdk python3 -m krouter.cli demo
 ```
 
 Your own vault, Claude Desktop and Obsidian: [a writer's example](OVERVIEW.md#a-writers-vault-in-claude-desktop).
@@ -113,14 +113,14 @@ default) treats `related` as `none`; on a memory of session pages that means it 
 - Reference material is recognised page by page without declaring; on one real vault, tuned on half of it, 0.4% of
   the owner's pages were taken for reference (sets 40, 42); `krouter kb mine PAGE` corrects a wrong call.
 
-[![ci](https://github.com/398894496-arch/KRouter/actions/workflows/ci.yml/badge.svg)](https://github.com/398894496-arch/KRouter/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/398894496-arch/KRouter)](https://github.com/398894496-arch/KRouter/releases/latest) [![license](https://img.shields.io/badge/license-MIT-blue)](../LICENSE) · 中文：[`README.zh.md`](../README.zh.md)
+[![ci](https://github.com/krouter-memory/KRouter/actions/workflows/ci.yml/badge.svg)](https://github.com/krouter-memory/KRouter/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/krouter-memory/KRouter)](https://github.com/krouter-memory/KRouter/releases/latest) [![license](https://img.shields.io/badge/license-MIT-blue)](../LICENSE) · 中文：[`README.zh.md`](../README.zh.md)
 
 **Engineering facts**, each one checkable now: created 2026-08, one maintainer so far ([`MAINTAINERS.md`](../MAINTAINERS.md)).
 
 - Every push runs the full suite (687 tests as of 2.1.0; `python3 -m pytest -q`) on Linux, macOS and Windows, and a container smoke test ([`ci.yml`](../.github/workflows/ci.yml)).
-- Each release carries SHA-256 sums and a GitHub build-provenance attestation (`gh attestation verify <package> --repo 398894496-arch/KRouter`); the one-line install uses a tag, never `main`, and checks the sum before running anything.
-- After a release, a job runs every install command this README gives against the published addresses ([`release_smoke.py`](../scripts/release_smoke.py), [`release.yml`](../.github/workflows/release.yml)); the container image is `ghcr.io/398894496-arch/krouter`.
-- In the official MCP Registry as `io.github.398894496-arch/krouter`.
+- Each release carries SHA-256 sums and a GitHub build-provenance attestation (`gh attestation verify <package> --repo krouter-memory/KRouter`); the one-line install uses a tag, never `main`, and checks the sum before running anything.
+- After a release, a job runs every install command this README gives against the published addresses ([`release_smoke.py`](../scripts/release_smoke.py), [`release.yml`](../.github/workflows/release.yml)); the container image is `ghcr.io/krouter-memory/krouter`.
+- In the official MCP Registry as `io.github.krouter-memory/krouter`.
 - Evaluations are registered before they are run (rows that were not say so in [`NUMBERS.md`](NUMBERS.md)); question sets and scripts are in the repo ([`HELDOUT.md`](../bench/memory_honesty/HELDOUT.md), [rerun them](#check-it-yourself)).
 - [`SECURITY.md`](../SECURITY.md), [`CHANGELOG.md`](../CHANGELOG.md), `./scripts/install.sh --upgrade`, `./scripts/uninstall.sh`, and any earlier release with `KROUTER_TAG=` ([`DETAILS.md`](DETAILS.md)). What you ask never leaves your machine.
 
@@ -190,7 +190,7 @@ they came from and how they read (a source line, a byline, an article's shape); 
 
 ## From your own code
 
-`pipx install "git+https://github.com/398894496-arch/KRouter"`, then in Python `krouter.ask("how do we ship a
+`pipx install "git+https://github.com/krouter-memory/KRouter"`, then in Python `krouter.ask("how do we ship a
 release?")` gives the page, the one-line answer and whether the memory refused, and `krouter.note(…)` writes a line.
 LangGraph can keep its long-term memory in the folder (`krouter.integrations.langgraph.KRouterStore`, experimental); JavaScript,
 LlamaIndex and the MCP clients of other frameworks: [`docs/INSTALL.md`](INSTALL.md#from-your-own-code) and
@@ -207,12 +207,12 @@ a copy of it, and `uninstall.sh` takes out only its own entries. Each app's full
 | Claude Code | plugin (session hooks, the per-message layer included) and MCP, both by the installer | in the app, and in real sessions ([`VERIFY.md`](VERIFY.md#platforms-and-real-sessions-200-candidate-2026-11-10)) |
 | Codex | MCP and session hooks (`~/.codex/hooks.json`; trust them once with `/hooks`), the per-message layer included | codex-cli 0.155.0-alpha.9.2 (2026-11-09): tools found, an answer with its page, a refusal, the hooks ran; 20 real tasks |
 | Cursor | rule and skill, MCP, session hooks; no per-message layer (its hook cannot add context), the session-start index instead | Cursor agent CLI 2026.11.05 (2026-11-09): tools listed, an answer with its page, a refusal, the hooks wrote the session pages; 3 real tasks |
-| DeepSeek Harness | plugin: `dsh plugin --profile web add github:398894496-arch/KRouter` | tested |
+| DeepSeek Harness | plugin: `dsh plugin --profile web add github:krouter-memory/KRouter` | tested |
 | Hermes | MCP: `hermes mcp add krouter --command python3 --args …/mcp_server.py` ([how](INSTALL.md#hermes-and-openclaw)); the lookup tools only, no hooks | Hermes Agent 0.18.2 (2026-11-10), in a separate config folder: connected, its 5 tools listed; no question asked there (no model logged in) |
 | OpenClaw | the skill folder: OpenClaw reads `~/.agents/skills`, where the installer puts KRouter ([how](INSTALL.md#hermes-and-openclaw)); MCP also possible | run in real use as a skill (1.2.x); 2.x not yet run in OpenClaw; its MCP route not tried |
-| Claude Desktop | double-click [`KRouter.mcpb`](https://github.com/398894496-arch/KRouter/releases/latest/download/KRouter.mcpb) and press Install; or the installer writes its settings file while the app is closed | the extension inside the app (4.23118.1, macOS, 2026-11-10): tools connected, an answer with its page, an unknown question refused; built with the full Python path, as the installer builds it |
+| Claude Desktop | double-click [`KRouter.mcpb`](https://github.com/krouter-memory/KRouter/releases/latest/download/KRouter.mcpb) and press Install; or the installer writes its settings file while the app is closed | the extension inside the app (4.23118.1, macOS, 2026-11-10): tools connected, an answer with its page, an unknown question refused; built with the full Python path, as the installer builds it |
 | VS Code (Copilot) · Copilot CLI · Gemini CLI · Kiro · Zed · Cline CLI | MCP: the installer writes each app's settings file; restart the app once | settings checked by tests against each app's documented format |
-| Any other app that runs a local MCP server (Windsurf, opencode, Continue, Roo Code, …) | add the server below to its MCP settings | not run by us: [tell us](https://github.com/398894496-arch/KRouter/issues) |
+| Any other app that runs a local MCP server (Windsurf, opencode, Continue, Roo Code, …) | add the server below to its MCP settings | not run by us: [tell us](https://github.com/krouter-memory/KRouter/issues) |
 | LangGraph long-term memory (no MCP) | `krouter.integrations.langgraph.KRouterStore` ([`FRAMEWORKS.md`](FRAMEWORKS.md#langgraph-store-long-term-memory)) | experimental: real graphs, langgraph 1.0 and 1.2, in CI only; not run by us in a deployed agent |
 | LlamaIndex, LangChain, OpenAI Agents SDK, Pydantic AI, Google ADK, CrewAI, Vercel AI SDK | a LlamaIndex retriever; the others through their own MCP client ([`FRAMEWORKS.md`](FRAMEWORKS.md)) | against the server in CI; three through their whole agent loop |
 | Your own code | a Python package and `krouter` command; a dependency-free JavaScript / TypeScript client | tested |
@@ -222,7 +222,7 @@ a copy of it, and `uninstall.sh` takes out only its own entries. Each app's full
     "args": ["/Users/you/.agents/skills/krouter/scripts/mcp_server.py"] } } }
 ```
 
-In the official MCP Registry as `io.github.398894496-arch/krouter` ([entry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.398894496-arch/krouter)), pointing at the release's
+In the official MCP Registry as `io.github.krouter-memory/krouter` ([entry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.krouter-memory/krouter)), pointing at the release's
 `KRouter.mcpb`, so apps that browse the registry can find it.
 
 Use the full path to your home folder (on Windows, `C:\\Users\\you\\.agents\\…` and often `python`). The server is
@@ -353,6 +353,6 @@ Methods and what still fails: [`docs/VERIFY.md`](VERIFY.md). For agents asked wh
 What you keep if the project stops, and how it continues without its author: [`MAINTAINERS.md`](../MAINTAINERS.md).
 A release goes out every Friday when `main` has changed, a patch in between only for a fix that cannot wait; `KROUTER_TAG=v2.3.0` (any tag) pins one. What counts
 as the stable surface: [`DETAILS.md` → Stability and versions](DETAILS.md#stability-and-versions). Bugs and
-questions: [issues](https://github.com/398894496-arch/KRouter/issues); security reports: [`SECURITY.md`](../SECURITY.md).
+questions: [issues](https://github.com/krouter-memory/KRouter/issues); security reports: [`SECURITY.md`](../SECURITY.md).
 
 *Formerly DSH-KRouter. Old links, clone URLs and install lines still redirect.* MIT.

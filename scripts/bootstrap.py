@@ -101,7 +101,7 @@ MSG = {
         "capture_how_nightly": "其他 agent 的会话，打开每晚任务后每晚导入前一天的（{ask}）",
         "capture_how_timer": "其他 agent 的会话由每晚任务导入前一天的",
         "plugin_hint": "用 Claude Code 的话，装上插件还能在会话结束时自动记下、开会话时自动带上本项目的决定："
-        "/plugin install krouter --marketplace 398894496-arch/KRouter",
+        "/plugin install krouter --marketplace krouter-memory/KRouter",
         "decision_hint": "强烈建议配一把 Google AI Studio API key（https://aistudio.google.com/api-keys）写入 {keys}：\n"
         "  GEMINI_API_KEY=你的key\n"
         "  写入后默认启用 gemini-decision-2 拒答门与单页过滤（错引率 24.6% → 2.5%，对抗拒答 8.3% → 68.6%，"
@@ -191,7 +191,7 @@ MSG = {
         "capture_how_nightly": "other agents' sessions each night once the nightly job is on ({ask})",
         "capture_how_timer": "other agents' sessions each night, by the nightly job",
         "plugin_hint": "On Claude Code, the plugin also records each session when it ends and brings this project's "
-        "decisions when one starts: /plugin install krouter --marketplace 398894496-arch/KRouter",
+        "decisions when one starts: /plugin install krouter --marketplace krouter-memory/KRouter",
         "decision_hint": "Strongly recommended: add a Google AI Studio API key (https://aistudio.google.com/api-keys) to {keys}:\n"
         "  GEMINI_API_KEY=your_key\n"
         "  Once set, KRouter enables the gemini-decision-2 refusal gate & page filter by default (wrong citations 24.6% -> 2.5%, "

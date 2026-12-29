@@ -9,15 +9,15 @@ English: [`ROADMAP.md`](ROADMAP.md) · [稳定性与兼容承诺](docs/STABILITY
 1. **v3.4.x 补丁纪律与可预测升级**
    - 改为两周一次或按需发布补丁版（`3.4.1+`），严守 [`docs/STABILITY.md`](docs/STABILITY.md) 中的 3.x 兼容契约与升级/回滚手册。
 2. **修复两项已定位的 v3.4 质量短板（开放社区 PR）**
-   - **Decision Gate 关键词串误拒（第 67 套）：** 避免对空格分隔的关键词串过度拒答，同时保住安全陷阱拒答（[#144](https://github.com/398894496-arch/KRouter/issues/144)，`help wanted` / `good first issue`）。
-   - **纯离线本地重排 `DEAD_STATUS` 处理（`#139` 诊断）：** 防止可选本地 CPU 重排器把已取代旧页排到现行规则之前，同时保留历史查询能力（[#143](https://github.com/398894496-arch/KRouter/issues/143)，`help wanted` / `good first issue`）。
+   - **Decision Gate 关键词串误拒（第 67 套）：** 避免对空格分隔的关键词串过度拒答，同时保住安全陷阱拒答（[#144](https://github.com/krouter-memory/KRouter/issues/144)，`help wanted` / `good first issue`）。
+   - **纯离线本地重排 `DEAD_STATUS` 处理（`#139` 诊断）：** 防止可选本地 CPU 重排器把已取代旧页排到现行规则之前，同时保留历史查询能力（[#143](https://github.com/krouter-memory/KRouter/issues/143)，`help wanted` / `good first issue`）。
 3. **补齐剩余验证与真实环境证据**
    - 额度重置后跑完 **BEAM-100K** 与 **HaluMem-Medium** 完整 QA 分数，推动上游 MemoryBench 适配 PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) 合入。
    - 补测 **1 万页大库准确率**（目前速度已测至 5 万页，准确率最大测至第 56 套的 1,110 页），并重测 v3.4 `KROUTER_HOOK_DECISION=1` 叠加宿主的端到端对比。
-   - 在 [`#139`](https://github.com/398894496-arch/KRouter/issues/139) 持续收集 **Linux** 及 **LoCoMo / LongMemEval S 端到端**第三方独立复现。
+   - 在 [`#139`](https://github.com/krouter-memory/KRouter/issues/139) 持续收集 **Linux** 及 **LoCoMo / LongMemEval S 端到端**第三方独立复现。
 4. **降低单人维护风险与沉淀长期案例**
    - 发展至少一名共同维护者（标准见 [`MAINTAINERS.md`](MAINTAINERS.md)：合入 2 个行为 PR + 1 次有效评审）。
-   - 在 GitHub Discussions（[`#145`](https://github.com/398894496-arch/KRouter/discussions/145)）收集 **3 个以上连续使用 30 天以上的公开真实配置案例**。
+   - 在 GitHub Discussions（[`#145`](https://github.com/krouter-memory/KRouter/discussions/145)）收集 **3 个以上连续使用 30 天以上的公开真实配置案例**。
 
 ## 后续（稳定期之后）
 

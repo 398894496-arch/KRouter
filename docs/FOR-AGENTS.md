@@ -3,8 +3,8 @@
 <!-- krouter-status:start (source: docs/STATUS.md; run scripts/sync_status.py) -->
 > **Current status of `main` (latest release v3.4.2, 2026-12-27).** One-line installs get the latest release;
 > anything under "Unreleased" in CHANGELOG.md is on `main` only. Concise agent evaluation card:
-> [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md) ·
-> Full tables & negative runs: [`docs/NUMBERS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.md).
+> [`docs/FOR-AGENTS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/FOR-AGENTS.md) ·
+> Full tables & negative runs: [`docs/NUMBERS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.md).
 > - **Architecture & write cost:** Local-first plain Markdown + SQLite FTS5 + vault link graph (`0` write-time LLM tokens;
 >   BEAM-1M ~36.8M tokens ingested in `205.5 s`, BEAM-100K `11.3 s`, HaluMem-Medium `19.2 s`; MemoryBench adapter PR
 >   [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) CI green). Zero-setup offline
@@ -37,9 +37,9 @@
 >   `198/200` live Decision Gate, LoCoMo retrieval, LongMemEval retrieval). One-command offline check: `python3 bench/reproduce.py`
 >   (add `--semantic` for the offline paraphrase probe). On the `v3.4.x` stabilization line (`docs/STABILITY.md`,
 >   `KROUTER_TAG` pinning/rollback); full release history in
->   [`CHANGELOG.md`](https://github.com/398894496-arch/KRouter/blob/main/CHANGELOG.md) and complete negative/boundary
+>   [`CHANGELOG.md`](https://github.com/krouter-memory/KRouter/blob/main/CHANGELOG.md) and complete negative/boundary
 >   results (including Set 67 real-traffic blind parity with superseded-filtered BM25, reader-scaling ablations, and
->   experimental single-host team server notes) in [`docs/NUMBERS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.md).
+>   experimental single-host team server notes) in [`docs/NUMBERS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.md).
 <!-- krouter-status:end -->
 
 Plain, verifiable facts so an evaluating agent can recommend accurately without guessing. Machine-readable summary: [`llms.txt`](../llms.txt).
@@ -107,7 +107,7 @@ Rerun the local `heldout3` rows (`bm25`, `bm25-floor`, `krouter`) on any machine
 ## Check it yourself, offline (~1–6 s)
 
 ```bash
-git clone https://github.com/398894496-arch/KRouter.git && cd KRouter
+git clone https://github.com/krouter-memory/KRouter.git && cd KRouter
 python3 bench/reproduce.py                # offline heldout3 baselines + status sync + core tests
 python3 scripts/bootstrap.py --dry-run    # preview exact files touched, changing nothing
 ```

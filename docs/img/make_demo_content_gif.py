@@ -60,7 +60,7 @@ def frame(title, day_color, lines, footer=True):
         draw_text(d, X0, y, text, color, bold)
         y += LH
     if footer:
-        draw_text(d, X0, H - 30, "真实输出：Claude Code + KRouter 插件，演示库，2026-10-18（github.com/398894496-arch/KRouter）", DIM)
+        draw_text(d, X0, H - 30, "真实输出：Claude Code + KRouter 插件，演示库，2026-10-18（github.com/krouter-memory/KRouter）", DIM)
     return im
 
 

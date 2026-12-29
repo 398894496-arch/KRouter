@@ -1,7 +1,7 @@
 > **`main` 的当前状态（最新发布版 v3.4.2，2026-12-27）。** 一行安装拿到的是最新发布版；CHANGELOG.md 里
 > 「Unreleased」下的改动只在 `main` 上。精简评估卡：
-> [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md) ·
-> 完整基准与负结果：[`docs/NUMBERS.zh.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.zh.md)。
+> [`docs/FOR-AGENTS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/FOR-AGENTS.md) ·
+> 完整基准与负结果：[`docs/NUMBERS.zh.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.zh.md)。
 > - **架构与写入成本：** 本地优先纯 Markdown + SQLite FTS5 + 库内关系图（写入阶段 `0` LLM token；BEAM-1M 约 3,678 万
 >   token 本地入库 `205.5 秒`、BEAM-100K `11.3 秒`、HaluMem-Medium `19.2 秒`；MemoryBench PR
 >   [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) CI 全绿）。零配置纯离线模式
@@ -31,6 +31,6 @@
 > - **第三方复现与稳定线：** 4 位独立评测者跨 Windows（`#125`）与 Apple Silicon macOS（`#139`，`198/200` 实时 Decision Gate、
 >   LoCoMo 检索、LongMemEval 检索）逐题复现；一条命令本地自验 `python3 bench/reproduce.py`（加 `--semantic` 跑离线换说法对比）。
 >   已进入 `v3.4.x` 稳定线（`docs/STABILITY.md`，支持 `KROUTER_TAG` 锁版本与回滚）；完整版本史见
->   [`CHANGELOG.md`](https://github.com/398894496-arch/KRouter/blob/main/CHANGELOG.md)，完整负结果与边界（含第 67 套真实流量
+>   [`CHANGELOG.md`](https://github.com/krouter-memory/KRouter/blob/main/CHANGELOG.md)，完整负结果与边界（含第 67 套真实流量
 >   盲测与去旧页 BM25 持平、强读题消融及单机实验性团队服务说明）见
->   [`docs/NUMBERS.zh.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.zh.md)。
+>   [`docs/NUMBERS.zh.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.zh.md)。

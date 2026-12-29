@@ -1,6 +1,6 @@
 # krouter (JavaScript / TypeScript)
 
-Ask your [KRouter](https://github.com/398894496-arch/KRouter) memory from Node 18+: the page that answers, its
+Ask your [KRouter](https://github.com/krouter-memory/KRouter) memory from Node 18+: the page that answers, its
 one-line answer, or "not in the vault". No dependencies; it speaks MCP to KRouter's own server.
 
 ```js

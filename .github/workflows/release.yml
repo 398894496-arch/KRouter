@@ -96,7 +96,7 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          IMG=ghcr.io/398894496-arch/krouter
+          IMG=ghcr.io/krouter-memory/krouter
           docker tag krouter:release "$IMG:$TAG"
           docker tag krouter:release "$IMG:latest"
           docker push "$IMG:$TAG"
@@ -105,6 +105,6 @@ jobs:
       - name: Attest the image
         uses: actions/attest-build-provenance@v2
         with:
-          subject-name: ghcr.io/398894496-arch/krouter
+          subject-name: ghcr.io/krouter-memory/krouter
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true

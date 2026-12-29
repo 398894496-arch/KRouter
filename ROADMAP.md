@@ -12,15 +12,15 @@ compatibility, independent verification, and community co-maintenance**. No item
 1. **v3.4.x patch discipline & zero-surprise upgrades**
    - Bi-weekly or on-demand patch releases (`3.4.1+`), adhering to the 3.x compatibility contract and rollback runbook in [`docs/STABILITY.md`](docs/STABILITY.md).
 2. **Fix the two verified v3.4 quality gaps (open for community PRs)**
-   - **Decision Gate keyword-query over-refusal (Set 67):** Avoid over-refusing space-separated keyword strings while preserving safety-trap refusals ([#144](https://github.com/398894496-arch/KRouter/issues/144), `help wanted` / `good first issue`).
-   - **Offline local reranker `DEAD_STATUS` handling (`#139` diagnostic):** Prevent the optional offline local cross-encoder from promoting superseded pages ahead of live rules while keeping history queries working ([#143](https://github.com/398894496-arch/KRouter/issues/143), `help wanted` / `good first issue`).
+   - **Decision Gate keyword-query over-refusal (Set 67):** Avoid over-refusing space-separated keyword strings while preserving safety-trap refusals ([#144](https://github.com/krouter-memory/KRouter/issues/144), `help wanted` / `good first issue`).
+   - **Offline local reranker `DEAD_STATUS` handling (`#139` diagnostic):** Prevent the optional offline local cross-encoder from promoting superseded pages ahead of live rules while keeping history queries working ([#143](https://github.com/krouter-memory/KRouter/issues/143), `help wanted` / `good first issue`).
 3. **Complete remaining verification & real-world evidence**
    - Finish full QA runs for **BEAM-100K** and **HaluMem-Medium** (currently paused at clean checkpoints awaiting quota reset) and land upstream MemoryBench adapter PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128).
    - Add a **10,000-page accuracy** benchmark (latency is already measured to 50,000 pages; accuracy is currently measured up to 1,110 pages in Set 56) and rerun the **hook + host end-to-end** comparison with v3.4 `KROUTER_HOOK_DECISION=1`.
-   - Collect **Linux** and **end-to-end LoCoMo / LongMemEval S** third-party reproductions in [`#139`](https://github.com/398894496-arch/KRouter/issues/139).
+   - Collect **Linux** and **end-to-end LoCoMo / LongMemEval S** third-party reproductions in [`#139`](https://github.com/krouter-memory/KRouter/issues/139).
 4. **Reduce bus factor & document long-term usage**
    - Onboard at least one co-maintainer ([`MAINTAINERS.md`](MAINTAINERS.md) criteria: 2 merged behaviour PRs + 1 review).
-   - Collect **3+ public long-term (30+ day) real-world user setups** in GitHub Discussions ([`#145`](https://github.com/398894496-arch/KRouter/discussions/145)).
+   - Collect **3+ public long-term (30+ day) real-world user setups** in GitHub Discussions ([`#145`](https://github.com/krouter-memory/KRouter/discussions/145)).
 
 ## Later (after stabilization)
 

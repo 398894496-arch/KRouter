@@ -26,7 +26,7 @@ Tests and evaluation runs must not write the host's query log (`~/.local/state/k
 
 Several rows of the README's "Works with" table and of [`docs/FRAMEWORKS.md`](docs/FRAMEWORKS.md) say "not yet
 tested inside the app" or "not yet run by us". One report from someone who ran it moves a row to "tested by a user":
-open a [Works in my app](https://github.com/398894496-arch/KRouter/issues/new?template=works-with.yml) issue with
+open a [Works in my app](https://github.com/krouter-memory/KRouter/issues/new?template=works-with.yml) issue with
 the app or framework, its version, your OS, and what `krouter_ask` answered (a question your memory knows, and one it
 does not). It worked and it did not are both worth reporting. Open right now:
 
@@ -41,4 +41,4 @@ does not). It worked and it did not are both worth reporting. Open right now:
 
 ## Good first issues
 
-Issues labeled [`good first issue`](https://github.com/398894496-arch/KRouter/labels/good%20first%20issue) are small and self-contained. Typical ones: import sessions from another agent (Cursor, Gemini CLI, OpenCode) in `import_sessions.py`; a vault template for another field; an adapter for the memory honesty bench ([`docs/BENCHMARK.md`](docs/BENCHMARK.md)) that runs another memory system on the same 30 questions.
+Issues labeled [`good first issue`](https://github.com/krouter-memory/KRouter/labels/good%20first%20issue) are small and self-contained. Typical ones: import sessions from another agent (Cursor, Gemini CLI, OpenCode) in `import_sessions.py`; a vault template for another field; an adapter for the memory honesty bench ([`docs/BENCHMARK.md`](docs/BENCHMARK.md)) that runs another memory system on the same 30 questions.

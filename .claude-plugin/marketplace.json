@@ -1,7 +1,7 @@
 {
   "name": "krouter",
-  "owner": { "name": "398894496-arch", "url": "https://github.com/398894496-arch" },
-  "description": "KRouter: zero-LLM-ingest plain-Markdown memory & MCP server for coding agents.",
+  "owner": { "name": "KRouter Memory (菲戈传输)", "url": "https://github.com/krouter-memory" },
+  "description": "KRouter Memory: zero-LLM-ingest plain-Markdown memory & MCP server for coding agents.",
   "plugins": [
     {
       "name": "krouter",

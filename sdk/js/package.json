@@ -10,6 +10,6 @@
   "engines": { "node": ">=18" },
   "scripts": { "test": "node --test test/krouter.test.js" },
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/398894496-arch/KRouter.git", "directory": "sdk/js" },
+  "repository": { "type": "git", "url": "git+https://github.com/krouter-memory/KRouter.git", "directory": "sdk/js" },
   "keywords": ["memory", "mcp", "agents", "obsidian", "second-brain"]
 }

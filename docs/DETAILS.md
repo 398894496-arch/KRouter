@@ -3,8 +3,8 @@
 <!-- krouter-status:start (source: docs/STATUS.md; run scripts/sync_status.py) -->
 > **Current status of `main` (latest release v3.4.2, 2026-12-27).** One-line installs get the latest release;
 > anything under "Unreleased" in CHANGELOG.md is on `main` only. Concise agent evaluation card:
-> [`docs/FOR-AGENTS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/FOR-AGENTS.md) ·
-> Full tables & negative runs: [`docs/NUMBERS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.md).
+> [`docs/FOR-AGENTS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/FOR-AGENTS.md) ·
+> Full tables & negative runs: [`docs/NUMBERS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.md).
 > - **Architecture & write cost:** Local-first plain Markdown + SQLite FTS5 + vault link graph (`0` write-time LLM tokens;
 >   BEAM-1M ~36.8M tokens ingested in `205.5 s`, BEAM-100K `11.3 s`, HaluMem-Medium `19.2 s`; MemoryBench adapter PR
 >   [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) CI green). Zero-setup offline
@@ -37,9 +37,9 @@
 >   `198/200` live Decision Gate, LoCoMo retrieval, LongMemEval retrieval). One-command offline check: `python3 bench/reproduce.py`
 >   (add `--semantic` for the offline paraphrase probe). On the `v3.4.x` stabilization line (`docs/STABILITY.md`,
 >   `KROUTER_TAG` pinning/rollback); full release history in
->   [`CHANGELOG.md`](https://github.com/398894496-arch/KRouter/blob/main/CHANGELOG.md) and complete negative/boundary
+>   [`CHANGELOG.md`](https://github.com/krouter-memory/KRouter/blob/main/CHANGELOG.md) and complete negative/boundary
 >   results (including Set 67 real-traffic blind parity with superseded-filtered BM25, reader-scaling ablations, and
->   experimental single-host team server notes) in [`docs/NUMBERS.md`](https://github.com/398894496-arch/KRouter/blob/main/docs/NUMBERS.md).
+>   experimental single-host team server notes) in [`docs/NUMBERS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.md).
 <!-- krouter-status:end -->
 
 Ten projects side by side, every cell sourced: [`COMPARE-ALL.md`](COMPARE-ALL.md).
@@ -79,13 +79,13 @@ Everything the front page leaves out: install options, what leaves the machine, 
 ## Install — one line, nothing to know
 
 ```bash
-curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
+curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
 ```
 
 Windows (PowerShell, no admin):
 
 ```powershell
-irm https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.ps1 | iex
+irm https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.ps1 | iex
 ```
 
 It fetches the latest release (a tag, never `main`) and checks its SHA-256 against the release's `SHA256SUMS`, makes a vault in `Documents/Second Brain` with English folder and file names (`Documents/第二大脑` with the Chinese template when the language is Chinese: `--lang` first, then `LC_ALL` / `LC_MESSAGES` / `LANG`, then the system's), installs the router and the agent rules, connects every app it finds (the table in the README: each app's own MCP settings file, plus the Claude Code plugin from the same release), lists every settings file it changed (a copy of each kept as `*.krouter-bak`), records sessions from then on and imports nothing from the past (`--all`, or the one command its last lines give, imports the last 7 days as pages: locally, redacted, no model call, listed in the change ledger), and, when run from a terminal, opens the vault in Obsidian (`--open` always, `--no-open` never; run by an agent, it does not). That is all by default: no questions, nothing leaves the machine; `--no-import` leaves out the import; `--minimal` installs lookup only (no import, plugin, hooks or Cursor rules) and connects only the apps named with `--apps`. `--ask` asks before importing, whether to distill with your model and whether to install the nightly job, saying in one sentence which CLI will run, with what permissions, and how many pages (and tokens) it will send — the numbers come from a dry run on your new vault. No terminal to ask on means no; `--timer` and `--import` say yes up front. An upgrade keeps whatever you said yes to before. `KROUTER_TAG=v3.0.0` (before `sh`, or `$env:KROUTER_TAG` on Windows) stays on one release. An existing vault (`sh /tmp/krouter-install.sh --vault ~/MyVault`) keeps every file; only missing skeleton files are added. Run the same line again to upgrade. Python 3 is the only requirement (the Windows script installs it with winget when missing). The last thing it prints is the one step left, if any: log in to an AI coding CLI, or paste an API key. After that nothing needs maintaining — a lock noun is an optional shortcut, not a prerequisite; recall answers from page titles and text on its own, and refuses rather than guesses. If a night's work did not happen, a desktop notification says why. Where data goes and what a CLI writer can see: [`SECURITY.md`](../SECURITY.md).
@@ -93,14 +93,14 @@ It fetches the latest release (a tag, never `main`) and checks its SHA-256 again
 ### The Claude Code plugin
 
 The one-line install adds the plugin from the same checksummed release. To add it by hand,
-`/plugin install krouter --marketplace 398894496-arch/KRouter` needs Claude Code 2.1.275 or later; from a shell,
-`claude plugin install krouter --marketplace 398894496-arch/KRouter` needs 2.1.292. Third-party marketplaces do not
+`/plugin install krouter --marketplace krouter-memory/KRouter` needs Claude Code 2.1.275 or later; from a shell,
+`claude plugin install krouter --marketplace krouter-memory/KRouter` needs 2.1.292. Third-party marketplaces do not
 auto-update: run `claude plugin update krouter@krouter`, or turn it on in `/plugin` → Marketplaces → krouter → Enable
 auto-update.
 
 **On Windows**, the plugin's hooks run through Git Bash (Claude Code's default shell for hooks there) and a small
 launcher, `skill/krouter/scripts/session_hook`, which skips the Microsoft Store alias that `python3` often is and uses
-`python` or `py -3` instead ([#103](https://github.com/398894496-arch/KRouter/issues/103)). Claude Code with no Git
+`python` or `py -3` instead ([#103](https://github.com/krouter-memory/KRouter/issues/103)). Claude Code with no Git
 Bash runs hooks in PowerShell, where the launcher's `sh` is not found: install Git for Windows. The plugin's MCP server
 is a different case: Claude Code starts it without a shell, and the plugin file can name one command for every
 platform, `python3`, which on Windows is that same alias. The one-line install registers the MCP server with the
@@ -408,7 +408,7 @@ Same run, same 92 queries. Per-release paired runs and the held-out synthetic se
 This proves the lock answers `Q01` on **this repo’s `template/`**, not on your existing vault. It does not distill yesterday. No GPU. No Docker. No embedding daemon. `first_run.sh` ignores `OBSIDIAN_VAULT` on purpose; point it at another tree only with `KROUTER_FIRST_RUN_VAULT`.
 
 ```bash
-git clone https://github.com/398894496-arch/KRouter.git
+git clone https://github.com/krouter-memory/KRouter.git
 cd KRouter
 python3 -m venv .venv && . .venv/bin/activate
 python3 -m pip install -r requirements.txt   # PyYAML (Homebrew Python is PEP 668)
@@ -479,11 +479,11 @@ Sharing is the vault — the alias table lives in it — not a second protocol. 
 | Cursor | `extras/cursor/krouter.mdc` via `install.sh` |
 | Codex | `extras/codex/AGENTS.snippet.md` |
 | Claude Code | `extras/claude-code/CLAUDE.snippet.md` |
-| DeepSeek Harness | DSH socket. Clone: `dsh plugin add /path/to/this/repo`. Catalog: `dsh plugin --profile web add github:398894496-arch/KRouter`. Read-only tools: status, preference, **correction**, memory (vault route, not chat memory), project, search, suggest. Uninstall does not delete notes. |
+| DeepSeek Harness | DSH socket. Clone: `dsh plugin add /path/to/this/repo`. Catalog: `dsh plugin --profile web add github:krouter-memory/KRouter`. Read-only tools: status, preference, **correction**, memory (vault route, not chat memory), project, search, suggest. Uninstall does not delete notes. |
 
 ```bash
 node extras/dsh/test-bridge.mjs
-dsh plugin --profile web add github:398894496-arch/KRouter
+dsh plugin --profile web add github:krouter-memory/KRouter
 ```
 
 Requires `python3`, `rg`, PyYAML. Tests: `python3 -m pip install -r requirements-dev.txt && python3 -m pytest -q`.

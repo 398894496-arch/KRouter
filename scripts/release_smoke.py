@@ -15,7 +15,7 @@ What it checks, each in a throwaway HOME (nothing on this machine is installed o
 5. The Claude Code marketplace the README names has its `.claude-plugin/marketplace.json` on the default branch.
 
 `--rewrite FROM=TO` (repeatable) points the addresses elsewhere, so the check itself can be proven on local files
-before a release: `--rewrite https://github.com/398894496-arch/KRouter/releases/latest/download/=file:///tmp/rel/`.
+before a release: `--rewrite https://github.com/krouter-memory/KRouter/releases/latest/download/=file:///tmp/rel/`.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO = "398894496-arch/KRouter"
+REPO = "krouter-memory/KRouter"
 READMES = ("README.md", "README.zh.md", "docs/INSTALL.md", "docs/INSTALL.zh.md")  # 安装的细节挪进了 docs/INSTALL*
 results: list[tuple[bool, str]] = []
 

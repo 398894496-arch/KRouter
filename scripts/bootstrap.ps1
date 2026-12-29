@@ -1,12 +1,12 @@
 # One line for anyone on Windows (PowerShell, as yourself, no admin):
-#   irm https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.ps1 | iex
+#   irm https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.ps1 | iex
 # Fetches the latest release into %LOCALAPPDATA%\dsh-krouter\<tag>, checks its SHA-256 against the release's SHA256SUMS,
 # and runs scripts\bootstrap.py from there. Set $env:KROUTER_TAG first to stay on one release.
 # If Python is missing it installs it for the current user with winget. Run again to upgrade.
 # Keep this file ASCII-only: Windows PowerShell 5.1 reads a BOM-less script in the ANSI code page.
 # Never `exit`: under `irm | iex` it would close the user's PowerShell window before they read the last line.
 $ErrorActionPreference = "Stop"
-$Repo = "398894496-arch/KRouter"
+$Repo = "krouter-memory/KRouter"
 $Home_ = Join-Path $env:LOCALAPPDATA "dsh-krouter"
 $BootArgs = @($args)
 

@@ -1,10 +1,14 @@
-# KRouter
+# KRouter Memory
 
-<!-- mcp-name: io.github.398894496-arch/krouter -->
+<!-- mcp-name: io.github.krouter-memory/krouter -->
+
+<p>
+  <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
+  <strong>Your coding agent's subconscious: mention something you settled before, and it comes to mind.</strong><br/>
+  <sub>by 菲戈传输 · Local-first, plain-Markdown memory &amp; MCP server (<code>krouter-memory</code>)</sub>
+</p>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter MCP server](https://glama.ai/mcp/servers/398894496-arch/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [Technical Report (`v3.4.1`)](docs/TECHNICAL-REPORT.md) · [中文](README.zh.md)
-
-**Your coding agent's subconscious: mention something you settled before, and it comes to mind.**
 
 Local-first, plain-Markdown persistent memory and MCP server for **Claude Code, Codex, Cursor, Claude Desktop, and any MCP app**. Every answer cites its source Markdown page; when your vault has nothing, it refuses instead of guessing.
 
@@ -27,16 +31,16 @@ You mentioned it in passing; KRouter recognised a settled rule and handed the ag
 
 ## Quick start (pick your path)
 
-- **No terminal (Claude Desktop):** Download and double-click [`KRouter.mcpb`](https://github.com/398894496-arch/KRouter/releases/latest/download/KRouter.mcpb).
+- **No terminal (Claude Desktop):** Download and double-click [`KRouter.mcpb`](https://github.com/krouter-memory/KRouter/releases/latest/download/KRouter.mcpb).
 - **Let your coding agent install it (Claude Code / Codex / Cursor):** Paste into your agent:
-  `Install KRouter from https://github.com/398894496-arch/KRouter using its release installer, then run krouter doctor.`
+  `Install KRouter from https://github.com/krouter-memory/KRouter using its release installer, then run krouter doctor.`
 - **Try in 3 seconds (nothing installed, no API key):**
   ```bash
-  uvx --from git+https://github.com/398894496-arch/KRouter krouter demo
+  uvx --from git+https://github.com/krouter-memory/KRouter krouter demo
   ```
 - **One-line terminal install (macOS / Linux):**
   ```bash
-  curl -fsSL https://github.com/398894496-arch/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
+  curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh
   ~/.dsh-krouter/current/scripts/krouter doctor
   ~/.dsh-krouter/current/scripts/krouter search "what did we decide about X?"
   ```
@@ -76,8 +80,8 @@ Every run below was registered before execution in [`HELDOUT.md`](bench/memory_h
 *\*BEAM-100K/1M and HaluMem-Medium QA runs use Gemini readers + `flash` judge (separate protocol from upstream `gpt-4o` tables).*
 
 **Independently reproduced across Windows & macOS (4 evaluators, exact match):**
-- **macOS Apple Silicon, v3.4.0 (`050aec3`, [#139](https://github.com/398894496-arch/KRouter/issues/139)):** `@chenT-ops` matched `heldout3` local + live `gemini-decision-2` (**`198/200 = 99.0%`** strict Top-1), LoCoMo 1,986 Set 61 retrieval (`1,208 → 1,277/1,540`), and LongMemEval S 235 Set 57 A retrieval (`218/235` vs BM25 `202/235`).
-- **Windows 10/11, v3.3.0 (`0bf7570`, [#125](https://github.com/398894496-arch/KRouter/issues/125)):** `@RN0817`, `@BiaoBB`, and `@lunbinzhang1-lab` matched all local baselines; `@lunbinzhang1-lab` also matched all 200 live `gemini-decision-2` calls (`117/120`, `78/80`, `2.5%`).
+- **macOS Apple Silicon, v3.4.0 (`050aec3`, [#139](https://github.com/krouter-memory/KRouter/issues/139)):** `@chenT-ops` matched `heldout3` local + live `gemini-decision-2` (**`198/200 = 99.0%`** strict Top-1), LoCoMo 1,986 Set 61 retrieval (`1,208 → 1,277/1,540`), and LongMemEval S 235 Set 57 A retrieval (`218/235` vs BM25 `202/235`).
+- **Windows 10/11, v3.3.0 (`0bf7570`, [#125](https://github.com/krouter-memory/KRouter/issues/125)):** `@RN0817`, `@BiaoBB`, and `@lunbinzhang1-lab` matched all local baselines; `@lunbinzhang1-lab` also matched all 200 live `gemini-decision-2` calls (`117/120`, `78/80`, `2.5%`).
 
 **Scope & evaluation transparency:** KRouter is built for local fact recall, rule supersession, and honest refusal in personal coding agents — not managed cloud SaaS, multi-modal extraction, or global long-document summarization. All 70 pre-registered sets — including negative/tie results (such as Set 67 real-traffic blind parity with superseded-filtered BM25), weak categories (`event_ordering`, `Generalization`), and hardware latency timings — are published openly in [`docs/NUMBERS.md`](docs/NUMBERS.md) and [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md).
 
@@ -97,8 +101,8 @@ KRouter separates **zero-LLM local storage/indexing** from **fast read-time judg
 | **Claude Code** | Plugin (per-message & session hooks) + MCP |
 | **Codex** | MCP + per-message & session hooks |
 | **Cursor** | Rule, skill, MCP & session hooks |
-| **Claude Desktop** | Double-click [`KRouter.mcpb`](https://github.com/398894496-arch/KRouter/releases/latest/download/KRouter.mcpb) |
-| **Any local MCP client** | Official MCP Registry `io.github.398894496-arch/krouter` (VS Code, Copilot CLI, Gemini CLI, Zed, Kiro, Cline CLI, DeepSeek Harness, Hermes, OpenClaw) |
+| **Claude Desktop** | Double-click [`KRouter.mcpb`](https://github.com/krouter-memory/KRouter/releases/latest/download/KRouter.mcpb) |
+| **Any local MCP client** | Official MCP Registry `io.github.krouter-memory/krouter` (VS Code, Copilot CLI, Gemini CLI, Zed, Kiro, Cline CLI, DeepSeek Harness, Hermes, OpenClaw) |
 
 ```json
 { "mcpServers": { "krouter": { "command": "python3",
@@ -124,7 +128,7 @@ Full 10-project sourced comparison (historical 2026-11-11 snapshots for external
 
 ## Reproduce in one command
 
-Re-runs all offline `heldout3` baselines (`bm25`, `bm25-floor`, `krouter`), status sync checks, and core tests in an isolated temp directory (~1–6 s, no API key; add `--semantic` for the offline paraphrase probe, `--live-decision`, or `--markdown` for [#139](https://github.com/398894496-arch/KRouter/issues/139)):
+Re-runs all offline `heldout3` baselines (`bm25`, `bm25-floor`, `krouter`), status sync checks, and core tests in an isolated temp directory (~1–6 s, no API key; add `--semantic` for the offline paraphrase probe, `--live-decision`, or `--markdown` for [#139](https://github.com/krouter-memory/KRouter/issues/139)):
 
 ```bash
 python3 bench/reproduce.py
