@@ -8,7 +8,7 @@
   <sub>by 菲戈传输 · Local-first, plain-Markdown memory &amp; MCP server (<code>krouter-memory</code>)</sub>
 </p>
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter MCP server](https://glama.ai/mcp/servers/398894496-arch/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [Technical Report (`v3.4.1`)](docs/TECHNICAL-REPORT.md) · [中文](README.zh.md)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [Technical Report (`v3.4.1`)](docs/TECHNICAL-REPORT.md) · [中文](README.zh.md)
 
 Local-first, plain-Markdown persistent memory and MCP server for **Claude Code, Codex, Cursor, Claude Desktop, and any MCP app**. Every answer cites its source Markdown page; when your vault has nothing, it refuses instead of guessing.
 
@@ -137,4 +137,4 @@ python3 bench/reproduce.py --semantic   # compare lexical vs 100% offline local 
 
 ## More
 
-[`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md) · [`llms.txt`](llms.txt) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md) · [`docs/NUMBERS.md`](docs/NUMBERS.md) · [`docs/STATUS.md`](docs/STATUS.md) · [`docs/STABILITY.md`](docs/STABILITY.md) · [`MAINTAINERS.md`](MAINTAINERS.md) · [`ROADMAP.md`](ROADMAP.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/VERIFY.md`](docs/VERIFY.md) · [`docs/DETAILS.md`](docs/DETAILS.md) · [`docs/INSTALL.md`](docs/INSTALL.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [Glama MCP](https://glama.ai/mcp/servers/398894496-arch/KRouter) · [中文](README.zh.md) · MIT
+[`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md) · [`llms.txt`](llms.txt) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md) · [`docs/NUMBERS.md`](docs/NUMBERS.md) · [`docs/STATUS.md`](docs/STATUS.md) · [`docs/STABILITY.md`](docs/STABILITY.md) · [`MAINTAINERS.md`](MAINTAINERS.md) · [`ROADMAP.md`](ROADMAP.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`docs/VERIFY.md`](docs/VERIFY.md) · [`docs/DETAILS.md`](docs/DETAILS.md) · [`docs/INSTALL.md`](docs/INSTALL.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [Glama MCP](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [中文](README.zh.md) · MIT
