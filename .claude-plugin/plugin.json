@@ -1,7 +1,7 @@
 {
   "name": "krouter",
   "displayName": "KRouter Memory",
-  "version": "3.4.3",
+  "version": "3.5.0",
   "description": "Zero-LLM-ingest plain-Markdown memory (Obsidian-compatible) for Claude Code & MCP: cites source pages, supersedes stale decisions, refuses when absent; optional sub-second v3.4 Decision Gate.",
   "author": { "name": "KRouter Memory (菲戈传输)", "url": "https://github.com/krouter-memory" },
   "homepage": "https://github.com/krouter-memory/KRouter",

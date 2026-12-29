@@ -269,6 +269,23 @@ def run(vault_arg: str | None = None) -> int:
                                  "semantic embeddings: krouter semantic setup)"))
     except Exception:  # noqa: BLE001 - 语义检测失败不影响核心诊断
         pass
+    try:
+        import krouter_home
+        import local_gate
+
+        onnx_f, tok_f = local_gate._model_files(local_gate.model_dir())
+        lg_ready = local_gate.available() or (
+            local_gate.enabled()
+            and onnx_f is not None
+            and tok_f is not None
+            and krouter_home.extras_python() is not None
+        )
+        if lg_ready:
+            rows.append(("ok", "local gate: enabled (100% offline ONNX refusal gate krouter-gate-m3)"))
+        else:
+            rows.append(("note", "local gate: off (optional 100% offline ONNX refusal gate: krouter gate fetch)"))
+    except Exception:  # noqa: BLE001
+        pass
     zh = vault is not None and vault.is_dir() and zones.lang(vault) == "zh"  # 中文名字的库：结论用中文说
     width = max(len(s) for s, _ in rows)
     print("krouter doctor")
@@ -339,6 +356,10 @@ ZH = [
      r"本地语义召回：已启用（100% 纯离线本地向量，支持换说法召回）"),
     (r"^semantic recall: off \(lexical-only mode; paraphrased wording recall needs local semantic embeddings: (.+)\)$",
      r"本地语义召回：未开启（当前为纯字面模式；换说法召回需安装本地离线向量：\1）"),
+    (r"^local gate: enabled \(100% offline ONNX refusal gate krouter-gate-m3\)$",
+     r"本地离线门控：已启用（100% 纯离线 ONNX 拒答裁判 krouter-gate-m3）"),
+    (r"^local gate: off \(optional 100% offline ONNX refusal gate: (.+)\)$",
+     r"本地离线门控：未开启（可选 100% 纯离线 ONNX 拒答裁判：\1）"),
 ]
 
 

@@ -52,6 +52,9 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("semantic", help="optional fully offline local semantic recall for paraphrased wording "
                                         "(setup | build | status | fetch | nightly)")
     s.add_argument("rest", nargs=argparse.REMAINDER)
+    g = sub.add_parser("gate", help="optional fully offline ONNX refusal & paraphrase gate krouter-gate-m3 "
+                                    "(fetch | status)")
+    g.add_argument("rest", nargs=argparse.REMAINDER)
     m = sub.add_parser("mcp", help="run the MCP server (stdio; --http for a team server)")
     m.add_argument("rest", nargs=argparse.REMAINDER)
     return ap
@@ -104,6 +107,15 @@ def main(argv: list[str] | None = None) -> int:
         if rest[:1] == ["setup"] and args.vault and not any(not a.startswith("--") for a in rest[1:]):
             rest.append(args.vault)
         return semantic.main(rest)
+    elif args.cmd == "gate":
+        sys.path.insert(0, str(router_dir()))
+        import krouter_home
+        import local_gate
+
+        rest = list(args.rest) or ["status"]
+        if rest[:1] == ["status"]:
+            krouter_home.reexec_with_extras(str(router_dir() / "local_gate.py"), rest)
+        return local_gate.main(rest)
     else:
         sys.path.insert(0, str(router_dir()))
         import mcp_server

@@ -1,26 +1,31 @@
 # Security
 
 <!-- krouter-status:start (source: docs/STATUS.md; run scripts/sync_status.py) -->
-> **Current status of `main` (latest release v3.4.3, 2026-12-28).** One-line installs get the latest release;
+> **Current status of `main` (latest release v3.5.0, 2026-12-29).** One-line installs get the latest release;
 > anything under "Unreleased" in CHANGELOG.md is on `main` only. Concise agent evaluation card:
 > [`docs/FOR-AGENTS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/FOR-AGENTS.md) ·
 > Full tables & negative runs: [`docs/NUMBERS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.md).
 > - **Architecture & write cost:** Local-first plain Markdown + SQLite FTS5 + vault link graph (`0` write-time LLM tokens;
 >   BEAM-1M ~36.8M tokens ingested in `205.5 s`, BEAM-100K `11.3 s`, HaluMem-Medium `19.2 s`; MemoryBench adapter PR
 >   [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) CI green). Zero-setup offline
->   mode is lexical FTS5 + link graph (fast for matching terms; for paraphrased wording offline with zero API keys, enable
->   local semantic recall via `krouter semantic setup`). Optional `GEMINI_API_KEY` adds sub-second `gemini-decision-2`
+>   mode is lexical FTS5 + link graph; add 100% offline local semantic recall (`krouter semantic setup`) and the optional
+>   100% offline ONNX refusal gate (`krouter gate fetch`, `543 MB` int8 `krouter-gate-m3-v2-wise50`, Apache-2.0, `0` API
+>   keys) for strong local refusal and paraphrase recall. Optional `GEMINI_API_KEY` adds sub-second `gemini-decision-2`
 >   read-time gating (`0` output tokens, `$0.10/1M` input, `0.37–0.55 s` median, `secret: true` pages never sent, silent
 >   local fallback).
-> - **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1, Sets 55 & 66 — three distinct tiers):**
->   **(1) Retrieval-only offline lexical (zero setup, zero LLM):** KRouter 26% wrong citations (`47 of 80` refused,
->   `102 of 120` right; EN `13.0%` wrong, ZH `34.5%` wrong) — vs plain BM25 (`58.3%` wrong, `1/80`, `83/120`), `bm25-floor`
->   (`21.2%` wrong at much lower recall: `67/120` right, `64/80` refused), and 2026-10-14 snapshots of default claude-mem
->   64% (`13.39.0`) and basic-memory 78% (`0.23.2`), 72 and 45 right (neither could refuse; newer upstream releases exist).
->   **(2) Offline + host-model passage judgment (zero extra API key, Claude Sonnet 5.5 reading `host_judge:` passages, Set 55):**
+> - **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1, Sets 55, 66 & 72 — transparent tiers):**
+>   **(1) Zero-setup offline lexical (0 LLM, 0 model download):** KRouter 26% wrong citations (`74.5%` total,
+>   `47 of 80` refused, `102 of 120` right; EN `13.0%` wrong, ZH `34.5%` wrong) — vs plain BM25 (`58.3%` wrong, `1/80`,
+>   `83/120`), `bm25-floor` (`21.2%` wrong at much lower recall: `67/120` right, `64/80` refused), and 2026-10-14 snapshots
+>   of default claude-mem 64% (`13.39.0`) and basic-memory 78% (`0.23.2`), 72 and 45 right (neither could refuse; newer
+>   upstream releases exist).
+>   **(2) 100% offline local ONNX gate (`krouter semantic setup` + `krouter gate fetch`, 0 API keys, Set 72):**
+>   **`90.5%` total (`181/200`)**, **`8.26%` wrong**, **`70 of 80` refused** (ZH `35/40`), **`111 of 120` right**, `0` stale
+>   (`415 ms` p50 on Apple M2 CPU; strictly Pareto-dominates base `bge-reranker-v2-m3` across `heldout3`, `blind60`, `paraphrase`, `dev3`).
+>   **(3) Offline + host-model passage judgment (0 extra API key, Claude Sonnet 5.5 reading `host_judge:` passages, Set 55):**
 >   `0%` wrong citations, `80 of 80` refused, `117 of 120` right *(end-to-end with host LLM, not a retrieval-only score)*.
->   **(3) Optional Decision Gate (`+ GEMINI_API_KEY`, Set 66):** `1.7%` wrong, `79 of 80` refused, `119 of 120` right
->   (EN `100/100` / `0.0%` wrong; ZH `98/100` / `3.3%` wrong).
+>   **(4) Optional cloud Decision Gate (`+ GEMINI_API_KEY`, Set 66):** **`99.0%` total**, **`1.7%` wrong**, **`79 of 80` refused**,
+>   **`119 of 120` right** (EN `100/100` / `0.0%` wrong; ZH `98/100` / `3.3%` wrong).
 > - **Long-horizon benchmarks & offline paraphrase probe (Sets 57–70):**
 >   **LongMemEval S (500 Q):** `455/500 (91.0%)` (`deepseek-flash`, reader input `−65%` to `5,412` tok/q; Set 59 `89/100`
 >   vs Hindsight `89/100` same judge) and `463/500 (92.6%)` (`gemini-3.8-flash`, Set 59 `90/100`); offline Set 59 blind

@@ -473,6 +473,13 @@ def bounded_search(scope: Path, vault: Path, map_path: Path, route: str, query: 
             judged = decision_gate.decide(vault, query)
         except Exception:  # noqa: BLE001
             judged = None
+    if judged is None:
+        try:  # 100% 离线本地 ONNX 门控（krouter-gate-m3-v2-wise50，已下载且未关闭时自动启用，零 API Key；出错退回词法）
+            import local_gate
+
+            judged = local_gate.decide(vault, query)
+        except Exception:  # noqa: BLE001
+            judged = None
     if judged is not None:
         res = judged
     if judged is None and (res is None or not res["hits"] or res.get("confidence") == "none") and scope != vault:

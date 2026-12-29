@@ -15,6 +15,16 @@ details.
 
 Nothing yet.
 
+## 3.5.0 — 2026-12-29
+
+Minor feature release adding KRouter's **100% offline local ONNX refusal & paraphrase gate** (`krouter-gate-m3-v2-wise50`, Apache-2.0, `543 MB` `int8` ONNX, zero API keys, zero new inference engines) — lifting zero-API-key `heldout3` accuracy from **`74.5%` → `90.5%`**, cutting wrong citations from **`26.1%` → `8.26%`**, and raising Chinese offline refusal from **`13/40` → `35/40`** on CPU.
+
+### Added
+- **100% offline ONNX refusal & paraphrase gate (`skill/krouter/scripts/local_gate.py`, `krouter gate fetch|status`).** Reuses `onnxruntime` + `tokenizers` from `pip install "krouter-memory[semantic]"` (zero new runtime dependencies). Runs automatically after `ask_reader` and cloud `decision_gate` return `None` when the SHA-256-verified model is installed (`krouter gate fetch`), never downloads during lookups, keeps `secret: true` pages redacted, and falls back silently to lexical gating whenever absent or disabled (`KROUTER_LOCAL_GATE=0`).
+- **Pre-registered Set 71 & Set 72 offline gate benchmarks + reproducible distillation pipeline (`bench/gate_distill/`).** Distilled `gemini-decision-2` soft labels onto `13,946` zero-leakage synthetic multi-domain pairs (`leakage_guard.py` verified against all 915 protected KRouter benchmark items) into `BAAI/bge-reranker-v2-m3` with WiSE-FT weight merging (`0.5 * W_base + 0.5 * W_v2`). On `heldout3` (Set 72, 200 Q, Apple M2 CPU, frozen `T = 0.15`): **`90.5%` total accuracy** (`111/120` right, `70/80` refused, `10` wrong / `8.26%`, `0` stale, EN `89.0%` / `8.47%` wrong, ZH `92.0%` / `35/40` refused / `8.06%` wrong, `415 ms` p50), strictly Pareto-dominating base `bge-reranker-v2-m3` across all four suites (`heldout3` `90.5%` vs `90.0%`, `blind60` `88.3%` vs `73.3%`, `paraphrase` `11/24` vs `7/24`, `dev3` `94.0%` vs `94.0%`).
+- **CLI & diagnostics (`sdk/krouter/cli.py`, `scripts/krouter`, `sdk/krouter/doctor.py`).** Added `krouter gate [fetch|status]` and bilingual `local gate` diagnostics in `krouter doctor`.
+- **Unit & integration tests (`tests/test_local_gate.py`).** Covers opt-in/disable rules, secret redaction, active-before-superseded ordering, picked/refused/fallback paths, `route_knowledge` integration, and tar path-traversal protection.
+
 ## 3.4.3 — 2026-12-28
 
 Patch release on the **v3.4.x stabilization line**: fixes the zero-overlap semantic fallback short-circuit and Decision Gate keyword-lookup over-refusal, ships first-class `krouter semantic` CLI & `bench/paraphrase_probe`, migrates the canonical home to the **`krouter-memory/KRouter`** GitHub organization (**KRouter Memory**), and upgrades all 5 MCP tool definitions & schemas to **Glama TDQS 4.8/5 (all-A)**.

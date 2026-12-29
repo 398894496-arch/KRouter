@@ -11,9 +11,9 @@
 面向 **Claude Code、Codex、Cursor、Claude Desktop 及任意 MCP 应用**的本地优先、纯 Markdown 长期记忆系统。每个回答都标明出处页；库里没有就诚实拒答，绝不瞎编。
 
 - **写入阶段 `0` LLM Token：** 每轮对话本地落盘纯 Markdown + SQLite FTS5 + 库内关系图（写入零模型调用——BEAM-1M 约 3,678 万 token 仅需 `205.5 秒` 本地入库，对比 Hindsight 仅 100 题存库就消耗 `9,900 万` token）。
-- **100% 本地存储、零锁死：** 不要 API key、不要服务器，所有记忆都是可用 Obsidian / Git 直接管理的纯 Markdown。零配置纯离线走词法 FTS5（`heldout3` 零模型基线：`102/120` 答对、`47/80` 拒答、`26.1%` 错引）；开启纯离线本地语义（`krouter semantic setup`）可在零 API key 下解决换说法召回；叠加宿主模型裁决（`host_judge:`，第 55 套 `117/120`、`80/80`、`0%` 错引）或可选 Decision Gate（`119/120`、`79/80`、`1.7%` 错引）可进一步压低误引。
+- **100% 本地存储、零锁死：** 不要 API key、不要服务器，所有记忆都是可用 Obsidian / Git 直接管理的纯 Markdown。零配置纯离线走词法 FTS5（`heldout3` `74.5%`、`26.1%` 错引）；叠加 100% 纯离线本地语义 + ONNX 拒答门控（`krouter semantic setup` + `krouter gate fetch`，仍为 `0` API key）即可直达 **`90.5%`（`8.26%` 错引、中文拒答 `35/40`，第 72 套）**；叠加宿主模型裁决（`host_judge:`，第 55 套 `0%` 错引）或可选云端 Decision Gate（第 66 套 `99.0%`、`1.7%` 错引）可达上限。
 - **确定性 `supersedes` 取代机制：** 改主意时自动把旧页在 frontmatter 和 Git 中标为 `superseded`，彻底避免新旧规则同时召回互相打架。
-- **跑前预登记 + 第三方独立复现：** 70 套跑前预登记实验（`HELDOUT.md`），已由 4 位独立评测者跨 Windows 与 macOS 逐题复现，一条命令即可本地自验（`python3 bench/reproduce.py`）。
+- **跑前预登记 + 第三方独立复现：** 72 套跑前预登记实验（`HELDOUT.md`），已由 4 位独立评测者跨 Windows 与 macOS 逐题复现，一条命令即可本地自验（`python3 bench/reproduce.py`）。
 
 > **你：** 下午我要把剪藏原件挪到归档文件夹里。
 >
@@ -45,11 +45,12 @@
 
 本机装了哪个 AI 应用就自动接哪个，永不覆盖已有文件，卸载不碰你的记忆库。Windows、Claude Code 插件、`--minimal` 与改动清单：[`docs/INSTALL.zh.md`](docs/INSTALL.zh.md)。
 
-**推荐离线增强——100% 纯离线本地语义召回（`0` API key，解决换说法召回）：**
-零配置纯离线模式只走词法 FTS5（问法与笔记用词接近时极快且确定，但刻意避开原词的口语换说法召回弱：`bench/paraphrase_probe` Top-5 候选池仅 `8/24`）。执行下面一行安装 sha256 校验的本地语义模型（约 600 MB），即可在完全离线、零 API key 状态下把换说法与跨语言 Top-5 候选召回提升到 **`22/24`**（旧页压新页 `0/4`）：
+**推荐离线增强——100% 纯离线本地语义 + ONNX 拒答门控（`0` API key）：**
+零配置纯离线模式只走词法 FTS5（`heldout3` `74.5%` / `26.1%` 错引；换说法 `8/24`）。执行下面两行安装 sha256 校验的本地语义模型（约 600 MB）与蒸馏版 ONNX 离线裁判 `krouter-gate-m3-v2-wise50`（约 543 MB int8 ONNX，Apache-2.0，零新引擎），即可在完全离线、零 API key 状态下把 `heldout3` 推到 **`90.5%`（`8.26%` 错引、中文拒答 `35/40`）**、换说法 Top-5 召回推到 **`22/24`**：
 
 ```bash
 ~/.dsh-krouter/current/scripts/krouter semantic setup
+~/.dsh-krouter/current/scripts/krouter gate fetch
 ```
 
 **可选云端增强——亚秒级 Decision Gate（`0` 输出 token，`$0.10 / 百万输入 token`）：**
@@ -61,14 +62,14 @@ install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_
 
 开启后每次查询对最多 `K = 10` 页带日期候选跑一次亚秒级 `gemini-decision-2` 裁决（`0.45–0.55 秒`；设 `KROUTER_HOOK_DECISION=1` 可用于每句钩子）。未配 key、断网或报错时静默回退本地模式（`KROUTER_DECISION_GATE=0` 可随时关闭）。
 
-## v3.4 基准实测（跑前预登记）
+## v3.5 基准实测（跑前预登记）
 
-以下每组测评均在运行前预登记于 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)（主表**明确拆开纯本地无模型检索与模型裁决口径**；强读题上限消融、置信区间与全部负结果/边界详见 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) 与 [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md)）。
+以下每组测评均在运行前预登记于 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)（主表**明确拆开纯词法、纯离线 ONNX 门控与云端/宿主模型裁决四档口径**；强读题上限消融、置信区间与全部负结果/边界详见 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) 与 [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md)）。
 
 | 基准 / 能力 | 纯本地离线（零 LLM、零 Key） | 叠加宿主模型（`host_judge:`）或可选 Decision Gate（`$0.10/1M`） |
 |---|---|---|
 | **写入阶段 LLM 成本**（[第 59、69–70 套](bench/memory_honesty/HELDOUT.md)） | **`0` token**（BEAM-1M 约 3,678 万 tok 仅 `205.5 秒`，均值 `5.9 秒`/百万 tok 对话；BEAM-100K `11.3 秒`；HaluMem-Medium `19.2 秒`），对比 Hindsight 仅第 59 套存库就耗 `9,900 万` token | **`0` token**（`host_judge:` 与 Decision Gate 均只在读时触发） |
-| **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1）**（[第 55、66 套](bench/memory_honesty/HELDOUT.md)） | **KRouter 纯词法（0 配置）：** `102/120` 答对、`47/80` 拒答、`26.1%` 错引（英文 `13.0%`、中文 `34.5%`——中文纯离线拒答偏弱）· **同脚本基线：** `BM25` `83/120`、`1/80`、`58.3%`；**`bm25-floor` `67/120`、`64/80`、`21.2%`**（错引略低但少答对 35 题）· *2026-10-14 历史快照（上游现已升级）：* `claude-mem 13.39` `64%`、`basic-memory 0.23.2` `78%` | **+ 宿主模型裁决（`host_judge:`，零额外 Key，Sonnet 5.5，第 55 套）：** `117/120` 答对、`80/80` 拒答、`0.0%` 错引*（端到端含宿主云端模型判断，非纯检索分；第 54 套同样 5 页给 BM25 经同模型判也有相近降错引幅度）* · **+ Decision Gate（第 66 套）：** **`119/120（99.2%）`** 答对、**`79/80（98.8%）`** 拒答、**`1.7%`** 错引（**英 `100/100` / `0.0%`**、**中 `98/100` / `3.3%`**） |
+| **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1）**（[第 55、66、72 套](bench/memory_honesty/HELDOUT.md)） | **零配置纯词法：** `102/120` 答对、`47/80` 拒答、`26.1%` 错引（总准 `74.5%`；中 `13/40` / `34.5%`）· **+ 离线 ONNX 门控（`krouter gate fetch`，0 Key，第 72 套）：** **`111/120`** 答对、**`70/80`** 拒答（中文 **`35/40`**）、**`8.26%`** 错引、`0` 旧规、总准 **`90.5%`**（M2 CPU `415 ms`）· **基线：** `BM25` `58.3%`、`bm25-floor` `21.2%`（`67/120`） | **+ 宿主模型裁决（`host_judge:`，零额外 Key，Sonnet 5.5，第 55 套）：** `117/120` 答对、`80/80` 拒答、`0.0%` 错引*（端到端含宿主模型判断）* · **+ 云端 Decision Gate（第 66 套）：** **`119/120（99.2%）`** 答对、**`79/80（98.8%）`** 拒答、**`1.7%`** 错引（**英 `100/100` / `0.0%`**、**中 `98/100` / `3.3%`**） |
 | **纯离线换说法微基准**（[`bench/paraphrase_probe`](bench/paraphrase_probe/run.py)，24 道避词中英/跨语言题，0 API key） | **纯词法（0 配置）：** Top-1 `7/24`、Top-5 候选池 `8/24`（旧页压新页 `1/4`）· **+ 本地语义（`krouter semantic setup`，仍为 0 Key）：** Top-1 **`16/24`**、Top-5 候选池 **`22/24`**（英 `9/10`、中 `9/10`、跨语言 `4/4`，旧页压新页 `0/4`） | 候选池直接送入 `host_judge:` 或 Decision Gate（本地自验：`python3 bench/reproduce.py --semantic`） |
 | **LongMemEval S（500 题）**（[第 57、59、66、68 套](bench/memory_honesty/HELDOUT.md)） | 纯检索（第 57 套 A，本地语义 + 重排）：**`218/235`** 对 BM25 `202/235`（`+16`）· 第 59 套同台盲判（Sonnet 5.5）：**`89/100`** 对 Hindsight `90/100`（CI `[−7, +5]`），写入 `0` 对 `9,900 万` token | Decision Gate + 单题 API（`deepseek-flash` 裁判）：**`455/500（91.0%）`**（`deepseek-flash`，读题输入 **`−65%`** 至 `5,412` tok/题；第 59 套 `89/100` 对 Hindsight `89/100`）· **`463/500（92.6%）`**（`gemini-3.8-flash`，第 59 套 **`90/100`**） |
 | **LoCoMo（1,986 题）**（[第 61、66 套](bench/memory_honesty/HELDOUT.md)） | 纯离线字面锚定 + `deepseek-flash` 读题：**`1,484/1,986（74.7%）`** | Decision Gate + `deepseek-flash`：**`1,619/1,986（81.5%）`**（第 1 类多跳 `38.7% → 51.8%`，读题输入 **`−45%`**） |

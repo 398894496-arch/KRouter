@@ -3,7 +3,7 @@
   "name": "io.github.krouter-memory/krouter",
   "title": "KRouter Memory",
   "description": "Zero-LLM-ingest Markdown memory for Claude Code, Codex & MCP: cites pages, refuses when absent.",
-  "version": "3.4.3",
+  "version": "3.5.0",
   "websiteUrl": "https://krouter-memory.github.io/KRouter/",
   "repository": {
     "url": "https://github.com/krouter-memory/KRouter",
@@ -12,8 +12,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/krouter-memory/KRouter/releases/download/v3.4.3/KRouter.mcpb",
-      "fileSha256": "d50a0f14e674d821ca36a199becddc6858bc8a8fbfc573f0bbc3b5d7ec06eec3",
+      "identifier": "https://github.com/krouter-memory/KRouter/releases/download/v3.5.0/KRouter.mcpb",
+      "fileSha256": "df5c7f714b30347d5196b0adc2bb9100ff4172879c5399a028c6a31c5d4c2eed",
       "transport": {
         "type": "stdio"
       }
