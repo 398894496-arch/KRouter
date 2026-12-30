@@ -13,16 +13,16 @@
 > - **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1, Sets 66 & 72 — 3 clean engine tiers):**
 >   **(1) Zero-setup offline lexical (0 LLM, 0 model download):** KRouter 26% wrong citations (`74.5%` total,
 >   `47 of 80` refused, `102 of 120` right; EN `13.0%` wrong, ZH `34.5%` wrong) — vs plain BM25 (`58.3%` wrong, `1/80`,
->   `83/120`), `bm25-floor` (`21.2%` wrong at much lower recall: `67/120` right, `64/80` refused), and 2026-10-14 snapshots
->   of default claude-mem 64% (`13.39.0`) and basic-memory 78% (`0.23.2`), 72 and 45 right (neither could refuse; newer
->   upstream releases exist).
+>   `83/120`), `bm25-floor` (`21.2%` wrong at much lower recall: `67/120` right, `64/80` refused). *(Historical 2026-10-14
+>   snapshots only — not current upstream releases, which have moved on to v17+ / v1.0+: default claude-mem 64%
+>   [`13.39.0`] and basic-memory 78% [`0.23.2`], 72 and 45 right.)*
 >   **(2) 100% offline local ONNX gate (`krouter semantic setup` + `krouter gate fetch`, 0 API keys, Set 72):**
->   **`90.5%` total (`181/200`)**, **`8.26%` wrong**, **`70 of 80` refused** (ZH `35/40`), **`111 of 120` right**, `0` stale
->   (`415 ms` p50 on Apple M2 CPU). *Why distill + WiSE-FT (`0.5` base + `0.5` LoRA) over stock `bge-reranker-v2-m3`?*
->   Stock M3 already scores `90.0%` on generic short rules (`heldout3`), so fine-tuning targets KRouter's domain blind
->   spots instead of chasing generic accuracy: personal `[superseded]` notes (`blind60`: **`73.3% → 88.3%`**, wrong
->   **`29.4% → 10.3%`**), zero-overlap oral paraphrases (`paraphrase`: **`7/24 → 11/24`**), and `heldout3` EN wrong
->   citations (**`13.11% → 8.47%`**) while WiSE-FT prevents pure-LoRA OOD overfitting.
+>   **`90.5%` total (`181/200` vs stock `bge-reranker-v2-m3` `180/200 = 90.0%`)**, **`8.26%` wrong**, **`70 of 80` refused**
+>   (ZH `35/40`), **`111 of 120` right**, `0` stale (`415 ms` p50 on Apple M2 CPU). **Pre-registered Set 72 bars: 3/5 met**
+>   (passed total `> 90.0%`, `0` stale, `<= 500 ms`; narrowly missed `<= 8.0%` wrong by `0.26 pp` and `>= 36/40` ZH refusal
+>   by 1 Q). Fine-tuning + WiSE-FT (`0.5` base + `0.5` LoRA) mainly improves domain blind spots rather than `heldout3` total:
+>   `[superseded]` personal notes (`blind60`: **`73.3% → 88.3%`**, wrong **`29.4% → 10.3%`**), oral paraphrases
+>   (`paraphrase`: **`7/24 → 11/24`**), and `heldout3` EN wrong (**`13.11% → 8.47%`**) while avoiding pure-LoRA OOD overfitting.
 >   **(3) Optional cloud Decision Gate (`+ GEMINI_API_KEY`, Set 66):** **`99.0%` total**, **`1.7%` wrong**, **`79 of 80` refused**,
 >   **`119 of 120` right** (EN `100/100` / `0.0%` wrong; ZH `98/100` / `3.3%` wrong). *(Set 55 end-to-end host-LLM
 >   `host_judge:` numbers remain documented separately in `docs/NUMBERS.md` and are excluded from engine tiers.)*

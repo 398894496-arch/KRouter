@@ -47,7 +47,7 @@
 
 **推荐离线增强——100% 纯离线本地语义 + ONNX 拒答门控（`0` API key）：**
 零配置纯离线模式只走词法 FTS5（`heldout3` `74.5%` / `26.1%` 错引；换说法 `8/24`）。执行下面两行安装 sha256 校验的本地语义模型（约 600 MB）与蒸馏版 ONNX 离线裁判 `krouter-gate-m3-v2-wise50`（约 543 MB int8 ONNX，Apache-2.0，零新引擎），即可在完全离线、零 API key 状态下把 `heldout3` 推到 **`90.5%`（`8.26%` 错引、中文拒答 `35/40`）**、换说法 Top-5 召回推到 **`22/24`**。
-*为什么要在原版 `BAAI/bge-reranker-v2-m3` 上做微调？* 原版在通用短规则 `heldout3` 上已达 `90.0%`，微调的目的不是盲刷通用分，而是通过 13,946 对零泄漏蒸馏 + WiSE-FT（`0.5` 原版 + `0.5` LoRA）专修原版在 KRouter 独有场景里的三大短板：含 `[superseded]` 旧规的个人笔记（`blind60` **`73.3% → 88.3%`**、错引 **`29.4% → 10.3%`**）、零词重叠口语改写（`paraphrase` **`7/24 → 11/24`**），以及 `heldout3` 英文错引（**`13.11% → 8.47%`**），同时规避纯 LoRA 的域外过拟合（[第 72 套](bench/memory_honesty/HELDOUT.md)）：
+*为什么要在原版 `BAAI/bge-reranker-v2-m3` 上做微调？* 先说实话：在通用短规则 `heldout3` 上，蒸馏融合版（`181/200 = 90.5%`）只比未微调原版（`180/200 = 90.0%`）多答对 1 题，且**第 72 套预登记的 5 条过关线仅通过 3 条**（总准 `> 90.0%`、`0` 旧规、`415 ms <= 500 ms` 通过；总错引 `8.26%` 差 `0.26 pp` 未达 `<= 8.0%`，中文拒答 `35/40` 差 1 题未达 `>= 36/40`）。微调 + WiSE-FT 融合（`0.5` 原版 + `0.5` LoRA，13,946 对零泄漏蒸馏）的实质收益在于专修原版在 KRouter 独有场景里的三大短板：含 `[superseded]` 旧规的个人笔记（`blind60` **`73.3% → 88.3%`**、错引 **`29.4% → 10.3%`**）、零词重叠口语改写（`paraphrase` **`7/24 → 11/24`**），以及 `heldout3` 英文错引（**`13.11% → 8.47%`**），同时规避纯 LoRA 域外过拟合（[第 72 套](bench/memory_honesty/HELDOUT.md)）：
 
 ```bash
 ~/.dsh-krouter/current/scripts/krouter semantic setup
@@ -70,20 +70,20 @@ install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_
 | 基准 / 能力 | 纯本地离线（零 LLM、零 Key） | 可选云端 Decision Gate（`+ GEMINI_API_KEY`，`$0.10/1M`） |
 |---|---|---|
 | **写入阶段 LLM 成本**（[第 59、69–70 套](bench/memory_honesty/HELDOUT.md)） | **`0` token**（BEAM-1M 约 3,678 万 tok 仅 `205.5 秒`，均值 `5.9 秒`/百万 tok 对话；BEAM-100K `11.3 秒`；HaluMem-Medium `19.2 秒`），对比 Hindsight 仅第 59 套存库就耗 `9,900 万` token | **`0` token**（Decision Gate 仅在读时触发） |
-| **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1）**（[第 66、72 套](bench/memory_honesty/HELDOUT.md)） | **第 1 档 · 零配置纯词法：** `102/120` 答对、`47/80` 拒答、`26.1%` 错引（总准 `74.5%`；中 `13/40` / `34.5%`）· **第 2 档 · 离线 ONNX 门控（`krouter gate fetch`，0 Key，第 72 套）：** **`111/120`** 答对、**`70/80`** 拒答（中文 **`35/40`**）、**`8.26%`** 错引、`0` 旧规、总准 **`90.5%`**（M2 CPU `415 ms`；相对原版 M3：`blind60` **`73.3% → 88.3%`**、`paraphrase` **`7/24 → 11/24`**、EN 错引 **`13.11% → 8.47%`**）· **基线：** `BM25` `58.3%`、`bm25-floor` `21.2%`（`67/120`） | **第 3 档 · 云端 Decision Gate（第 66 套）：** **`119/120（99.2%）`** 答对、**`79/80（98.8%）`** 拒答、**`1.7%`** 错引（**英 `100/100` / `0.0%`**、**中 `98/100` / `3.3%`**） |
+| **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1）**（[第 66、72 套](bench/memory_honesty/HELDOUT.md)） | **第 1 档 · 零配置纯词法：** `102/120` 答对、`47/80` 拒答、`26.1%` 错引（总准 `74.5%`；中 `13/40` / `34.5%`）· **第 2 档 · 离线 ONNX 门控（`krouter gate fetch`，0 Key，第 72 套）：** **`111/120`** 答对、**`70/80`** 拒答（中文 **`35/40`**）、**`8.26%`** 错引、`0` 旧规、总准 **`90.5%`（`181/200` 对原版 `180/200`；5 条过关线过 3 差 2：错引差 `0.26 pp`、中文拒答差 1 题）**（M2 CPU `415 ms`；相对原版 M3：`blind60` **`73.3% → 88.3%`**、`paraphrase` **`7/24 → 11/24`**、EN 错引 **`13.11% → 8.47%`**）· **基线：** `BM25` `58.3%`、`bm25-floor` `21.2%`（`67/120`） | **第 3 档 · 云端 Decision Gate（第 66 套）：** **`119/120（99.2%）`** 答对、**`79/80（98.8%）`** 拒答、**`1.7%`** 错引（**英 `100/100` / `0.0%`**、**中 `98/100` / `3.3%`**） |
 | **纯离线换说法微基准**（[`bench/paraphrase_probe`](bench/paraphrase_probe/run.py)，24 道避词中英/跨语言题，0 API key） | **纯词法（0 配置）：** Top-1 `7/24`、Top-5 候选池 `8/24`（旧页压新页 `1/4`）· **+ 本地语义（`krouter semantic setup`，仍为 0 Key）：** Top-1 **`16/24`**、Top-5 候选池 **`22/24`**（英 `9/10`、中 `9/10`、跨语言 `4/4`，旧页压新页 `0/4`） | 候选池直接送入 Decision Gate（本地自验：`python3 bench/reproduce.py --semantic`） |
-| **LongMemEval S（500 题）**（[第 57、59、66、68 套](bench/memory_honesty/HELDOUT.md)） | 纯检索（第 57 套 A，本地语义 + 重排）：**`218/235`** 对 BM25 `202/235`（`+16`）· 第 59 套同台盲判（Sonnet 5.5）：**`89/100`** 对 Hindsight `90/100`（CI `[−7, +5]`），写入 `0` 对 `9,900 万` token | Decision Gate + 单题 API（`deepseek-flash` 裁判）：**`455/500（91.0%）`**（`deepseek-flash`，读题输入 **`−65%`** 至 `5,412` tok/题；第 59 套 `89/100` 对 Hindsight `89/100`）· **`463/500（92.6%）`**（`gemini-3.8-flash`，第 59 套 **`90/100`**） |
+| **LongMemEval S（500 题）**（[第 57、59、66、68 套](bench/memory_honesty/HELDOUT.md)） | 纯检索（第 57 套 A，本地语义 + 重排）：**`218/235`** 对 BM25 `202/235`（`+16`）· **第 59 套同台盲判**（同读题、Sonnet 5.5 盲判）：**`89/100`** 对 Hindsight `90/100`（CI `[−7, +5]`），写入 `0` 对 `9,900 万` token | Decision Gate + 单题 API（`deepseek-flash` 裁判）：**`455/500（91.0%）`**（`deepseek-flash`，读题输入 **`−65%`** 至 `5,412` tok/题；第 59 套 `89/100` 对 Hindsight `89/100`）· **`463/500（92.6%）`**（`gemini-3.8-flash`，第 59 套 **`90/100`**）** |
 | **LoCoMo（1,986 题）**（[第 61、66 套](bench/memory_honesty/HELDOUT.md)） | 纯离线字面锚定 + `deepseek-flash` 读题：**`1,484/1,986（74.7%）`** | Decision Gate + `deepseek-flash`：**`1,619/1,986（81.5%）`**（第 1 类多跳 `38.7% → 51.8%`，读题输入 **`−45%`**） |
 | **零调参外部基准：BEAM-100K/1M & HaluMem-Medium**（[第 69–70 套](bench/memory_honesty/HELDOUT.md)） | 全程写入 `0` token（400 题 BEAM-100K、700 题 100% 留出 BEAM-1M、3,467 题 HaluMem-Medium）；MemoryBench PR [`supermemoryai/memorybench#128`](https://github.com/supermemoryai/memorybench/pull/128) CI 全绿 | **BEAM-100K：** 全量 **`72.30%`** / 留出 **`72.35%`**（`abstention 100%`）· **BEAM-1M：** **`62.41%`**（`abstention 96.4%`，`flash`/`flash`）· **HaluMem-Medium：** **`71.91%`** 正确（`Memory Boundary 95.65%`、`Memory Conflict 75.42%` 正确 / `3.90%` 幻觉）* |
 | **每句下意识钩子（`set45held`，120 句口语）**（[第 58、64 套](bench/memory_honesty/HELDOUT.md)） | 纯词法钩子单独：`8/48` 提及（加本地重排：`16/48`）。叠加宿主常驻索引全链路对 Hindsight（第 58 套）：准确率持平（`47–48/48`、`24/24`、`0` 旧页），输入 token 仅 **¼**（`3,265–4,445` 对 `13,611–14,511`），无关打扰 `13–14/48` 对 `48/48` | `KROUTER_HOOK_DECISION=1`（`--embed`）：**`42/48`** 提及、**`22/24`** 改主意、**`0` 错页**、`+0` 安静打扰，中位 **`0.37 秒`** |
 
-*\*BEAM-100K/1M 与 HaluMem-Medium 全量 QA 使用 Gemini 读题 + `flash` 裁判，与上游 `gpt-4o` 表口径独立。*
+*\*BEAM-100K/1M 与 HaluMem-Medium 全量 QA 使用 Gemini 读题 + `flash` 裁判，与上游 `gpt-4o` 表口径独立。\*\*跨项目 LongMemEval 公开总分（如 Mem0 / Hindsight 博客数字）因读题模型与裁判模型不同不可直接横比；仅第 59 套同读题、同裁判 100 题（`89–90/100` 对 Hindsight `89–90/100`）为直接同台对比。*
 
 **第三方跨 Windows / macOS 独立复现（4 位评测者，逐题零误差对齐）：**
 - **macOS Apple Silicon，v3.4.0（`050aec3`，[#139](https://github.com/krouter-memory/KRouter/issues/139)）：** `@chenT-ops` 复现 `heldout3` 本地 + 实时 `gemini-decision-2`（**`198/200 = 99.0%`** 严格 Top-1）、LoCoMo 1,986 第 61 套检索（`1,208 → 1,277/1,540`）与 LongMemEval S 235 第 57 套 A 检索（`218/235` 对 BM25 `202/235`）。
 - **Windows 10/11，v3.3.0（`0bf7570`，[#125](https://github.com/krouter-memory/KRouter/issues/125)）：** `@RN0817`、`@BiaoBB`、`@lunbinzhang1-lab` 逐题对齐本地基线；`@lunbinzhang1-lab` 并对齐全部 200 题实时 `gemini-decision-2`（`117/120`、`78/80`、`2.5%`）。
 
-**适用范围与评测透明说明：** KRouter 专注于个人编程 Agent 的事实记忆、规则取代与诚实拒答，定位并非云端托管 SaaS、多模态抽取或长文档全局总结。全部 72 套预登记实验——包括真实流量盲测对照（第 67 套与去旧页 BM25 持平）、纯 LoRA 域外过拟合负结果（第 72 套）、短板类目（`event_ordering`、`Generalization`）及各硬件耗时——均完整公开于 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) 与 [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md)。
+**适用范围与评测透明说明：** KRouter 专注于个人编程 Agent 的事实记忆、规则取代与诚实拒答，定位并非云端托管 SaaS、多模态抽取或长文档全局总结。全部 72 套预登记实验——包括真实流量盲测未显优势（第 67 套 `1.60` 对去旧页 BM25 `1.65`，差异不显著）、第 72 套 5 条通过线过 3 差 2 及纯 LoRA 域外过拟合负结果、短板类目（`event_ordering`、`Generalization`）及各硬件耗时——均完整公开于 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) 与 [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md)。
 
 ## 它是怎么工作的
 
@@ -122,7 +122,7 @@ KRouter 把**零 LLM 本地存储与索引**和**读时快速裁决**拆成两�
 |---|---|
 | 可在 Obsidian 直接读写、可 Git 管理、写入 `0` LLM token、强溯源、旧决策确定性取代且诚实拒答的个人跨端记忆 | **KRouter**（100% 纯离线零 Key，或叠加可选 `$0.10/1M` Decision Gate） |
 | 托管云 SaaS 与企业级 SLA、多模态抽取，或独立 Neo4j / Postgres / Qdrant 服务端集群 | **Mem0**、**Hindsight**、**MemOS** 或 **Supermemory** |
-| 不需要 Markdown 目录、只在编程工具里纯 SQLite 自动记观察 | **claude-mem**（社区规模大、开箱自动观察记录；注：2026-10-14 实测其 v13.39 无拒答门，`heldout3` 错引 `64%` 对 KRouter 纯词法 `26.1%` / Decision Gate `1.7%`，现役能力请以对方最新版为准） |
+| 不需要 Markdown 目录、只在编程工具里纯 SQLite 自动记观察，且看重成熟大社区 | **claude-mem**（社区规模大、开箱自动观察记录；现役能力请直接查阅其 `v17+` 最新版——`docs/NUMBERS.zh.md` 中保留的 2026-10-14 `v13.39` 快照仅作历史档案） |
 
 十家开源记忆系统带出处横评（外部项目保留 2026-11-11 历史快照）：[`docs/COMPARE.zh.md`](docs/COMPARE.zh.md) · [`docs/COMPARE-ALL.zh.md`](docs/COMPARE-ALL.zh.md) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md)。
 
