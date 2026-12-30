@@ -60,7 +60,7 @@ Zero-setup offline mode uses lexical FTS5 only (`74.5%` / `26.1%` wrong on `held
 If you also want sub-second per-message hook gating (`0.37 s` median), 45%–65% lower reader token usage, and consistent Chinese/English refusal across weaker host models, add a [Google AI Studio key](https://aistudio.google.com/api-keys) to `~/.dsh-krouter-keys.env`:
 
 ```bash
-install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_KEY\n' >> ~/.dsh-krouter-keys.env
+(umask 077 && touch ~/.dsh-krouter-keys.env) && chmod 600 ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_KEY\n' >> ~/.dsh-krouter-keys.env
 ```
 
 Lookups then run one sub-second `gemini-decision-2` pass (`0.45–0.55 s`) over up to `K = 10` date-stamped candidates (set `KROUTER_HOOK_DECISION=1` for the per-message hook). Without a key, offline, or on API error, KRouter falls back silently to local mode (`KROUTER_DECISION_GATE=0` disables it anytime).

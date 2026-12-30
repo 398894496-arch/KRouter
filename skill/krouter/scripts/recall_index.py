@@ -658,7 +658,7 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
     if hits:
         rr = rerank.order(vault, query, order if order is not None else hits, tokens)
         if rr is not None:
-            order = rr
+            order = demote_dead_after_rerank(query, rr)
     if order is not None and LEX_ANCHOR and any(h["score"] > 0 for h in hits):
         order = anchored(order, hits, LEX_ANCHOR)
     out = _decide(*args, hits, assoc, conflict, rival=rival, crowded=crowded, order=order, assoc_cap=cap,
@@ -671,6 +671,25 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
     if study is not None:
         out["study"] = study
     return out
+
+
+_HISTORY_INTENT_RE = re.compile(
+    r"(?:\b(?:before|previously|prior|former|formerly|old|older|retired|superseded|deprecated|history|originally|used to)\b"
+    r"|以前|之前|原来|曾经|旧版|旧规|历史|取代前|废弃前|最早)",
+    re.IGNORECASE,
+)
+
+
+def demote_dead_after_rerank(query: str, order: list[dict]) -> list[dict]:
+    """Keep active/live hits ahead of `DEAD_STATUS` / `dead` hits after neural reranking for current-rule queries,
+    while preserving neural order when the query explicitly asks about historical/superseded decisions (Issue #143)."""
+    if not order or _HISTORY_INTENT_RE.search(query or ""):
+        return order
+    live = [h for h in order if h.get("tier") != "dead" and str(h.get("status") or "").lower() not in DEAD_STATUS]
+    if not live or len(live) == len(order):
+        return order
+    dead = [h for h in order if h.get("tier") == "dead" or str(h.get("status") or "").lower() in DEAD_STATUS]
+    return live + dead
 
 
 def anchored(order: list[dict], lexical: list[dict], k: int) -> list[dict]:

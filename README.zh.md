@@ -58,7 +58,7 @@
 如果你还需要每句钩子亚秒级响应（中位 `0.37 秒`）、再砍 45%–65% 读题输入 token，或在较弱宿主模型与中文近邻场景下同样保持稳定的拒答表现，把 [Google AI Studio key](https://aistudio.google.com/api-keys) 写入 `~/.dsh-krouter-keys.env` 即可自动启用：
 
 ```bash
-install -m 600 /dev/null ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_KEY\n' >> ~/.dsh-krouter-keys.env
+(umask 077 && touch ~/.dsh-krouter-keys.env) && chmod 600 ~/.dsh-krouter-keys.env && printf 'GEMINI_API_KEY=YOUR_KEY\n' >> ~/.dsh-krouter-keys.env
 ```
 
 开启后每次查询对最多 `K = 10` 页带日期候选跑一次亚秒级 `gemini-decision-2` 裁决（`0.45–0.55 秒`；设 `KROUTER_HOOK_DECISION=1` 可用于每句钩子）。未配 key、断网或报错时静默回退本地模式（`KROUTER_DECISION_GATE=0` 可随时关闭）。
