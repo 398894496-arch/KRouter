@@ -9,18 +9,20 @@
 >   （`krouter gate fetch`，`543 MB` int8 `krouter-gate-m3-v2-wise50`，Apache-2.0，零 API key）可在无任何外部接口下
 >   获得强拒答与换说法召回。可选 `GEMINI_API_KEY` 启用亚秒级 `gemini-decision-2` 读时门控（`0` 输出 token、`$0.10/1M`
 >   输入、中位 `0.37–0.55 秒`、`secret: true` 永不外发、断网或报错静默回退本地）。
-> - **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1，第 55、66、72 套——透明阶梯）：**
+> - **诚实拒答（`heldout3`，200 道中英短规则，严格 Top-1，第 66、72 套——三档纯净引擎阶梯）：**
 >   **(1) 零配置纯词法下界（0 模型、0 下载）：** KRouter 引错 26%（总准 `74.5%`、80 道无答案拒答 47 道、120 道答对 102 道；
 >   英 `13.0%`、中 `34.5%`）——同台对比普通 BM25（`58.3%`、`83/120`、`1/80`）、`bm25-floor`（错引 `21.2%` 但答对骤降至
 >   `67/120`、拒答 `64/80`），以及 2026-10-14 实测快照下默认 claude-mem 引错 64%（`13.39.0`）、basic-memory 78%（`0.23.2`），
 >   分别答对 72 和 45 道（当时均无拒答机制；上游现已发布更新版本）。
 >   **(2) 100% 纯离线本地 ONNX 门控（`krouter semantic setup` + `krouter gate fetch`，零 API key，第 72 套）：**
 >   总准 **`90.5%（181/200）`**、错引 **`8.26%`**、拒答 **`70/80`**（中文 `35/40`）、答对 **`111/120`**、`0` 旧规（Apple M2 CPU
->   中位 `415 ms`；在 `heldout3` / `blind60` / `paraphrase` / `dev3` 四套基准上全面超越原版 `bge-reranker-v2-m3`）。
->   **(3) 离线检索 + 宿主模型裁决（零额外 API key，Sonnet 5.5 阅读 `host_judge:` 段落，第 55 套）：** `0%` 错引、`80/80` 全拒、
->   `117/120` 答对*（端到端含宿主模型判断，并非纯检索器分数）*。
->   **(4) 可选云端 Decision Gate（`+ GEMINI_API_KEY`，第 66 套）：** 总准 **`99.0%`**、错引 **`1.7%`**、拒答 **`79/80`**、
->   答对 **`119/120`**（英文 `100/100` / `0.0%`；中文 `98/100` / `3.3%`）。
+>   中位 `415 ms`）。*为何要在原版 `bge-reranker-v2-m3` 上做蒸馏 + WiSE-FT 融合？* 原版在通用短规则 `heldout3` 上已达 `90.0%`，
+>   微调的目标不是盲刷通用分，而是专修原版在 KRouter 独有场景里的三大短板：含 `[superseded]` 旧规的个人笔记（`blind60`
+>   **`73.3% → 88.3%`**、错引 **`29.4% → 10.3%`**）、零词重叠口语改写（`paraphrase` **`7/24 → 11/24`**）以及 `heldout3`
+>   英文错引（**`13.11% → 8.47%`**），同时用 WiSE-FT 避免纯 LoRA 域外过拟合。
+>   **(3) 可选云端 Decision Gate（`+ GEMINI_API_KEY`，第 66 套）：** 总准 **`99.0%`**、错引 **`1.7%`**、拒答 **`79/80`**、
+>   答对 **`119/120`**（英文 `100/100` / `0.0%`；中文 `98/100` / `3.3%`）。*（第 55 套依赖宿主模型的端到端 `host_judge:`
+>   结果单列于 `docs/NUMBERS.zh.md`，不计入引擎自身档位。）*
 > - **长程基准与纯离线换说法微基准（第 57–70 套）：**
 >   **LongMemEval S（500 题）：** `455/500（91.0%）`（`deepseek-flash`，读题输入 `−65%` 至 `5,412` tok/题；第 59 套 `89/100`
 >   对同裁判 Hindsight `89/100`）与 `463/500（92.6%）`（`gemini-3.8-flash`，第 59 套 `90/100`）；纯离线第 59 套盲判
@@ -34,7 +36,7 @@
 >   Hindsight 持平、输入 token 仅 ¼；可选 `KROUTER_HOOK_DECISION=1` 召回 `42/48` 提及、`22/24` 改主意、`0` 错页、`+0` 打扰（中位 `0.37 秒`）。
 > - **第三方复现与稳定线：** 4 位独立评测者跨 Windows（`#125`）与 Apple Silicon macOS（`#139`，`198/200` 实时 Decision Gate、
 >   LoCoMo 检索、LongMemEval 检索）逐题复现；一条命令本地自验 `python3 bench/reproduce.py`（加 `--semantic` 跑离线换说法对比）。
->   已进入 `v3.4.x` 稳定线（`docs/STABILITY.md`，支持 `KROUTER_TAG` 锁版本与回滚）；完整版本史见
+>   已进入 `v3.5.x` 稳定线（`docs/STABILITY.md`，支持 `KROUTER_TAG` 锁版本与回滚）；完整版本史见
 >   [`CHANGELOG.md`](https://github.com/krouter-memory/KRouter/blob/main/CHANGELOG.md)，完整负结果与边界（含第 67 套真实流量
 >   盲测与去旧页 BM25 持平、强读题消融及单机实验性团队服务说明）见
 >   [`docs/NUMBERS.zh.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.zh.md)。

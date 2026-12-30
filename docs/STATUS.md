@@ -10,7 +10,7 @@
 >   keys) for strong local refusal and paraphrase recall. Optional `GEMINI_API_KEY` adds sub-second `gemini-decision-2`
 >   read-time gating (`0` output tokens, `$0.10/1M` input, `0.37–0.55 s` median, `secret: true` pages never sent, silent
 >   local fallback).
-> - **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1, Sets 55, 66 & 72 — transparent tiers):**
+> - **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1, Sets 66 & 72 — 3 clean engine tiers):**
 >   **(1) Zero-setup offline lexical (0 LLM, 0 model download):** KRouter 26% wrong citations (`74.5%` total,
 >   `47 of 80` refused, `102 of 120` right; EN `13.0%` wrong, ZH `34.5%` wrong) — vs plain BM25 (`58.3%` wrong, `1/80`,
 >   `83/120`), `bm25-floor` (`21.2%` wrong at much lower recall: `67/120` right, `64/80` refused), and 2026-10-14 snapshots
@@ -18,11 +18,14 @@
 >   upstream releases exist).
 >   **(2) 100% offline local ONNX gate (`krouter semantic setup` + `krouter gate fetch`, 0 API keys, Set 72):**
 >   **`90.5%` total (`181/200`)**, **`8.26%` wrong**, **`70 of 80` refused** (ZH `35/40`), **`111 of 120` right**, `0` stale
->   (`415 ms` p50 on Apple M2 CPU; strictly Pareto-dominates base `bge-reranker-v2-m3` across `heldout3`, `blind60`, `paraphrase`, `dev3`).
->   **(3) Offline + host-model passage judgment (0 extra API key, Claude Sonnet 5.5 reading `host_judge:` passages, Set 55):**
->   `0%` wrong citations, `80 of 80` refused, `117 of 120` right *(end-to-end with host LLM, not a retrieval-only score)*.
->   **(4) Optional cloud Decision Gate (`+ GEMINI_API_KEY`, Set 66):** **`99.0%` total**, **`1.7%` wrong**, **`79 of 80` refused**,
->   **`119 of 120` right** (EN `100/100` / `0.0%` wrong; ZH `98/100` / `3.3%` wrong).
+>   (`415 ms` p50 on Apple M2 CPU). *Why distill + WiSE-FT (`0.5` base + `0.5` LoRA) over stock `bge-reranker-v2-m3`?*
+>   Stock M3 already scores `90.0%` on generic short rules (`heldout3`), so fine-tuning targets KRouter's domain blind
+>   spots instead of chasing generic accuracy: personal `[superseded]` notes (`blind60`: **`73.3% → 88.3%`**, wrong
+>   **`29.4% → 10.3%`**), zero-overlap oral paraphrases (`paraphrase`: **`7/24 → 11/24`**), and `heldout3` EN wrong
+>   citations (**`13.11% → 8.47%`**) while WiSE-FT prevents pure-LoRA OOD overfitting.
+>   **(3) Optional cloud Decision Gate (`+ GEMINI_API_KEY`, Set 66):** **`99.0%` total**, **`1.7%` wrong**, **`79 of 80` refused**,
+>   **`119 of 120` right** (EN `100/100` / `0.0%` wrong; ZH `98/100` / `3.3%` wrong). *(Set 55 end-to-end host-LLM
+>   `host_judge:` numbers remain documented separately in `docs/NUMBERS.md` and are excluded from engine tiers.)*
 > - **Long-horizon benchmarks & offline paraphrase probe (Sets 57–70):**
 >   **LongMemEval S (500 Q):** `455/500 (91.0%)` (`deepseek-flash`, reader input `−65%` to `5,412` tok/q; Set 59 `89/100`
 >   vs Hindsight `89/100` same judge) and `463/500 (92.6%)` (`gemini-3.8-flash`, Set 59 `90/100`); offline Set 59 blind
@@ -37,7 +40,7 @@
 >   at ¼ prompt tokens; optional `KROUTER_HOOK_DECISION=1` recalls `42/48` mentions, `22/24` changed, `0` wrong, `+0` noise (`0.37 s`).
 > - **Independent verification & stability:** 4 external evaluators across Windows (`#125`) & Apple Silicon macOS (`#139`,
 >   `198/200` live Decision Gate, LoCoMo retrieval, LongMemEval retrieval). One-command offline check: `python3 bench/reproduce.py`
->   (add `--semantic` for the offline paraphrase probe). On the `v3.4.x` stabilization line (`docs/STABILITY.md`,
+>   (add `--semantic` for the offline paraphrase probe). On the `v3.5.x` stabilization line (`docs/STABILITY.md`,
 >   `KROUTER_TAG` pinning/rollback); full release history in
 >   [`CHANGELOG.md`](https://github.com/krouter-memory/KRouter/blob/main/CHANGELOG.md) and complete negative/boundary
 >   results (including Set 67 real-traffic blind parity with superseded-filtered BM25, reader-scaling ablations, and
