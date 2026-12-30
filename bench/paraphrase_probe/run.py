@@ -172,8 +172,9 @@ def _build_vault(vault: Path) -> None:
         p.write_text(content, encoding="utf-8")
 
 
-def _eval_mode(vault: Path, cache_dir: Path, *, use_semantic: bool) -> dict:
+def _eval_mode(vault: Path, cache_dir: Path, *, use_semantic: bool, use_gate_2b: bool = False) -> dict:
     sys.path.insert(0, str(SCRIPTS))
+    import local_gate as lg
     import recall_index as ri
     import rerank
     import semantic
@@ -182,11 +183,15 @@ def _eval_mode(vault: Path, cache_dir: Path, *, use_semantic: bool) -> dict:
     os.environ["KROUTER_NO_QUERY_LOG"] = "1"
     os.environ["KROUTER_RERANK"] = "0"
     os.environ["KROUTER_SEMANTIC"] = "1" if use_semantic else "0"
+    os.environ["KROUTER_LOCAL_GATE"] = "1" if use_gate_2b else "0"
     semantic._STATE.clear()
     rerank._STATE.clear()
+    lg.reset_cache()
 
     if use_semantic and not semantic.available():
         return {"available": False, "reason": "local semantic model or fastembed not installed (run: krouter semantic setup)"}
+    if use_gate_2b and not lg.gate_2b_available():
+        return {"available": False, "reason": "KRouter-Gate-2B daemon not online (run: krouter gate enable-2b)"}
 
     t0 = time.monotonic()
     if use_semantic:
@@ -198,7 +203,7 @@ def _eval_mode(vault: Path, cache_dir: Path, *, use_semantic: bool) -> dict:
         finally:
             con.close()
 
-    top1 = top5 = direct_gated = stale_above_live = changed_total = 0
+    top1 = top5 = direct_gated = wrong_gated = stale_above_live = changed_total = 0
     by_lang: dict[str, dict[str, int]] = {}
     for row in QUERIES:
         lang = row["lang"]
@@ -214,9 +219,17 @@ def _eval_mode(vault: Path, cache_dir: Path, *, use_semantic: bool) -> dict:
             top5 += 1
             stat["top5"] += 1
 
-        gated_res = ri.recall(vault, row["q"], limit=5, gate=True, assoc=False)
-        if gated_res.get("confidence") != "none" and gated_res.get("hits") and gated_res["hits"][0]["rel"] == row["gold"]:
-            direct_gated += 1
+        if use_gate_2b:
+            gated_res = lg.decide(vault, row["q"], precomputed_res=open_res)
+            if gated_res is None:
+                raise RuntimeError(f"KRouter-Gate-2B unreachable on {row['id']}")
+        else:
+            gated_res = ri.recall(vault, row["q"], limit=5, gate=True, assoc=False)
+        if gated_res.get("confidence") != "none" and gated_res.get("hits"):
+            if gated_res["hits"][0]["rel"] == row["gold"]:
+                direct_gated += 1
+            else:
+                wrong_gated += 1
 
         if row["kind"] == "changed":
             changed_total += 1
@@ -230,6 +243,7 @@ def _eval_mode(vault: Path, cache_dir: Path, *, use_semantic: bool) -> dict:
         "top1_open": top1,
         "top5_open": top5,
         "direct_gated": direct_gated,
+        "wrong_gated": wrong_gated,
         "changed_total": changed_total,
         "stale_above_live": stale_above_live,
         "by_lang": by_lang,
@@ -237,7 +251,7 @@ def _eval_mode(vault: Path, cache_dir: Path, *, use_semantic: bool) -> dict:
     }
 
 
-def run_probe(*, as_json: bool = False) -> dict:
+def run_probe(*, as_json: bool = False, use_gate_2b: bool = False) -> dict:
     # 若当前 Python 无 fastembed 但已装 extras venv，自动用 extras venv 跑语义一路
     sys.path.insert(0, str(SCRIPTS))
     import krouter_home
@@ -247,17 +261,19 @@ def run_probe(*, as_json: bool = False) -> dict:
         vault = Path(tmp) / "vault"
         _build_vault(vault)
         lexical = _eval_mode(vault, Path(tmp) / "cache-lex", use_semantic=False)
+        os.environ["KROUTER_SEMANTIC"] = "1"
+        semantic._STATE.clear()
         if semantic.available():
-            sem = _eval_mode(vault, Path(tmp) / "cache-sem", use_semantic=True)
+            sem = _eval_mode(vault, Path(tmp) / "cache-sem", use_semantic=True, use_gate_2b=use_gate_2b)
         else:
             extras_py = krouter_home.extras_python()
             if extras_py is not None and Path(sys.executable).resolve() != extras_py.resolve():
                 env = {**os.environ, "KROUTER_SEMANTIC": "1", "KROUTER_RERANK": "0", "KROUTER_NO_QUERY_LOG": "1"}
-                proc = subprocess.run(
-                    [str(extras_py), str(Path(__file__).resolve()), "--semantic-only-vault", str(vault),
-                     "--cache-dir", str(Path(tmp) / "cache-sem")],
-                    env=env, capture_output=True, text=True, timeout=180,
-                )
+                cmd = [str(extras_py), str(Path(__file__).resolve()), "--semantic-only-vault", str(vault),
+                       "--cache-dir", str(Path(tmp) / "cache-sem")]
+                if use_gate_2b:
+                    cmd.append("--gate-2b")
+                proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=180)
                 if proc.returncode == 0 and proc.stdout.strip():
                     sem = json.loads(proc.stdout)
                 else:
@@ -265,7 +281,7 @@ def run_probe(*, as_json: bool = False) -> dict:
             else:
                 sem = {"available": False, "reason": "local semantic model or fastembed not installed (run: krouter semantic setup)"}
 
-    report = {"queries": len(QUERIES), "pages": len(PAGES), "lexical": lexical, "semantic": sem}
+    report = {"queries": len(QUERIES), "pages": len(PAGES), "lexical": lexical, "semantic": sem, "gate_2b": use_gate_2b}
     if as_json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
@@ -296,16 +312,17 @@ def run_probe(*, as_json: bool = False) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Compare offline lexical vs local semantic recall on paraphrased queries.")
+    ap = argparse.ArgumentParser(description="Compare offline lexical vs local semantic + KRouter-Gate-2B on paraphrased queries.")
+    ap.add_argument("--gate-2b", action="store_true", help="also evaluate offline KRouter-Gate-2B")
     ap.add_argument("--json", action="store_true", dest="as_json", help="emit JSON")
     ap.add_argument("--semantic-only-vault", help=argparse.SUPPRESS)
     ap.add_argument("--cache-dir", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
     if args.semantic_only_vault:
-        res = _eval_mode(Path(args.semantic_only_vault), Path(args.cache_dir), use_semantic=True)
+        res = _eval_mode(Path(args.semantic_only_vault), Path(args.cache_dir), use_semantic=True, use_gate_2b=args.gate_2b)
         print(json.dumps(res, ensure_ascii=False))
         return 0
-    run_probe(as_json=args.as_json)
+    run_probe(as_json=args.as_json, use_gate_2b=args.gate_2b)
     return 0
 
 

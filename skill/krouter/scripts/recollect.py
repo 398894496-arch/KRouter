@@ -651,15 +651,24 @@ _RERANKED: dict = {}
 
 
 def _has_hook_judge() -> bool:
-    """Whether a stronger per-message model judge (`decision_gate.hook_conf()` or `KROUTER_RECALL_JUDGE=1`) is active."""
+    """Whether a stronger per-message model judge (`KRouter-Gate-2B` offline, or explicit judge) is active."""
+    try:
+        import local_gate
+
+        if local_gate.gate_2b_available():
+            return True
+    except Exception:  # noqa: BLE001
+        pass
     if judge_conf() is not None:
         return True
-    try:
-        import decision_gate
+    if os.environ.get("KROUTER_LEGACY_CLOUD_GATE", "").strip().lower() in ("1", "true", "on"):
+        try:
+            import decision_gate
 
-        return decision_gate.hook_conf() is not None
-    except Exception:  # noqa: BLE001
-        return False
+            return decision_gate.hook_conf() is not None
+        except Exception:  # noqa: BLE001
+            return False
+    return False
 
 
 def _reranked_hits(vault: Path, said: str, today: date, have: set[str]) -> list[dict]:
@@ -932,17 +941,26 @@ def _judge_log(seconds: float, n: int, picked: bool, error: str, route: str = "h
 
 
 def judged(vault: Path, text: str, today: date | None = None) -> list[dict]:
-    """For a message the hook brought nothing for: ask the reader which candidate page, if any, it is about, and bring
-    that one (shaped as `recollect()` shapes a page, route `decision` or `judge`). [] when the tier is off, there is
-    no key, no candidate, today's questions are used up, the reader says none, or it does not answer in time."""
+    """For a message the hook brought nothing for: ask 100%-offline `KRouter-Gate-2B` which candidate page, if any,
+    it touches, and bring that one (route `gate_2b`). Falls back only when explicitly configured."""
     try:
-        import decision_gate
+        import local_gate
 
-        decided = decision_gate.decide_hook(vault, text, today)
-        if decided is not None:
-            return decided
-    except Exception:  # noqa: BLE001  Decision Gate 异常时静默回退到通用裁判
+        decided_2b = local_gate.decide_hook_2b(vault, text, today)
+        if decided_2b is not None:
+            return decided_2b
+    except Exception:  # noqa: BLE001
         pass
+
+    if os.environ.get("KROUTER_LEGACY_CLOUD_GATE", "").strip().lower() in ("1", "true", "on"):
+        try:
+            import decision_gate
+
+            decided = decision_gate.decide_hook(vault, text, today)
+            if decided is not None:
+                return decided
+        except Exception:  # noqa: BLE001
+            pass
 
     import threading
 

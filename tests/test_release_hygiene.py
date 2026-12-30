@@ -92,3 +92,16 @@ def test_rerank_demotes_dead_status_for_current_queries_but_keeps_history():
         "old.md",
         "new.md",
     ]
+
+
+def test_argparse_help_strings_escape_percent_for_python314():
+    """Python 3.14 strictly validates `%` inside argparse `help=` strings (`100%` without `%%` raises ValueError)."""
+    bad_re = re.compile(r'help\s*=\s*["\'][^"\']*\d%(?!%)')
+    hits: list[str] = []
+    for base in (ROOT / "skill/krouter/scripts", ROOT / "sdk/krouter", ROOT / "bench"):
+        for py in base.rglob("*.py"):
+            txt = py.read_text(encoding="utf-8", errors="replace")
+            for lineno, line in enumerate(txt.splitlines(), 1):
+                if bad_re.search(line):
+                    hits.append(f"{py.relative_to(ROOT)}:{lineno}: {line.strip()}")
+    assert not hits, "Unescaped `%` in argparse help string (breaks Python 3.14):\n" + "\n".join(hits)

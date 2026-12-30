@@ -184,7 +184,8 @@ def check(bundle: Path) -> list[str]:
         env = {**os.environ, "HOME": str(work), "XDG_CONFIG_HOME": str(work / "cfg"), "KROUTER_NO_QUERY_LOG": "1",
                "KROUTER_CACHE_DIR": str(work / "cache"), "KROUTER_STATE_DIR": str(work / "state"),
                "KROUTER_VAULT_FILE": str(work / "recorded")}
-        for k in ("KROUTER_VAULT", "OBSIDIAN_VAULT"):
+        for k in ("KROUTER_VAULT", "OBSIDIAN_VAULT", "KROUTER_TOPICS", "KROUTER_LOCAL_GATE",
+                  "KROUTER_SEMANTIC", "KROUTER_RERANK"):
             env.pop(k, None)
         server_py = work / "ext" / entry
         problems += [f"with a folder picked: {p}" for p in round_trip(server_py, str(vault), env,

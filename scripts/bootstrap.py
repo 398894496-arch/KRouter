@@ -102,10 +102,9 @@ MSG = {
         "capture_how_timer": "其他 agent 的会话由每晚任务导入前一天的",
         "plugin_hint": "用 Claude Code 的话，装上插件还能在会话结束时自动记下、开会话时自动带上本项目的决定："
         "/plugin install krouter --marketplace krouter-memory/KRouter",
-        "decision_hint": "强烈建议配一把 Google AI Studio API key（https://aistudio.google.com/api-keys）写入 {keys}：\n"
-        "  GEMINI_API_KEY=你的key\n"
-        "  写入后默认启用 gemini-decision-2 拒答门与单页过滤（错引率 24.6% → 2.5%，对抗拒答 8.3% → 68.6%，"
-        "按量约 $0.10/1M 输入 token；不配或断网自动退回本地，KROUTER_DECISION_GATE=0 可关闭）。",
+        "decision_hint": "下一步（100% 纯离线、零 API key 完整形态）：一键开启本地语义 + KRouter-Gate-2B 拒答与改写裁判：\n"
+        "  krouter semantic setup && krouter gate enable-2b\n"
+        "  开启后零字节联网即可达到 heldout3 96.0% 总准 / 1.7% 错引 / 中文 40/40 零错引拒答（基于 Apache-2.0 Gemma 4 E2B + 92 MB LoRA）。",
         "cli": "命令行（给你和 agent）：{cli} doctor 一条命令给结论（正常，或缺什么、怎么补）；{cli} ask \"问题\" 查询；"
         "卸载：sh {uninstall}",
         "cli_win": "命令行（给你和 agent，cmd、PowerShell 5.1 和 7 里照抄就能跑）：{cli} doctor 一条命令给结论（正常，或缺什么、怎么补）；"
@@ -192,11 +191,9 @@ MSG = {
         "capture_how_timer": "other agents' sessions each night, by the nightly job",
         "plugin_hint": "On Claude Code, the plugin also records each session when it ends and brings this project's "
         "decisions when one starts: /plugin install krouter --marketplace krouter-memory/KRouter",
-        "decision_hint": "Strongly recommended: add a Google AI Studio API key (https://aistudio.google.com/api-keys) to {keys}:\n"
-        "  GEMINI_API_KEY=your_key\n"
-        "  Once set, KRouter enables the gemini-decision-2 refusal gate & page filter by default (wrong citations 24.6% -> 2.5%, "
-        "adversarial refusals 8.3% -> 68.6%, ~$0.10/1M input tokens; falls back locally without a key or on error, "
-        "KROUTER_DECISION_GATE=0 disables).",
+        "decision_hint": "Next step (100% offline, zero API keys): enable local semantic recall + KRouter-Gate-2B refusal & paraphrase gate:\n"
+        "  krouter semantic setup && krouter gate enable-2b\n"
+        "  Runs strictly on local loopback (96.0% accuracy / 1.7% wrong citations / 40/40 Chinese refusal on heldout3, Apache-2.0 Gemma 4 E2B + 92 MB LoRA).",
         "cli": "Command line (for you and your agents): {cli} doctor gives one verdict (OK, or what is missing and how to "
         "fix it); {cli} ask \"question\" looks up. Uninstall: sh {uninstall}",
         "cli_win": "Command line (for you and your agents; copy as is into cmd, PowerShell 5.1 or 7): {cli} doctor gives one verdict "
@@ -1391,13 +1388,16 @@ def main() -> int:
         print(t["lookup_only"].format(cmd=cmd))
     if "claude" in mcp and "claude-plugin" not in mcp and not args.minimal:
         print(t["plugin_hint"])
+    gate_online = False
     try:
-        kp = Path(keys)
-        has_gemini = kp.is_file() and "GEMINI_API_KEY=" in kp.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        has_gemini = False
-    if not has_gemini and not args.minimal:
-        print(t["decision_hint"].format(keys=keys))
+        import local_gate
+
+        g_url = local_gate.gate_2b_url()
+        gate_online = bool(g_url and local_gate.gate_2b_health(g_url)[0])
+    except Exception:
+        gate_online = False
+    if not gate_online and not args.minimal:
+        print(t["decision_hint"])
     skill = Path(os.environ.get("KROUTER_SKILL_HOME") or Path.home() / ".agents/skills/krouter")
     router = skill / "scripts" / ("route_knowledge.py" if WINDOWS else "route_knowledge.sh")
     if CREATED:

@@ -270,20 +270,19 @@ def run(vault_arg: str | None = None) -> int:
     except Exception:  # noqa: BLE001 - 语义检测失败不影响核心诊断
         pass
     try:
-        import krouter_home
         import local_gate
 
-        onnx_f, tok_f = local_gate._model_files(local_gate.model_dir())
-        lg_ready = local_gate.available() or (
-            local_gate.enabled()
-            and onnx_f is not None
-            and tok_f is not None
-            and krouter_home.extras_python() is not None
-        )
-        if lg_ready:
-            rows.append(("ok", "local gate: enabled (100% offline ONNX refusal gate krouter-gate-m3)"))
+        g_url = local_gate.gate_2b_url()
+        online, ms = local_gate.gate_2b_health(g_url, bypass_cache=True) if g_url else (False, 0.0)
+        if online:
+            rows.append(("ok", f"KRouter-Gate-2B: online at {g_url} ({ms:.0f} ms, 100% offline Apache-2.0)"))
         else:
-            rows.append(("note", "local gate: off (optional 100% offline ONNX refusal gate: krouter gate fetch)"))
+            lora_ok = (local_gate.gate_2b_dir() / local_gate.GATE_2B_LORA_FILENAME).is_file()
+            base_ok = (local_gate.gate_2b_dir() / local_gate.GATE_2B_BASE_FILENAME).is_file()
+            if lora_ok and base_ok:
+                rows.append(("note", "KRouter-Gate-2B: models cached but daemon stopped. Start: krouter gate enable-2b"))
+            else:
+                rows.append(("note", "KRouter-Gate-2B: not started (100% offline refusal & paraphrase gate). Enable: krouter gate enable-2b"))
     except Exception:  # noqa: BLE001
         pass
     zh = vault is not None and vault.is_dir() and zones.lang(vault) == "zh"  # 中文名字的库：结论用中文说
@@ -356,10 +355,12 @@ ZH = [
      r"本地语义召回：已启用（100% 纯离线本地向量，支持换说法召回）"),
     (r"^semantic recall: off \(lexical-only mode; paraphrased wording recall needs local semantic embeddings: (.+)\)$",
      r"本地语义召回：未开启（当前为纯字面模式；换说法召回需安装本地离线向量：\1）"),
-    (r"^local gate: enabled \(100% offline ONNX refusal gate krouter-gate-m3\)$",
-     r"本地离线门控：已启用（100% 纯离线 ONNX 拒答裁判 krouter-gate-m3）"),
-    (r"^local gate: off \(optional 100% offline ONNX refusal gate: (.+)\)$",
-     r"本地离线门控：未开启（可选 100% 纯离线 ONNX 拒答裁判：\1）"),
+    (r"^KRouter-Gate-2B: online at (.+) \((\d+) ms, 100% offline Apache-2\.0\)$",
+     r"KRouter-Gate-2B：已在线运行于 \1（\2 ms，100% 纯离线 Apache-2.0）"),
+    (r"^KRouter-Gate-2B: models cached but daemon stopped\. Start: (.+)$",
+     r"KRouter-Gate-2B：本地模型已缓存但服务未启动。启动：\1"),
+    (r"^KRouter-Gate-2B: not started \(100% offline refusal & paraphrase gate\)\. Enable: (.+)$",
+     r"KRouter-Gate-2B：尚未启动（100% 纯离线拒答与改写裁判）。一键启用：\1"),
 ]
 
 

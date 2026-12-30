@@ -163,6 +163,7 @@ def test_fetch_rejects_path_traversal(tmp_path):
 def test_gate_2b_loopback_guard(monkeypatch):
     import local_gate as lg
 
+    monkeypatch.setenv("KROUTER_LOCAL_GATE", "1")
     monkeypatch.setenv("KROUTER_GATE_2B_URL", "https://evil.example.com:18080")
     monkeypatch.delenv("KROUTER_GATE_2B_ALLOW_REMOTE", raising=False)
     assert lg.gate_2b_url() == ""

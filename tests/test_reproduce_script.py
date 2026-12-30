@@ -26,8 +26,10 @@ def test_reproduce_offline_json_matches_registered_baselines():
     assert data["adapters"]["bm25"]["matched"] is True
     assert data["adapters"]["bm25-floor"]["matched"] is True
     assert data["adapters"]["krouter"]["matched"] is True
-    assert data["adapters"]["krouter"]["answerable_right"] == "102/120"
-    assert data["adapters"]["krouter"]["refused"] == "47/80"
+    assert data["adapters"]["krouter"]["answerable_right"] == "101/120"
+    assert data["adapters"]["krouter"]["refused"] == "48/80"
+    assert data["entity_isolation"]["lexical"]["right"] >= 19
+    assert data["entity_isolation"]["lexical"]["superseded_body_leaked"] == 0
 
 
 def test_reproduce_markdown_output_contains_table():
@@ -40,5 +42,6 @@ def test_reproduce_markdown_output_contains_table():
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "## KRouter reproduction report" in proc.stdout
-    assert "| `krouter` | `102/120` | `47/80`" in proc.stdout
+    assert "| `krouter` | `101/120` | `48/80`" in proc.stdout
+    assert "Entity isolation & superseded-body hiding (20q):" in proc.stdout
     assert "EXACT" in proc.stdout

@@ -3074,3 +3074,34 @@ Reported: evidence handed over, average pages kept, answerable refusals, adversa
 - **`basic-memory 1.1.0` (`--mode semantic`):** **`65/120`** right (`correction 29/60`, `current 36/60`), **`0/80`** refused, **`135/200` wrong (`67.5%`)** — EN improved markedly to **`50/60`** right (`21/30` corr, `29/30` cur, `50.0%` wrong), while ZH stayed `15/60` (`85.0%` wrong) because the default embedder `BAAI/bge-small-en-v1.5` is English-only.
 - **`basic-memory 1.1.0` (`--mode text`):** `32/120` right (`7/60` corr, `25/60` cur), `44/80` refused (`40/40` ZH because FTS5 tokenization returned 0 hits on 99/100 Chinese queries), `64/96` wrong (`66.7%`).
 - **Takeaway:** `basic-memory 1.1.0`'s new hybrid/semantic search meaningfully lifts English recall (`50/60` in `semantic` mode), but still lacks `supersedes` lifecycle demotion (old rules frequently outrank newer ones), unanswerable refusal (`0/80` in default & semantic), and multilingual Chinese tokenization/embeddings. *(Note: `claude-mem 13.39.0` remains marked as a historical 2026-10-14 archive snapshot, as `claude-mem` requires live LLM observer ingestion per session rather than local folder indexing.)* | |
+
+## Set 76: 100% offline per-message subconscious hook (`set45held`, 120 spoken messages) powered by `KRouter-Gate-2B` (2026-12-30)
+
+**Why.** Prior to `v4.0.0`, KRouter's per-message subconscious hook (`recollect.py`) only reached high accuracy (`42/48` recall, `22/24` changed, `0.37 s`) via the optional cloud `KROUTER_HOOK_DECISION=1` (`gemini-decision-2`, Set 64), while pure-offline hooks trailed (`8/48` lexical, `16/48` local CPU reranker at `4.6–5.4 s` in Set 60). In `v4.0.0`, `recollect.judged()` routes directly through 100%-offline `local_gate.decide_hook_2b()` (`KRouter-Gate-2B`, `0` API keys, loopback `llama-server`).
+
+**Method.** Verified the hook prompt (`GATE_2B_HOOK_PROMPT`) once on `set45dev` (`120` messages, `--embed` local semantic candidates, Apple M2 GPU, `0` API keys: `recall 37/48`, `changed 19/24` [ZH `12/12`], `quiet-loud 3/48` [ZH `0/24`], `wrong 3` [ZH `0`], `old 0`, median `0.65 s`), then ran **once unchanged** on `set45held` (`120` held-out spoken messages, identical `set45.py` harness & vault as Sets 60 and 64).
+
+**Result (`set45held`, 120 held-out messages, hook alone, `0` API keys):**
+- **Overall (`KRouter-Gate-2B` + local semantic, `94` gate calls, median `0.65 s`, p90 `0.84 s`):**
+  - **Mentions recalled:** **`37 / 48` (`77.1%`)** — unnamed **`30 / 41`** (`+29` over lexical `8/48`, `2.3×` Set 60 local reranker `16/48`, **7.5× faster** than Set 60's `4.6–5.4 s`).
+  - **Changed rules caught:** **`22 / 24` (`91.7%`)** — matching cloud Set 64 (`22/24`), with **`0` old/superseded rules**.
+  - **Quiet silence & errors:** `quiet-loud 5 / 48` (`unrelated=0/8`, `common_word=0/8`, `pasted=0/8`, `ack=0/8`, `other_sense=2/8`, `near_topic=3/8`), `wrong 5`, `old 0`, choice score **`29`** (vs lexical `9`).
+- **By language:**
+  - **ZH:** `recall 22 / 24 (91.7%)`, **`changed 12 / 12 (100.0%)`**, `quiet-loud 3 / 24`, **`wrong 0`**, **`old 0`**.
+  - **EN:** `recall 15 / 24 (62.5%)`, `changed 10 / 12 (83.3%)`, `quiet-loud 2 / 24`, `wrong 5`, **`old 0`**.
+- **Honest weakness kept visible:** English hook recall (`15/24`) and English wrong-page picks (`5`) still trail Chinese (`22/24`, `0` wrong) and Set 64's cloud Decision Gate (`19/24`, `0` wrong).
+
+## Set 77: v4.0.0 similar-entity isolation, default superseded-body hiding & latency optimization check (2026-12-30)
+
+**Why.** An independent v3.6.0 review (`86/100`) identified three concrete P0/P1 defects: (1) Chinese similar-entity cross-bleed (`白鹭项目` vs `青鹭项目`, scoring `8/12` on its custom vault), (2) `host_judge:` exposing superseded rule bodies on `39/60` update queries, and (3) multi-second large-vault latency (`2.73 s` median in Set 74) plus conservative keyword refusals.
+
+**Changes & measurements (`0` API keys, Apple M2 8 GB Metal GPU):**
+- **Entity alignment & cross-entity guard (`recall_index.py`) + default superseded-body hiding (`ask_reader.py`, `route_knowledge.py`):**
+  - Public 20-query bilingual adversarial suite (`bench/entity_isolation/run.py`, reproducing the `白鹭项目`/`青鹭项目` cases plus `北极星服务`/`南极星服务` and `Alpha API`/`Beta API`):
+    - Internal lexical base: **`19 / 20 (95.0%)`** (`13/13` answerable, `6/7` refused, `1` wrong, **`0` superseded body leaks**).
+    - **`KRouter-Gate-2B` (offline, `6.87 s` / 20q):** **`19 / 20 (95.0%)`** (`12/13` answerable, **`7/7 = 100%` refused**, **`0` wrong citations**).
+  - Updated internal lexical base on `heldout3` (200q): `101/120` right (`49/60` corr, `52/60` cur), `48/80` refused (`+1` ZH refusal `14/40`), `35` wrong (`25.7%`, `-0.4 pp` vs v3.6.0 `26.1%`); `KRouter-Gate-2B` end-to-end unchanged at **`192/200 (96.0%)`** / **`1.7%` wrong** / ZH **`40/40` (`0.0%` wrong)**.
+  - Public `bench/paraphrase_probe/run.py --gate-2b` (24 zero-overlap zh/en/cross-lingual paraphrases, strict `assoc=False` Top-5 pool): local semantic Top-5 **`22/24`** (`0/4` stale > live, cross-lingual `4/4`) → `KRouter-Gate-2B` strict direct Top-1 **`20/24`** (**`0` wrong citations**).
+- **Large-vault hot-path latency & truncation ablation (`semantic.py`, `local_gate.py`):**
+  - Profiled live 1,500-page personal vault (`cProfile`): eliminated repeated hot-path synchronous embedding stalls (`KROUTER_SEMANTIC_SYNC_INTERVAL=60s` cooldown + `np.argpartition` top-K scan) and removed duplicate `recall()` inside `route_knowledge.bounded_search()`, cutting steady-state `recall + semantic + assoc` from `>10 s` sync stalls down to **`~1.0 s`**.
+  - **Negative ablation kept public:** Reducing `GATE_2B_MAX_BODY_CHARS` from `440` to `300` chars sped up large-vault Gate-2B inference (`~2.2 s → ~1.4 s`), but on the Set 74 60-query blind sheet lowered keyword mean (`1.39 → 1.26`, overall `1.45 → 1.40`, though NL jumped to `1.86/2.00` = `12/14` direct and still beat raw BM25 `1.12`, CI `[+0.033, +0.533]`). Reverted `GATE_2B_MAX_BODY_CHARS` to `440` to preserve Set 74's `1.45/2.00` keyword quality while keeping all zero-loss `semantic.py` & single-`recall()` speedups.

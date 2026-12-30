@@ -31,14 +31,16 @@ ROOT = Path(__file__).resolve().parents[1]
 RUN_PY = ROOT / "bench/memory_honesty/run.py"
 SYNC_PY = ROOT / "scripts/sync_status.py"
 CORE_TESTS = [
-    "tests/test_decision_gate.py",
+    "tests/test_local_gate.py",
+    "tests/test_entity_and_superseded_isolation.py",
+    "tests/test_v4_offline_single_tier.py",
     "tests/test_exec_gate.py",
     "tests/test_secrets.py",
     "tests/test_docs_status.py",
     "tests/test_server_json.py",
 ]
 
-# Registered v3.4.0 deterministic baselines on `heldout3` (200 zh/en questions, strict Top-1)
+# Registered v4.0.0 deterministic internal lexical base on `heldout3` (200 zh/en questions, strict Top-1)
 EXPECTED = {
     "bm25": {
         "answerable_right": "83/120",
@@ -53,11 +55,11 @@ EXPECTED = {
         "wrong_citation_rate": 0.212,
     },
     "krouter": {
-        "answerable_right": "102/120",
-        "refused": "47/80",
-        "wrong_citations": 36,
-        "wrong_citation_rate": 0.261,
-        "correction_hit": "50/60",
+        "answerable_right": "101/120",
+        "refused": "48/80",
+        "wrong_citations": 35,
+        "wrong_citation_rate": 0.257,
+        "correction_hit": "49/60",
         "current_hit": "52/60",
     },
 }
@@ -162,11 +164,25 @@ def _run_core_tests(tmp_dir: str) -> tuple[str, str]:
     return ("passed" if proc.returncode == 0 else "failed"), tail
 
 
-def _run_paraphrase_probe() -> dict:
+def _run_paraphrase_probe(*, use_gate_2b: bool = False) -> dict:
     probe_py = ROOT / "bench/paraphrase_probe/run.py"
-    proc = subprocess.run([sys.executable, str(probe_py), "--json"], cwd=ROOT, capture_output=True, text=True, timeout=240)
+    cmd = [sys.executable, str(probe_py), "--json"]
+    if use_gate_2b:
+        cmd.append("--gate-2b")
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=240)
     if proc.returncode != 0:
         raise RuntimeError(f"paraphrase_probe failed (exit {proc.returncode}):\n{proc.stderr or proc.stdout}")
+    return json.loads(proc.stdout)
+
+
+def _run_entity_isolation(*, use_gate_2b: bool = False) -> dict:
+    ent_py = ROOT / "bench/entity_isolation/run.py"
+    cmd = [sys.executable, str(ent_py), "--json"]
+    if use_gate_2b:
+        cmd.append("--gate-2b")
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120)
+    if proc.returncode != 0:
+        raise RuntimeError(f"entity_isolation failed (exit {proc.returncode}):\n{proc.stderr or proc.stdout}")
     return json.loads(proc.stdout)
 
 
@@ -213,6 +229,16 @@ def _format_markdown(report: dict) -> str:
         f"- **`scripts/sync_status.py --check`:** `{'PASS' if report['sync_check']['ok'] else 'FAIL'}` ({report['sync_check']['output']})",
         f"- **Core unit tests:** `{report['core_tests']['status']}` ({report['core_tests']['summary']})",
     ]
+    if report.get("entity_isolation"):
+        el = report["entity_isolation"]["lexical"]
+        eg = report["entity_isolation"].get("gate_2b")
+        line = (
+            f"- **Entity isolation & superseded-body hiding (20q):** lexical `{el['right']}/20` "
+            f"(superseded leaked `{el['superseded_body_leaked']}`)"
+        )
+        if eg:
+            line += f"; `KRouter-Gate-2B` `{eg['right']}/20` (refused `{eg['refused']}`, wrong `{eg['wrong_citations']}`)"
+        lines.append(line)
     if report.get("paraphrase_probe"):
         pp = report["paraphrase_probe"]
         lex, sem = pp["lexical"], pp["semantic"]
@@ -282,7 +308,8 @@ def main(argv: list[str] | None = None) -> int:
             if test_status == "failed":
                 ok = False
 
-        paraphrase_res = _run_paraphrase_probe() if args.semantic else None
+        paraphrase_res = _run_paraphrase_probe(use_gate_2b=args.gate_2b) if (args.semantic or args.gate_2b) else None
+        entity_res = _run_entity_isolation(use_gate_2b=args.gate_2b)
 
     report = {
         "ok": ok,
@@ -297,6 +324,7 @@ def main(argv: list[str] | None = None) -> int:
         "gate_2b": gate_2b_res,
         "live_decision": live_res,
         "paraphrase_probe": paraphrase_res,
+        "entity_isolation": entity_res,
         "sync_check": {"ok": sync_ok, "output": sync_out},
         "core_tests": {"status": test_status, "summary": test_summary},
     }
@@ -308,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(_format_markdown(report))
         print("")
-        print("VERDICT:", "PASS (all deterministic baselines matched registered v3.4.0 counts)" if ok else "FAIL (see diffs above)")
+        print("VERDICT:", "PASS (all deterministic baselines matched registered v4.0.0 counts)" if ok else "FAIL (see diffs above)")
 
     return 0 if ok else 1
 

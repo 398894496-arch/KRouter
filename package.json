@@ -1,7 +1,7 @@
 {
   "name": "dsh-krouter",
-  "version": "3.6.0",
-  "description": "Zero-LLM-ingest plain-Markdown memory & MCP server for coding agents (Claude Code, Codex, Cursor, DeepSeek Harness): cites source pages, supersedes stale rules, refuses when absent; optional local semantic recall & sub-second v3.4 Decision Gate.",
+  "version": "4.0.0",
+  "description": "Zero-LLM-ingest, 100%-offline plain-Markdown memory & MCP server for coding agents (Claude Code, Codex, Cursor, DeepSeek Harness): cites source pages, supersedes stale rules, refuses when absent via KRouter-Gate-2B (zero API keys).",
   "type": "module",
   "main": "extras/dsh/lib/index.js",
   "exports": {

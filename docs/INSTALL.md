@@ -49,7 +49,9 @@ Tested for 2.0: macOS (the install, the upgrade, the uninstall, inside the apps)
 Nothing leaves the machine during the install except the download itself. When it is done:
 
 ```bash
-~/.dsh-krouter/current/scripts/krouter doctor     # OK, or what is missing and the command that fixes it
+~/.dsh-krouter/current/scripts/krouter semantic setup
+~/.dsh-krouter/current/scripts/krouter gate enable-2b   # one-command managed KRouter-Gate-2B (100% offline, 0 API keys)
+~/.dsh-krouter/current/scripts/krouter doctor           # OK, or what is missing and the command that fixes it
 ~/.dsh-krouter/current/scripts/krouter search "what did we decide about X?"
 ```
 

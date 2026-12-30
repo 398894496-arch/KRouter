@@ -45,7 +45,9 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 安装过程中除了下载本身，没有任何内容离开本机。装完：
 
 ```bash
-~/.dsh-krouter/current/scripts/krouter doctor     # 一句结论：正常，或缺什么、用哪条命令补
+~/.dsh-krouter/current/scripts/krouter semantic setup
+~/.dsh-krouter/current/scripts/krouter gate enable-2b   # 一键托管开启 KRouter-Gate-2B（100% 纯离线、0 API key）
+~/.dsh-krouter/current/scripts/krouter doctor           # 一句结论：正常，或缺什么、用哪条命令补
 ~/.dsh-krouter/current/scripts/krouter search "上周 X 最后定了什么？"
 ```
 

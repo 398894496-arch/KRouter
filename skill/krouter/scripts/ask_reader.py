@@ -214,22 +214,66 @@ def host_on() -> bool:
     return os.environ.get("KROUTER_ASK_HOST", "1").strip() != "0"
 
 
+def _is_dead_hit(vault: Path, hit: dict) -> bool:
+    import recall_index as ri
+
+    if hit.get("tier") == "dead" or str(hit.get("status") or "").lower() in ri.DEAD_STATUS:
+        return True
+    try:
+        raw = (vault / hit["rel"]).read_text(encoding="utf-8", errors="replace")[:4000]
+        fm, _ = ri.split_frontmatter(raw)
+        return str(fm.get("status") or "").strip().lower() in ri.DEAD_STATUS
+    except OSError:
+        return False
+
+
+def _superseded_stub(vault: Path, rel: str) -> str:
+    import recall_index as ri
+
+    replaced_by = ""
+    try:
+        raw = (vault / rel).read_text(encoding="utf-8", errors="replace")[:4000]
+        fm, _ = ri.split_frontmatter(raw)
+        replaced_by = (fm.get("superseded_by") or fm.get("replaced_by") or "").strip()
+    except OSError:
+        pass
+    extra = f" replaced by {replaced_by};" if replaced_by else ""
+    return (f"[superseded — body hidden to avoid stale-rule confusion;{extra} "
+            "ask about history or set KROUTER_INCLUDE_HISTORY=1 to inspect]")
+
+
 def host_block(vault: Path, query: str, scope: str = "") -> list[str]:
     """The lines that hand the decision to the host: a head and, for each of the first K pages in force (the gate
-    off), its path, tier and title, then its passage (what set 54's reader is shown). [] when off or nothing ranks."""
+    off), its path, tier and title, then its passage (what set 54's reader is shown). Superseded/dead pages have their
+    bodies hidden by default unless the query explicitly asks about history or `KROUTER_INCLUDE_HISTORY=1` is set.
+    [] when off or nothing ranks."""
     if not host_on():
         return []
     import recall_index as ri
 
     try:
-        hits = (ri.recall(vault, query, scope, gate=False).get("hits") or [])[:K]
+        hits = (ri.recall(vault, query, scope, limit=max(K * 2, 10), gate=False).get("hits") or [])
     except Exception:  # noqa: BLE001  召回不可用就不出这一段
         return []
     if not hits:
         return []
-    out = [HOST_HEAD[ri._note_lang(vault, query)].format(n=len(hits))]
-    for i, h in enumerate(hits, 1):
-        title, text = passage(vault, h["rel"], query)
+    show_history = ri.is_history_query(query) or ri.include_history()
+    if show_history:
+        chosen = hits[:K]
+    else:
+        live = [h for h in hits if not _is_dead_hit(vault, h)]
+        dead = [h for h in hits if _is_dead_hit(vault, h)]
+        chosen = live[:K] if live else dead[:K]
+    if not chosen:
+        return []
+    out = [HOST_HEAD[ri._note_lang(vault, query)].format(n=len(chosen))]
+    for i, h in enumerate(chosen, 1):
+        is_dead = _is_dead_hit(vault, h)
+        if is_dead and not show_history:
+            title = _body(vault, h["rel"])[0]
+            text = _superseded_stub(vault, h["rel"])
+        else:
+            title, text = passage(vault, h["rel"], query)
         out.append(f"{i}. {h['rel']} tier={h['tier']} title={title}")
         out.append(f"   passage: {text}")
     return out

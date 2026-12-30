@@ -421,21 +421,26 @@ def print_recall(res: dict, vault: Path, lines: int, query: str = "") -> None:
         print(note)
     print_extras(res, "conflict")
     print("recall:")
-    _print_hits(res["hits"], res, vault, lines)
+    _print_hits(res["hits"], res, vault, lines, query)
     print_extras(res, "assoc")
     if res.get("more"):
         print("more: further direct hits for a question that adds up or lists (after the pages above)")
-        _print_hits(res["more"], res, vault, lines)
+        _print_hits(res["more"], res, vault, lines, query)
     print_kb(vault, res, query)
 
 
-def _print_hits(hits: list[dict], res: dict, vault: Path, lines: int) -> None:
-    from recall_index import best_lines
+def _print_hits(hits: list[dict], res: dict, vault: Path, lines: int, query: str = "") -> None:
+    from recall_index import DEAD_STATUS, best_lines, include_history, is_history_query
 
+    show_history = is_history_query(query) or include_history()
     for h in hits:
         flag = f" status={h['status']}" if h["status"] else ""
         flag += f" conflict={h['conflict']}" if h.get("conflict") else ""
         print(f"- {h['rel']} tier={h['tier']}{flag} score={h['score']}")
+        is_dead = h.get("tier") == "dead" or str(h.get("status") or "").lower() in DEAD_STATUS
+        if is_dead and not show_history:
+            print("  [superseded — body hidden; ask about history or set KROUTER_INCLUDE_HISTORY=1 to inspect]")
+            continue
         if h.get("answer"):
             print(f"  answer (generated): {redact(h['answer'])}")
         if h["how"]:
@@ -449,42 +454,56 @@ def _print_hits(hits: list[dict], res: dict, vault: Path, lines: int) -> None:
 
 
 def bounded_search(scope: Path, vault: Path, map_path: Path, route: str, query: str) -> None:
+    rel = "" if scope == vault else scope.relative_to(vault).as_posix()
     res = None
-    try:
-        from recall_index import recall
-
-        rel = "" if scope == vault else scope.relative_to(vault).as_posix()
-        res = recall(vault, query, rel)
-    except Exception:  # 召回缓存不可用时退回字面检索
-        res = None
-    widened = False
-    wide = None
     judged = None
-    try:  # KROUTER_ASK_JUDGE=1：前 5 页交给模型判断哪一页回答了问题、或者都没有（set 53）；没开、没 key、出错都是 None
-        import ask_reader
+    # v4.0 single-tier offline architecture: when `KRouter-Gate-2B` is online, run it directly
+    # (1 recall + 1 semantic + 1 Gate-2B pass instead of calling recall() twice).
+    try:
+        import local_gate
 
-        judged = ask_reader.decide(vault, query)
+        if local_gate.gate_2b_available():
+            judged = local_gate.decide(vault, query, rel)
     except Exception:  # noqa: BLE001
         judged = None
-    if judged is None:
-        try:  # 已配 GEMINI_API_KEY（keys 文件默认开，或 KROUTER_DECISION_GATE=1）：单次 Decisions API 拒答 + 选页；出错退回本地
-            import decision_gate
 
-            judged = decision_gate.decide(vault, query)
+    if judged is None:
+        try:
+            from recall_index import recall
+
+            res = recall(vault, query, rel)
+        except Exception:  # 召回缓存不可用时退回字面检索
+            res = None
+        try:  # 显式开启 KROUTER_ASK_JUDGE=1 时兼容旧单测/自定义裁判
+            import ask_reader
+
+            judged = ask_reader.decide(vault, query)
         except Exception:  # noqa: BLE001
             judged = None
-    if judged is None:
-        try:  # 100% 离线本地 ONNX 门控（krouter-gate-m3-v2-wise50，已下载且未关闭时自动启用，零 API Key；出错退回词法）
-            import local_gate
+        if judged is None and os.environ.get("KROUTER_LEGACY_CLOUD_GATE", "").strip().lower() in ("1", "true", "on"):
+            try:  # v4.0 已移除云端第三档默认接入，仅显式 KROUTER_LEGACY_CLOUD_GATE=1 时兼容历史基准脚本
+                import decision_gate
 
-            judged = local_gate.decide(vault, query)
-        except Exception:  # noqa: BLE001
-            judged = None
+                judged = decision_gate.decide(vault, query)
+            except Exception:  # noqa: BLE001
+                judged = None
+        if judged is None:
+            try:  # 本地离线门控（KRouter-Gate-2B / 兼容旧 ONNX）
+                import local_gate
+
+                judged = local_gate.decide(vault, query, rel, precomputed_res=res)
+            except Exception:  # noqa: BLE001
+                judged = None
+
+    widened = False
+    wide = None
     if judged is not None:
         res = judged
     if judged is None and (res is None or not res["hits"] or res.get("confidence") == "none") and scope != vault:
         # 路由范围（单个偏好/纠错页、01 项目）里没有答案：扩到全库，规则页优先，并如实标出
         try:
+            from recall_index import recall
+
             wide = recall(vault, query, "")
             if wide["hits"] and wide.get("confidence") != "none":
                 res, widened = wide, True

@@ -615,6 +615,10 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
         hits.append({"rid": rid, "rel": rel, "tier": tier, "status": status, "how": how,
                      "score": round(-s * boost, 3)})
     hits.sort(key=lambda h: -h["score"])
+    n_docs_all = con.execute("SELECT count(*) FROM files").fetchone()[0] or 1
+    ent_terms = explicit_entity_terms(query, df, n_docs_all)
+    if ent_terms:
+        _apply_entity_alignment(con, query, hits, ent_terms)
     # 知识库（kb.py）：参考资料单独排、单独过门槛，不算「你定过什么」的证据，也不影响记忆这一块的置信度。
     # 没有知识库的页时，下面和以前一模一样
     lib_map = kb.classify(con, vault, [h["rel"] for h in hits]) if hits else {}
@@ -671,6 +675,149 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
     if study is not None:
         out["study"] = study
     return out
+
+
+_ZH_ENTITY_RE = re.compile(
+    r"([\u4e00-\u9fff]{2,6}?)(?:项目|系统|服务|模块|团队|小组|部门|平台|仓库|集群|产品|客户|账号|频道|应用|插件|基地|分部)"
+)
+_ZH_ENTITY_STOP_PREFIX = frozenset({
+    "这个", "那个", "某个", "哪个", "哪些", "所有", "全部", "每个", "当前", "现在", "最新", "原有", "原来",
+    "以前", "之前", "旧版", "新版", "线上", "线下", "本地", "云端", "默认", "我们", "你们", "他们", "自己",
+    "公司", "个人", "用户", "内部", "外部", "相关", "其他", "不同", "同类", "具体", "整个", "一般", "如果",
+    "关于", "需要", "可以", "应该", "还是", "或者", "以及", "一个", "两个", "几个", "多少", "什么", "怎么",
+})
+
+
+def is_history_query(query: str) -> bool:
+    """Whether the user explicitly asks about superseded/prior/historical decisions."""
+    return bool(_HISTORY_INTENT_RE.search(query or ""))
+
+
+def include_history() -> bool:
+    """Whether `KROUTER_INCLUDE_HISTORY=1` explicitly requests full superseded bodies."""
+    return os.environ.get("KROUTER_INCLUDE_HISTORY", "").strip().lower() in ("1", "true", "on", "yes")
+
+
+def explicit_entity_terms(query: str, df: dict[str, int], n_docs: int) -> list[str]:
+    """Distinctive named entity terms explicitly referenced in `query` that exist in the vault (`df > 0`)
+    and are selective enough to identify one specific project/service/entity rather than the whole vault."""
+    max_df = max(4, int(n_docs * 0.25))
+    out: list[str] = []
+    # 1. Explicit Chinese entity heads before entity nouns (`白鹭项目` -> `白鹭`, `青鹭项目` -> `青鹭`)
+    for m in _ZH_ENTITY_RE.finditer(unicodedata.normalize("NFKC", query or "")):
+        head = m.group(1)
+        if not head or head in _ZH_ENTITY_STOP_PREFIX or any(c in FUNCTION_CHARS for c in head):
+            continue
+        bgs = [head[i : i + 2] for i in range(len(head) - 1)]
+        cands = [b for b in bgs if b not in _ZH_ENTITY_STOP_PREFIX and 0 < df.get(b, 0) <= max_df]
+        if cands:
+            rarest = min(cands, key=lambda b: (df.get(b, 10**9), b))
+            if rarest not in out:
+                out.append(rarest)
+    # 2. Explicit non-sentence-initial capitalized Latin entity names present in the vault
+    for nm in named_words(query):
+        if 0 < df.get(nm, 0) <= max_df and nm not in out:
+            out.append(nm)
+    return out
+
+
+def _apply_entity_alignment(con: sqlite3.Connection, query: str, hits: list[dict], entity_terms: list[str]) -> None:
+    """Boost live candidates that contain the explicitly named entity (guarding against small-vault BM25 0-IDF
+    collapse) and demote cross-entity hits missing it."""
+    if not hits or not entity_terms:
+        return
+    check = hits[:40]
+    rids = [h["rid"] for h in check if "rid" in h]
+    if not rids:
+        return
+    t_marks = ",".join("?" * len(entity_terms))
+    r_marks = ",".join("?" * len(rids))
+    matched: dict[int, set[str]] = {}
+    for rid, term in con.execute(
+        f"SELECT doc, term FROM vinst WHERE term IN ({t_marks}) AND doc IN ({r_marks}) "
+        "AND col IN ('title','triggers','body')",
+        entity_terms + rids,
+    ):
+        matched.setdefault(rid, set()).add(term)
+    if not matched:
+        return
+    n_ent = len(entity_terms)
+    hist_q = is_history_query(query)
+    ref_score = max((h["score"] for h in check if h["score"] > 0), default=1.0)
+    for h in check:
+        got = len(matched.get(h["rid"], ()))
+        is_dead = h.get("tier") == "dead" or str(h.get("status") or "").lower() in DEAD_STATUS
+        if got == n_ent:
+            if is_dead and not hist_q:
+                h["score"] = round(h["score"] * 0.5, 3)
+            else:
+                base = max(h["score"], ref_score * 0.85)
+                h["score"] = round(base * 1.35, 3)
+            h["entity_match"] = True
+        elif got == 0:
+            h["score"] = round(h["score"] * 0.45, 3)
+            h["entity_miss"] = True
+    hits.sort(key=lambda h: -h["score"])
+
+
+def _entity_attribute_mismatch(con: sqlite3.Connection, rid: int, query: str, raw: list[str],
+                               df: dict[str, int], entity_terms: list[str]) -> bool:
+    """Detect cross-entity substitution or entity-only non-answer when a query names a specific entity:
+    1) Top page does not mention the named entity at all (`青鹭项目用什么数据库` -> `白鹭项目数据库`), OR
+    2) Top page mentions the named entity, yet matches zero non-entity content/attribute terms of the question
+       (`青鹭项目用什么数据库` -> `青鹭项目发布时间`, which never mentions `数据库`)."""
+    if not entity_terms:
+        return False
+    ent_marks = ",".join("?" * len(entity_terms))
+    ent_hit = {t for (t,) in con.execute(
+        f"SELECT DISTINCT term FROM vinst WHERE term IN ({ent_marks}) AND doc = ? "
+        "AND col IN ('title','triggers','body')",
+        entity_terms + [rid],
+    )}
+    if not ent_hit:
+        return True
+    ent_chars = {c for t in entity_terms if is_cjk_bigram(t) for c in t}
+    generic_noun_bgs = {
+        "项目", "系统", "服务", "模块", "团队", "小组", "部门", "平台", "仓库", "集群", "产品", "客户",
+        "账号", "频道", "应用", "插件", "基地", "分部", "每周", "每天", "时候", "时间", "如何", "怎么",
+    }
+    content, generic = lexicon()
+    valid_zh = content | generic
+    attr_terms: list[str] = []
+    for t in dict.fromkeys(raw):
+        if t in entity_terms or t in generic_noun_bgs or t in QUERY_STOP or t.isdigit():
+            continue
+        if is_cjk_bigram(t):
+            if any(c in ent_chars or c in FUNCTION_CHARS for c in t) or t[0] in COUNT_CHARS:
+                continue
+            if t in valid_zh and df.get(t, 0) > 0:
+                attr_terms.append(t)
+        else:
+            if len(t) >= 3 and t not in EN_FUNCTION and _known_latin(t, df):
+                attr_terms.append(t)
+    if not attr_terms:
+        return False
+    check_terms: list[str] = []
+    for t in attr_terms:
+        check_terms.append(t)
+        if not is_cjk_bigram(t):
+            check_terms.extend(latin_forms(t))
+    a_marks = ",".join("?" * len(check_terms))
+    attr_hit = con.execute(
+        f"SELECT 1 FROM vinst WHERE term IN ({a_marks}) AND doc = ? "
+        "AND col IN ('title','triggers','body') LIMIT 1",
+        check_terms + [rid],
+    ).fetchone()
+    if attr_hit is not None:
+        return False
+    # Only treat missing attribute as a cross-entity mismatch when another page in the vault actually holds
+    # that attribute term (avoiding false refusals on legitimate synonym paraphrases of a rule update).
+    other_has_attr = con.execute(
+        f"SELECT 1 FROM vinst WHERE term IN ({a_marks}) AND doc != ? "
+        "AND col IN ('title','triggers','body') LIMIT 1",
+        check_terms + [rid],
+    ).fetchone()
+    return other_has_attr is not None
 
 
 _HISTORY_INTENT_RE = re.compile(
@@ -796,12 +943,15 @@ def _decide(con: sqlite3.Connection, vault: Path, query: str, limit: int, stats:
     absent_words, top_words = outside_words(con, hits[0]["rid"], raw, df)
     off_vault = absent_words >= 2 and absent_words > top_words
     unnamed = absent_names(query, df)
+    ent_terms = explicit_entity_terms(query, df, n_docs)
+    ent_mismatch = (not library) and _entity_attribute_mismatch(con, hits[0]["rid"], query, raw, df, ent_terms)
     if single:
         # 一个概念的短查询：只有一个词可比，不按"至少两个实词"拦；但仍要过（减半的）分数下限
-        refuse = top < SCORE_MIN * scale * 0.5 or (unknown and strong == 0) or bool(unnamed)
+        refuse = top < SCORE_MIN * scale * 0.5 or (unknown and strong == 0) or bool(unnamed) or ent_mismatch
     else:
         refuse = (top < SCORE_MIN * scale or (strong < need and top < SINGLE_TERM_SCORE * scale) or strong == 0
-                  or (unknown and strong <= 2) or (strong < need and alien >= ALIEN_MIN) or off_vault or bool(unnamed))
+                  or (unknown and strong <= 2) or (strong < need and alien >= ALIEN_MIN) or off_vault
+                  or bool(unnamed) or ent_mismatch)
     partial = not single and strong < need
     if gate and refuse:
         conf = "none"

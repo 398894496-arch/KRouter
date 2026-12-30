@@ -264,6 +264,7 @@ def test_hook_decision_opt_in_and_roundtrip(box, monkeypatch):
     port = srv.server_address[1]
     th = threading.Thread(target=srv.serve_forever, daemon=True)
     th.start()
+    monkeypatch.setenv("KROUTER_LEGACY_CLOUD_GATE", "1")
     monkeypatch.setenv("KROUTER_DECISION_URL", f"http://127.0.0.1:{port}/v1beta/decisions")
     try:
         got = recollect.judged(box["vault"], QUESTION)

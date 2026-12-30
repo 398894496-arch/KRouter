@@ -261,20 +261,48 @@ def search(vault: Path, query: str, recall_con: sqlite3.Connection, recall_db: P
                 b = float(os.environ.get("KROUTER_SEMANTIC_SYNC") or SYNC_BUDGET)
             except ValueError:
                 b = SYNC_BUDGET
-        sync(vault, recall_con, recall_db, b)
+        # Hot-path latency guard: when an embedding matrix already exists on disk/in RAM, throttle incremental
+        # synchronous embedding to at most once per `KROUTER_SEMANTIC_SYNC_INTERVAL` seconds (default 60s) so
+        # live queries never stall 2-15s re-embedding huge notes and thrashing the cached matrix on every lookup.
         rels, m = _matrix(recall_db)
+        try:
+            sync_every = float(os.environ.get("KROUTER_SEMANTIC_SYNC_INTERVAL") or 60.0)
+        except ValueError:
+            sync_every = 60.0
+        now = time.monotonic()
+        sync_key = str(recall_db)
+        last_sync = _STATE.get("last_sync", {}).get(sync_key, 0.0)
+        need_sync = (m is None) or (b is None) or (sync_every <= 0) or (now - last_sync >= sync_every)
+        if need_sync and (b is None or b > 0):
+            sync(vault, recall_con, recall_db, b)
+            _STATE.setdefault("last_sync", {})[sync_key] = time.monotonic()
+            rels, m = _matrix(recall_db)
         if m is None:
             return None
         q = np.asarray(next(iter(_model().query_embed([query]))), dtype=np.float32)
         q /= np.linalg.norm(q) + 1e-9
         sims = m @ q
         best: dict[str, float] = {}
-        for i in np.argsort(-sims):
-            r = rels[i]
+        n_rows = len(sims)
+        top_pool = min(n_rows, max(k * 16, 256))
+        if top_pool < n_rows:
+            cand_idx = np.argpartition(-sims, top_pool - 1)[:top_pool]
+            order = cand_idx[np.argsort(-sims[cand_idx])]
+        else:
+            order = np.argsort(-sims)
+        for i in order:
+            r = rels[int(i)]
             if r not in best:
-                best[r] = float(sims[i])
+                best[r] = float(sims[int(i)])
                 if len(best) >= k:
                     break
+        if len(best) < k and top_pool < n_rows:
+            for i in np.argsort(-sims):
+                r = rels[int(i)]
+                if r not in best:
+                    best[r] = float(sims[int(i)])
+                    if len(best) >= k:
+                        break
         return list(best.items())
     except Exception as exc:  # 模型坏了、库被锁、内存不够：只用字面检索
         if os.environ.get("KROUTER_SEMANTIC_DEBUG"):
