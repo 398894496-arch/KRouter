@@ -13,7 +13,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/krouter-memory/KRouter/releases/download/v4.0.0/KRouter.mcpb",
-      "fileSha256": "1c1ec17dc343b08d5076abd6b8dc1f002deb638cf6c348ee214948f14dfef2a1",
+      "fileSha256": "91533bd401223369a5abb4a8c011de4eb52025ae6628796ee3f001b3040e6185",
       "transport": {
         "type": "stdio"
       }
