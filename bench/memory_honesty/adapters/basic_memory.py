@@ -36,19 +36,35 @@ _spec.loader.exec_module(bench)
 
 
 def ask(cmd: list[str], q: str, mode: str, project: str) -> list[tuple[str, float]]:
-    argv = [*cmd, "tool", "search-notes", q, "--page-size", "3", "--project", project]
+    import re
+
+    # basic-memory >= 1.0 renamed `tool search-notes` to `tool search` and uses `--mode hybrid|text|semantic` + `--json --local`.
+    argv = [*cmd, "tool", "search", q, "--page-size", "3", "--project", project, "--local", "--json"]
     if mode != "default":
-        argv.append(f"--{mode}")
-    out = subprocess.run(argv, capture_output=True, text=True, timeout=300).stdout
+        argv.extend(["--mode", "semantic" if mode == "vector" else mode])
+    proc = subprocess.run(argv, capture_output=True, text=True, timeout=300)
+    out = proc.stdout or ""
+    if proc.returncode != 0 and "No such command 'search'" in (proc.stderr or out):
+        # Fallback for basic-memory 0.23.x CLI
+        legacy = [*cmd, "tool", "search-notes", q, "--page-size", "3", "--project", project]
+        if mode != "default":
+            legacy.append(f"--{mode}")
+        out = subprocess.run(legacy, capture_output=True, text=True, timeout=300).stdout
+    cited: list[tuple[str, float]] = []
     try:
         data = json.loads(out[out.index("{"):])
+        for r in data.get("results") or []:
+            path = r.get("file_path") or ""
+            if path and path not in [c for c, _ in cited]:
+                cited.append((path, float(r.get("score") or 0.0)))
+        if cited:
+            return cited
     except ValueError:
-        return []
-    cited: list[tuple[str, float]] = []
-    for r in data.get("results") or []:
-        path = r.get("file_path") or ""
+        pass
+    for m in re.finditer(r"^- ([^|\n]+?\.md)\s*\|[^|\n]*\|\s*score\s+([0-9.eE+-]+)", out, re.M):
+        path = m.group(1).strip()
         if path and path not in [c for c, _ in cited]:
-            cited.append((path, float(r.get("score") or 0.0)))
+            cited.append((path, float(m.group(2))))
     return cited
 
 

@@ -1,21 +1,21 @@
-# Stability, Compatibility & Upgrade Policy (v3.5.x)
+# Stability, Compatibility & Upgrade Policy (v3.6.x)
 
-[中文见下方](#稳定性兼容性与升级回滚承诺v35x) · [README](../README.md) · [MAINTAINERS](../MAINTAINERS.md) · [ROADMAP](../ROADMAP.md)
+[中文见下方](#稳定性兼容性与升级回滚承诺v36x) · [README](../README.md) · [MAINTAINERS](../MAINTAINERS.md) · [ROADMAP](../ROADMAP.md)
 
 KRouter stores your long-term memory — breaking formats or surprising users on upgrade costs trust faster than any
-missing feature. From **v3.4.0 (2026-12-23)** through the current **v3.5.x stabilization line**, feature velocity slows
+missing feature. From **v3.4.0 (2026-12-23)** through the current **v3.6.x stabilization line**, feature velocity slows
 down intentionally while reliability, compatibility, third-party verification, and real-world long-term usage take
 priority.
 
 ## 1. Release cadence & support line
 
-- **v3.5.x stable line:** Maintenance focus stays on **bi-weekly or on-demand patch releases**
-  (`3.5.1`, `3.5.2`, …) for bug fixes, security fixes, documentation, and pre-registered quality improvements.
+- **v3.6.x stable line:** Maintenance focus stays on **bi-weekly or on-demand patch releases**
+  (`3.6.1`, `3.6.2`, …) for bug fixes, security fixes, documentation, and pre-registered quality improvements.
 - **No surprise breaking changes in 3.x:** Breaking changes to the stable surface below require a **major version bump**
   (`4.0.0`), an explicit migration note in [`CHANGELOG.md`](../CHANGELOG.md), and preserved read compatibility for
   existing Markdown vaults.
 - **Pin a version anytime:** The one-line installer always fetches a tagged release (never `main`). Production users
-  can lock any tag via `KROUTER_TAG=v3.5.0`.
+  can lock any tag via `KROUTER_TAG=v3.6.0`.
 
 ## 2. Stable contract in 3.x (will not break without a major release)
 
@@ -47,11 +47,11 @@ Your vault is plain Markdown — **we strongly recommend keeping your vault in G
 git -C /path/to/your/vault status && git -C /path/to/your/vault add -A && git -C /path/to/your/vault commit -m "chore: snapshot before KRouter upgrade"
 
 # 2) Upgrade to a specific pinned release (never tracks main)
-KROUTER_TAG=v3.5.0 sh -c 'curl -fsSL https://github.com/krouter-memory/KRouter/releases/download/$KROUTER_TAG/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh'
+KROUTER_TAG=v3.6.0 sh -c 'curl -fsSL https://github.com/krouter-memory/KRouter/releases/download/$KROUTER_TAG/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh'
 ~/.dsh-krouter/current/scripts/krouter doctor
 
 # 3) Roll back to any earlier release tag in one command (your vault files are untouched)
-KROUTER_TAG=v3.4.3 sh -c 'curl -fsSL https://github.com/krouter-memory/KRouter/releases/download/$KROUTER_TAG/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh'
+KROUTER_TAG=v3.5.0 sh -c 'curl -fsSL https://github.com/krouter-memory/KRouter/releases/download/$KROUTER_TAG/bootstrap.sh -o /tmp/krouter-install.sh && sh /tmp/krouter-install.sh'
 
 # 4) Rebuild caches cleanly without touching a single note (if an index ever looks stale)
 rm -rf "${KROUTER_CACHE_DIR:-$HOME/.cache/krouter}" && ~/.dsh-krouter/current/scripts/krouter doctor
@@ -64,23 +64,23 @@ sh ~/.dsh-krouter/current/scripts/uninstall.sh
 Windows PowerShell equivalent for pinning/rollback:
 
 ```powershell
-$env:KROUTER_TAG = "v3.5.0"
+$env:KROUTER_TAG = "v3.6.0"
 irm "https://github.com/krouter-memory/KRouter/releases/download/$env:KROUTER_TAG/bootstrap.ps1" | iex
 ```
 
 ---
 
-# 稳定性、兼容性与升级回滚承诺（v3.5.x）
+# 稳定性、兼容性与升级回滚承诺（v3.6.x）
 
-[English above](#stability-compatibility--upgrade-policy-v35x) · [中文 README](../README.zh.md) · [维护者说明](../MAINTAINERS.md) · [路线图](../ROADMAP.zh.md)
+[English above](#stability-compatibility--upgrade-policy-v36x) · [中文 README](../README.zh.md) · [维护者说明](../MAINTAINERS.md) · [路线图](../ROADMAP.zh.md)
 
-记忆是用户的长期资产：升级弄坏格式或无预警改行为，比少一个功能伤信任得多。从 **v3.4.0（2026-12-23）** 延续至当前 **v3.5.x 稳定期**，KRouter 主动放慢大功能发版节奏，把稳定性、兼容性、第三方独立复现与长期真实案例放在首位。
+记忆是用户的长期资产：升级弄坏格式或无预警改行为，比少一个功能伤信任得多。从 **v3.4.0（2026-12-23）** 延续至当前 **v3.6.x 稳定期**，KRouter 主动放慢大功能发版节奏，把稳定性、兼容性、第三方独立复现与长期真实案例放在首位。
 
 ## 1. 发版节奏与稳定线
 
-- **v3.5.x 稳定分支纪律**：告别开发早期的高频发版，改为**两周一次或按需发布补丁版**（`3.5.1`、`3.5.2`…），优先承接 bug 修复、安全修复、文档对齐与经预登记验证的质量改进。
+- **v3.6.x 稳定分支纪律**：告别开发早期的高频发版，改为**两周一次或按需发布补丁版**（`3.6.1`、`3.6.2`…），优先承接 bug 修复、安全修复、文档对齐与经预登记验证的质量改进。
 - **3.x 绝不静默破兼容**：对下方稳定面的任何破坏性变更都必须升主版本（`4.0.0`），在 [`CHANGELOG.md`](../CHANGELOG.md) 提供迁移步骤，并保持对旧 Markdown 库的读取兼容。
-- **随时锁版本**：一行安装脚本只拉正式 tag（绝不拉 `main`）；生产环境建议通过 `KROUTER_TAG=v3.5.0` 锁定版本。
+- **随时锁版本**：一行安装脚本只拉正式 tag（绝不拉 `main`）；生产环境建议通过 `KROUTER_TAG=v3.6.0` 锁定版本。
 
 ## 2. 3.x 稳定兼容面（主版本升级前不破坏）
 
@@ -101,4 +101,4 @@ irm "https://github.com/krouter-memory/KRouter/releases/download/$env:KROUTER_TA
 
 ## 4. 安全升级、回滚与零锁死退出步骤
 
-强烈建议把记忆库纳入 Git 管理；升级或回滚命令见上方英文代码块（核心要点：`KROUTER_TAG=v3.5.0` 锁版本安装、`KROUTER_TAG=v3.4.3` 一条命令回退、`rm -rf ~/.cache/krouter` 无损重建缓存、`uninstall.sh` 卸载永不碰你的 Markdown 目录）。
+强烈建议把记忆库纳入 Git 管理；升级或回滚命令见上方英文代码块（核心要点：`KROUTER_TAG=v3.6.0` 锁版本安装、`KROUTER_TAG=v3.5.0` 一条命令回退、`rm -rf ~/.cache/krouter` 无损重建缓存、`uninstall.sh` 卸载永不碰你的 Markdown 目录）。

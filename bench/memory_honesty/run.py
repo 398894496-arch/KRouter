@@ -202,6 +202,57 @@ def krouter_decision_answers(rows: list[dict], vault_src: Path | None = None, ma
                 os.environ[k] = v
 
 
+def krouter_gate_2b_answers(rows: list[dict], vault_src: Path | None = None) -> list[dict]:
+    """Run KRouter semantic+lexical recall + 100%-offline `KRouter-Gate-2B` (`local_gate.py`).
+
+    Requires `KROUTER_GATE_2B_URL` pointing to a local `llama-server` hosting `google/gemma-4-E2B-it` +
+    `krouter-gate-2b-lora.gguf:0.65`. Never falls back silently so benchmark runs reflect Gate-2B strictly.
+    """
+    sys.path.insert(0, str(REPO / "skill/krouter/scripts"))
+    keys = (
+        "KROUTER_NO_QUERY_LOG",
+        "KROUTER_CACHE_DIR",
+        "KROUTER_MAP",
+        "KROUTER_DECISION_GATE",
+        "KROUTER_SEMANTIC",
+        "KROUTER_RERANK",
+        "KROUTER_LOCAL_GATE",
+    )
+    saved = {k: os.environ.get(k) for k in keys}
+    try:
+        with tempfile.TemporaryDirectory(prefix="krouter-bench-2b-", ignore_cleanup_errors=True) as tmp:
+            os.environ["KROUTER_NO_QUERY_LOG"] = "1"
+            os.environ["KROUTER_CACHE_DIR"] = str(Path(tmp) / "cache")
+            os.environ["KROUTER_DECISION_GATE"] = "0"
+            os.environ["KROUTER_SEMANTIC"] = "1"
+            os.environ["KROUTER_RERANK"] = "0"
+            os.environ["KROUTER_LOCAL_GATE"] = "1"
+            os.environ.pop("KROUTER_MAP", None)
+            vault = Path(tmp) / "vault"
+            shutil.copytree(vault_src or HERE / "vault", vault)
+            import local_gate as lg
+
+            if not lg.gate_2b_available():
+                raise RuntimeError(
+                    "krouter-gate-2b requires KROUTER_GATE_2B_URL (e.g. http://127.0.0.1:18080) "
+                    "pointing to a local llama-server with KRouter-Gate-2B."
+                )
+            out = []
+            for it in rows:
+                res = lg._decide_gate_2b(vault, it["q"])
+                if res is None:
+                    raise RuntimeError(f"krouter-gate-2b failed or unreachable on {it['id']}")
+                cited = [h["rel"] for h in (res.get("hits") or []) if h.get("rel")]
+                out.append({"id": it["id"], "refused": not cited, "cited": cited, "score": 1.0 if cited else 0.0})
+            return out
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
 def _cjk_tokens(text: str) -> list[str]:
     """Latin words of 3+ letters, and CJK runs split into overlapping character pairs (a single character alone)."""
     import re
@@ -405,14 +456,14 @@ def bootstrap(rows: list[dict], answers: list[dict], other: list[dict] | None = 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--answers", help="grade this JSONL instead of running KRouter")
-    ap.add_argument("--adapter", choices=["krouter", "krouter-decision", "bm25", "bm25-floor"], default="krouter")
+    ap.add_argument("--adapter", choices=["krouter", "krouter-gate-2b", "krouter-decision", "bm25", "bm25-floor"], default="krouter")
     ap.add_argument("--set", choices=sorted(SETS), default="dev", dest="qset",
                     help="dev: the 30 bench questions (tune on these); heldout: never tune on these (HELDOUT.md)")
     ap.add_argument("--reveal", action="store_true",
                     help="held-out only: also print which questions were missed. Changing ranking or refusal after "
                          "this burns the set; record it in HELDOUT.md")
     ap.add_argument("--ci", action="store_true", help="add 95%% bootstrap intervals (questions resampled)")
-    ap.add_argument("--vs", choices=["krouter", "krouter-decision", "bm25", "bm25-floor"],
+    ap.add_argument("--vs", choices=["krouter", "krouter-gate-2b", "krouter-decision", "bm25", "bm25-floor"],
                     help="also run this adapter and give paired 95%% intervals for the differences")
     ap.add_argument("--vs-matched", choices=["bm25", "bm25-floor"], dest="vs_matched",
                     help="compare at the same coverage: the other system answers exactly as many questions as this "
@@ -427,6 +478,7 @@ def main() -> int:
     def run(adapter: str) -> list[dict]:
         src, cjk = vault_of(args.qset), args.qset in CJK_SETS
         return {"krouter": lambda r: krouter_answers(r, src),
+                "krouter-gate-2b": lambda r: krouter_gate_2b_answers(r, src),
                 "krouter-decision": lambda r: krouter_decision_answers(r, src),
                 "bm25": lambda r: bm25_answers(r, src, cjk),
                 "bm25-floor": lambda r: bm25_floor_answers(r, args.qset)}[adapter](rows)

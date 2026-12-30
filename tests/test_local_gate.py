@@ -158,3 +158,82 @@ def test_fetch_rejects_path_traversal(tmp_path):
 
     with pytest.raises(RuntimeError, match="Unsafe tar member"):
         lg.fetch(url=bad_tar.as_uri(), dest=tmp_path / "dest", verify_sha=False)
+
+
+def test_gate_2b_loopback_guard(monkeypatch):
+    import local_gate as lg
+
+    monkeypatch.setenv("KROUTER_GATE_2B_URL", "https://evil.example.com:18080")
+    monkeypatch.delenv("KROUTER_GATE_2B_ALLOW_REMOTE", raising=False)
+    assert lg.gate_2b_url() == ""
+    assert lg.gate_2b_available() is False
+
+    monkeypatch.setenv("KROUTER_GATE_2B_URL", "http://127.0.0.1:18080/")
+    assert lg.gate_2b_url() == "http://127.0.0.1:18080"
+    assert lg.gate_2b_available() is True
+
+    monkeypatch.setenv("KROUTER_LOCAL_GATE", "0")
+    assert lg.gate_2b_available() is False
+
+
+def test_gate_2b_parse_choice():
+    import local_gate as lg
+
+    assert lg.parse_gate_2b_choice("2", 5) == 2
+    assert lg.parse_gate_2b_choice("<thought>check</thought>\n0", 5) == 0
+    assert lg.parse_gate_2b_choice("99", 5) == 0
+    assert lg.parse_gate_2b_choice("none", 5) == 0
+
+
+def test_gate_2b_decide_pick_refuse_keyword_and_fallback(mini_vault, monkeypatch):
+    import local_gate as lg
+
+    monkeypatch.setenv("KROUTER_GATE_2B_URL", "http://127.0.0.1:18080")
+    prompts: list[str] = []
+
+    def fake_call(url, prompt, timeout=15.0):
+        prompts.append(prompt)
+        if "monthly parking pass" in prompt:
+            return "0"
+        return "1"
+
+    monkeypatch.setattr(lg, "call_gate_2b", fake_call)
+
+    # 1. Natural question: picks active page, filters superseded before prompt
+    res = lg.decide(mini_vault, "Where do night-shift vehicles park?")
+    assert res is not None
+    assert res["judged"] == "picked"
+    assert res["local_gate_backend"] == lg.GATE_2B_MODEL_ID
+    assert res["hits"][0]["rel"] == "Rules/parking.md"
+    cands_part = prompts[-1].split("Candidates:\n", 1)[1]
+    assert "[superseded]" not in cands_part
+    assert "Old Parking Rule" not in cands_part
+    assert "User Question:" in prompts[-1]
+
+    # 2. Honest refusal
+    ref = lg.decide(mini_vault, "How much is the monthly parking pass?")
+    assert ref is not None
+    assert ref["judged"] == "none"
+    assert ref["confidence"] == "none"
+    assert ref["hits"] == []
+
+    # 3. Keyword-style lookup uses keyword prompt (Issue #144)
+    kw = lg.decide(mini_vault, "Night Parking Rule")
+    assert kw is not None
+    assert kw["judged"] == "picked"
+    assert "User Search Keywords:" in prompts[-1]
+
+    # 3b. Zero recall candidates returns clean refusal instead of None/unreachable
+    zero = lg.decide(mini_vault, "quantum banana xylophone zxqv999")
+    assert zero is not None
+    assert zero["judged"] == "none"
+    assert zero["hits"] == []
+
+    # 4. Connection error falls back silently to None when ONNX is absent
+    def offline(url, prompt, timeout=15.0):
+        raise ConnectionRefusedError("down")
+
+    monkeypatch.setattr(lg, "call_gate_2b", offline)
+    monkeypatch.setenv("KROUTER_LOCAL_GATE_DIR", str(mini_vault / "no-onnx"))
+    lg.reset_cache()
+    assert lg.decide(mini_vault, "Where do night-shift vehicles park?") is None

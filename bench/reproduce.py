@@ -9,6 +9,7 @@ and prints either a compact summary table, JSON (`--json`), or a GitHub-ready Ma
 Examples:
     python3 bench/reproduce.py                  # offline heldout3 baselines + sync check + core tests
     python3 bench/reproduce.py --semantic       # also run offline paraphrase probe (lexical vs local embeddings)
+    python3 bench/reproduce.py --gate-2b        # also run 100%-offline KRouter-Gate-2B (needs KROUTER_GATE_2B_URL)
     python3 bench/reproduce.py --markdown       # print a report ready to paste into issue #139
     python3 bench/reproduce.py --live-decision  # also run live gemini-decision-2 (requires GEMINI_API_KEY)
 """
@@ -68,6 +69,13 @@ LIVE_REFERENCE = {
     "wrong_citation_rate": 0.017,
 }
 
+GATE_2B_REFERENCE = {
+    "answerable_right": "113/120",
+    "refused": "79/80",
+    "wrong_citations": 2,
+    "wrong_citation_rate": 0.017,
+}
+
 
 def _git_short_head() -> str:
     try:
@@ -109,10 +117,15 @@ def _answerable_right(res: dict) -> str:
     return f"{c_hit + r_hit}/{c_tot + r_tot}"
 
 
-def _run_adapter(adapter: str, tmp_dir: str, *, live: bool = False) -> dict:
+def _run_adapter(adapter: str, tmp_dir: str, *, live: bool = False, gate_2b_url: str = "") -> dict:
     t0 = time.monotonic()
     cmd = [sys.executable, str(RUN_PY), "--set", "heldout3", "--adapter", adapter, "--by-lang"]
-    proc = subprocess.run(cmd, cwd=ROOT, env=_base_env(tmp_dir, allow_decision=live), capture_output=True, text=True)
+    env = _base_env(tmp_dir, allow_decision=live)
+    if gate_2b_url:
+        env["KROUTER_GATE_2B_URL"] = gate_2b_url
+        env["KROUTER_SEMANTIC"] = "1"
+        env["KROUTER_LOCAL_GATE"] = "1"
+    proc = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True)
     if proc.returncode != 0:
         raise RuntimeError(f"{adapter} failed (exit {proc.returncode}):\n{proc.stderr or proc.stdout}")
     data = json.loads(proc.stdout)
@@ -177,6 +190,13 @@ def _format_markdown(report: dict) -> str:
         lines.append(
             f"| `{name}` | `{row['answerable_right']}` | `{row['refused']}` | `{row['wrong_citations']}/{row['answered']} ({rate_pct})` | {status} | {row['elapsed_s']}s |"
         )
+    if report.get("gate_2b"):
+        row = report["gate_2b"]
+        rate_pct = f"{row['wrong_citation_rate'] * 100:.2f}%"
+        status = "EXACT (Set 73)" if row["matched"] else "DIFF vs Set 73: " + "; ".join(row["diffs"])
+        lines.append(
+            f"| `krouter-gate-2b` (offline) | `{row['answerable_right']}` | `{row['refused']}` | `{row['wrong_citations']}/{row['answered']} ({rate_pct})` | {status} | {row['elapsed_s']}s |"
+        )
     if report.get("live_decision"):
         row = report["live_decision"]
         rate_pct = f"{row['wrong_citation_rate'] * 100:.1f}%"
@@ -215,6 +235,8 @@ def _format_markdown(report: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Reproduce KRouter's published heldout3 baselines and core checks in one command.")
+    ap.add_argument("--gate-2b", action="store_true", help="also run offline KRouter-Gate-2B on heldout3 (needs KROUTER_GATE_2B_URL)")
+    ap.add_argument("--gate-2b-url", default="", help="override KROUTER_GATE_2B_URL (e.g. http://127.0.0.1:18080)")
     ap.add_argument("--live-decision", action="store_true", help="also run live gemini-decision-2 on heldout3 (requires GEMINI_API_KEY)")
     ap.add_argument("--semantic", action="store_true", help="also run offline paraphrase probe comparing lexical vs local semantic embeddings")
     ap.add_argument("--no-tests", action="store_true", help="skip pytest core unit tests")
@@ -233,6 +255,14 @@ def main(argv: list[str] | None = None) -> int:
             adapters[name] = res
             if not matched:
                 ok = False
+
+        gate_2b_res = None
+        if args.gate_2b:
+            g_url = args.gate_2b_url or os.environ.get("KROUTER_GATE_2B_URL", "http://127.0.0.1:18080")
+            gate_2b_res = _run_adapter("krouter-gate-2b", tmp_dir, live=False, gate_2b_url=g_url)
+            matched, diffs = _matches_expected(gate_2b_res, GATE_2B_REFERENCE)
+            gate_2b_res["matched"] = matched
+            gate_2b_res["diffs"] = diffs
 
         live_res = None
         if args.live_decision:
@@ -264,6 +294,7 @@ def main(argv: list[str] | None = None) -> int:
             "python": platform.python_version(),
         },
         "adapters": adapters,
+        "gate_2b": gate_2b_res,
         "live_decision": live_res,
         "paraphrase_probe": paraphrase_res,
         "sync_check": {"ok": sync_ok, "output": sync_out},
