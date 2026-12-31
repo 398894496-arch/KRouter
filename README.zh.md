@@ -47,6 +47,22 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 - **让你的 AI 帮你装：** 发给它：`请从 https://github.com/krouter-memory/KRouter 使用官方发布安装脚本帮我安装 KRouter，然后运行 krouter semantic setup、krouter gate enable-2b 和 krouter doctor。`
 - **硬件说明：** `krouter gate enable-2b` 会下载约 `2.9 GB` 的 `gemma-4-E2B-it-Q4_K_M.gguf` 基础权重与 `92 MB` SHA-256 校验 LoRA，并在本机 loopback 托管 `llama-server`（默认开启 `--cache-reuse 256` KV 前缀复用；macOS 需 `brew install llama.cpp`；约占 2 GB 内存，Apple M2 GPU 中位推理 `446 ms`）。**无 GPU / 小显存服务器：** 一键运行 `krouter gate enable-2b --cpu`（紧凑档 `K=3`、`240` 字截断、动态尾剪枝、`-c 2048 -np 1`：`heldout3` 实测 `190/200 = 95.0%`、错引 `0.90%`，`entity_isolation` `19/20` 零错引，且关键词精确命中 `0 ms` 早退）；或用 `KROUTER_GATE_2B_URL` 指向局域网显卡机（4 GB 显存如 Intel DG1 请加 `--host 0.0.0.0 --ctx 2048 --parallel 1`，客户端配 `KROUTER_GATE_2B_ALLOW_REMOTE=1`）；或设 `KROUTER_LOCAL_GATE=0` 零模型 `~20 ms` 交强宿主大模型直判。Windows 与完整安装文档：[`docs/INSTALL.zh.md`](docs/INSTALL.zh.md)。
 
+## 三层接力架构：2B 本地门卫 + 宿主旗舰大模型
+
+真实通过 MCP 日常使用时，KRouter **不是让 2B 模型单打独斗**，而是「2B 本地保安 + 宿主旗舰大脑」三层接力——既省上下文与 API 费，又保留旗舰模型的精读与兜底能力：
+
+```text
+你的 Markdown 知识库（1,500+ 页纯文本，Git/Obsidian 自主可控，写入 0 Token）
+   │  第 1 层 · 机械粗筛（~10 ms，0 LLM Token）
+   ▼  SQLite FTS5 + 库内关系图 + 本地 Jina 向量 -> 捞出 Top-5 候选页
+   │  第 2 层 · KRouter-Gate-2B 本地门卫（~0.4 秒，100% 离线，仅吐 1 个数字）
+   ▼  只做 0（拒答）或 1..5（选页）裁决 -> 挡掉 95%+ 无关闲聊与近邻噪音，默认隐藏失效旧规
+   │  第 3 层 · 你已订阅的宿主旗舰大模型（Claude / GPT / Gemini，通过 MCP 衔接）
+   ▼  自然改写口语查询、精读递进来的 1~3 页原文、核对极细边界并给出最终回答
+```
+
+- **两张成绩单如何区分：** 短规则与盲测基准（`heldout3`、`entity_isolation`、`paraphrase_probe`、`set45held` 与社区盲测 [`#154`](https://github.com/krouter-memory/KRouter/issues/154)）测的是 **第 1+2 层纯底座裸分（不借宿主旗舰，100% 离线零成本）**，与裸 `BM25` / `basic-memory` 同起跑线对比；长对话大考（`LongMemEval-S`、`LoCoMo`、`HaluMem-Medium`、`BEAM-100K/1M`）测的是 **第 1+2+3 层端到端（离线 KRouter 检索 + 阅读器模型）**，与 Mem0 / Hindsight / Supermemory 采用同一评测口径。
+
 ## v4.0 实测基准（100% 纯离线、零 API Key、跑前预登记）
 
 全部 80 套实验均在运行前预登记于 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)。下表每一行检索与门控数字均在**本地 Apple M2 8 GB Metal GPU、100% 纯离线（`0` 云端检索 API Key）**下实跑得出。

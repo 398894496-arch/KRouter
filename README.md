@@ -49,6 +49,22 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 - **Let your coding agent install it:** Paste `Install KRouter from https://github.com/krouter-memory/KRouter using its release installer, then run krouter semantic setup, krouter gate enable-2b, and krouter doctor.`
 - **Hardware note:** `krouter gate enable-2b` downloads the `~2.9 GB` `gemma-4-E2B-it-Q4_K_M.gguf` base model + `92 MB` SHA-256-verified LoRA GGUF and manages a loopback-only `llama-server` with KV prefix cache reuse (`--cache-reuse 256`; `brew install llama.cpp` on macOS; ~2 GB RAM, ~`446 ms` p50 on Apple M2 GPU). **No-GPU / small-VRAM servers:** run `krouter gate enable-2b --cpu` (compact `K=3`, `240`-char excerpts, weak-tail pruning, `-c 2048 -np 1`: `190/200 = 95.0%` & `0.90%` wrong on `heldout3`, `19/20` & `0` wrong on `entity_isolation`, plus `0 ms` keyword fast-path), point `KROUTER_GATE_2B_URL` to a LAN GPU host (`--host 0.0.0.0 --ctx 2048 --parallel 1` fits `4 GB` GPUs like Intel DG1, client sets `KROUTER_GATE_2B_ALLOW_REMOTE=1`), or set `KROUTER_LOCAL_GATE=0` for zero-model `~20 ms` host-LLM judging. Full install & Windows guide: [`docs/INSTALL.md`](docs/INSTALL.md).
 
+## How the 3 layers work together (2B local gate + host LLM)
+
+In real MCP usage, `KRouter-Gate-2B` never answers the user alone — it acts as a fast, offline **front-door guard** in front of the flagship model you already pay for (Claude Opus/Sonnet, GPT, Gemini):
+
+```text
+Your Markdown vault (1,500+ notes, plain Git/Obsidian, 0 write tokens)
+   │  Layer 1 · Mechanical recall (~10 ms, 0 LLM tokens)
+   ▼  SQLite FTS5 + link graph + local Jina embeddings -> Top-5 candidates
+   │  Layer 2 · KRouter-Gate-2B (~0.4 s, 100% offline loopback, 1-token output)
+   ▼  Outputs `0` (refuse) or `1..5` (pick) -> blocks ~95% off-topic/neighbor noise & hides superseded bodies
+   │  Layer 3 · Your host flagship LLM (Claude / GPT / Gemini via MCP)
+   ▼  Rewrites colloquial queries, reads the 1-3 cited Markdown notes in full, verifies edge-case details, & answers
+```
+
+- **How to read the two benchmark tiers below:** Small-vault rule & blind suites (`heldout3`, `entity_isolation`, `paraphrase_probe`, `set45held`, `#154` community blind vaults) test **Layers 1 + 2 bare (no host LLM)** so results stay 100% offline, zero-cost, and directly comparable to `BM25` / `basic-memory`. Long-chat suites (`LongMemEval-S`, `LoCoMo`, `HaluMem-Medium`, `BEAM-100K/1M`) test **end-to-end Layers 1 + 2 + 3** (offline KRouter retrieval + reader model), matching how Mem0 / Hindsight / Supermemory are evaluated.
+
 ## v4.0 benchmarks (100% offline, zero API keys, pre-registered)
 
 All 80 experimental sets are pre-registered in [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md). Every score in the table below was measured **100% offline on local hardware (Apple M2 8 GB Metal GPU, `0` cloud retrieval API keys)**.
