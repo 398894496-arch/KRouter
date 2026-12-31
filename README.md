@@ -91,12 +91,28 @@ All 80 experimental sets are pre-registered in [`HELDOUT.md`](bench/memory_hones
 | **Claude Code** | Plugin (per-message & session hooks) + MCP |
 | **Codex** | MCP + per-message & session hooks |
 | **Cursor** | Rule, skill, MCP & session hooks |
+| **OpenCode** | Local stdio MCP (`opencode.json`, V1 & V2) + Agent Skill (`pip install krouter-memory`) |
 | **Claude Desktop** | Double-click [`KRouter.mcpb`](https://github.com/krouter-memory/KRouter/releases/latest/download/KRouter.mcpb) |
 | **Any local MCP client** | Official MCP Registry `io.github.krouter-memory/krouter` (VS Code, Copilot CLI, Gemini CLI, Zed, Kiro, Cline CLI, DeepSeek Harness, Hermes, OpenClaw) |
 
 ```json
 { "mcpServers": { "krouter": { "command": "python3",
     "args": ["/Users/you/.agents/skills/krouter/scripts/mcp_server.py"] } } }
+```
+
+**OpenCode (`opencode.json`, V1 & V2):** install via `pip install krouter-memory` (or the release installer above) and add KRouter as a local stdio MCP server:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "krouter": {
+      "type": "local",
+      "command": ["krouter", "mcp"],
+      "enabled": true
+    }
+  }
+}
 ```
 
 *SDKs & extensions:* Python (`pip install krouter-memory`), JS/TS SDK & 7 agent frameworks ([`docs/FRAMEWORKS.md`](docs/FRAMEWORKS.md)) · Self-hosted team sync preview ([`docs/TEAM.md`](docs/TEAM.md), Experimental).

@@ -89,12 +89,28 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 | **Claude Code** | 原生插件（每句钩子 + 会话钩子）+ MCP |
 | **Codex** | MCP + 每句与会话钩子 |
 | **Cursor** | 规则、Skill、MCP 与会话钩子 |
+| **OpenCode** | 本地 stdio MCP（`opencode.json`，兼容 V1 & V2）+ Agent Skill（`pip install krouter-memory`） |
 | **Claude Desktop** | 双击 [`KRouter.mcpb`](https://github.com/krouter-memory/KRouter/releases/latest/download/KRouter.mcpb) |
 | **任意本地 MCP 客户端** | 官方 MCP Registry `io.github.krouter-memory/krouter`（VS Code、Copilot CLI、Gemini CLI、Zed、Kiro、Cline CLI、DeepSeek Harness、Hermes、OpenClaw） |
 
 ```json
 { "mcpServers": { "krouter": { "command": "python3",
     "args": ["/Users/you/.agents/skills/krouter/scripts/mcp_server.py"] } } }
+```
+
+**OpenCode（`opencode.json`，兼容 V1 & V2）：** 先运行 `pip install krouter-memory`（或上方官方安装脚本），再将 KRouter 添加为本地 stdio MCP 服务：
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "krouter": {
+      "type": "local",
+      "command": ["krouter", "mcp"],
+      "enabled": true
+    }
+  }
+}
 ```
 
 *SDK 与扩展：* Python（`pip install krouter-memory`）、JS/TS SDK 与 7 大 Agent 框架（[`docs/FRAMEWORKS.md`](docs/FRAMEWORKS.md)）· 自托管团队服务预览（[`docs/TEAM.zh.md`](docs/TEAM.zh.md)，实验性）。

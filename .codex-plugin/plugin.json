@@ -1,0 +1,46 @@
+{
+  "name": "krouter",
+  "version": "4.0.2",
+  "description": "Local-first, 100% offline plain-Markdown + Git persistent memory and MCP server for Codex and other coding agents, with zero write tokens, decision supersession, and a local 2B abstention gate.",
+  "author": {
+    "name": "KRouter Memory",
+    "url": "https://github.com/krouter-memory"
+  },
+  "homepage": "https://github.com/krouter-memory/KRouter",
+  "repository": "https://github.com/krouter-memory/KRouter",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "agent-memory",
+    "persistent-memory",
+    "markdown",
+    "obsidian",
+    "git",
+    "mcp",
+    "offline",
+    "codex",
+    "second-brain"
+  ],
+  "skills": "./plugin/skills/",
+  "mcpServers": {
+    "krouter": {
+      "command": "krouter",
+      "args": ["mcp"]
+    }
+  },
+  "interface": {
+    "displayName": "KRouter Memory",
+    "shortDescription": "100% offline plain-Markdown + Git persistent memory with zero write tokens and a local 2B abstention gate.",
+    "longDescription": "KRouter stores durable project decisions, user preferences, and past corrections as plain Markdown files in Git or Obsidian with zero write-time LLM tokens. It tracks supersession chains so retired rules stay hidden on current lookups, and pairs deterministic SQLite FTS5 + local semantic retrieval with an optional local 2B gate (KRouter-Gate-2B) that abstains when no evidence exists.",
+    "developerName": "KRouter Memory",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write"],
+    "websiteURL": "https://github.com/krouter-memory/KRouter",
+    "defaultPrompt": [
+      "Recall our previous decisions and preferences for this project using KRouter before making changes."
+    ],
+    "brandColor": "#0EA5E9",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}
