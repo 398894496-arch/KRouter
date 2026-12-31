@@ -94,4 +94,4 @@ python3 bench/reproduce.py --gate-2b      # full v4.0 KRouter-Gate-2B verificati
 
 ## More
 
-[`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md) · [`llms.txt`](llms.txt) · [`docs/NUMBERS.md`](docs/NUMBERS.md) · [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md) · [`docs/INSTALL.md`](docs/INSTALL.md) · [`docs/STABILITY.md`](docs/STABILITY.md) · [`docs/VERIFY.md`](docs/VERIFY.md) · [`docs/COMPARE-ALL.md`](docs/COMPARE-ALL.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [`MAINTAINERS.md`](MAINTAINERS.md) · [中文](README.zh.md) · MIT
+[`Claude Code Memory Guide`](docs/guides/claude-code-persistent-memory.md) · [`Obsidian + MCP Guide`](docs/guides/obsidian-agent-memory-mcp.md) · [`docs/FOR-AGENTS.md`](docs/FOR-AGENTS.md) · [`llms.txt`](llms.txt) · [`docs/NUMBERS.md`](docs/NUMBERS.md) · [`docs/TECHNICAL-REPORT.md`](docs/TECHNICAL-REPORT.md) · [`docs/INSTALL.md`](docs/INSTALL.md) · [`docs/STABILITY.md`](docs/STABILITY.md) · [`docs/VERIFY.md`](docs/VERIFY.md) · [`docs/COMPARE-ALL.md`](docs/COMPARE-ALL.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) · [`MAINTAINERS.md`](MAINTAINERS.md) · [中文](README.zh.md) · MIT
