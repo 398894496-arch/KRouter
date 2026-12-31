@@ -39,6 +39,7 @@ SWITCH = "KROUTER_LOCAL_GATE"
 # KRouter-Gate-2B (Set 73+): google/gemma-4-E2B-it (Apache-2.0) + 92 MB LoRA GGUF (scale 0.65)
 GATE_2B_MODEL_ID = "KRouter-Gate-2B"
 GATE_2B_URL_ENV = "KROUTER_GATE_2B_URL"
+GATE_2B_AUTH_TOKEN_ENV = "KROUTER_GATE_2B_AUTH_TOKEN"
 GATE_2B_DEFAULT_PORT = 18080
 GATE_2B_DEFAULT_URL = f"http://127.0.0.1:{GATE_2B_DEFAULT_PORT}"
 GATE_2B_BASE_FILENAME = "gemma-4-E2B-it-Q4_K_M.gguf"
@@ -314,12 +315,33 @@ def _is_loopback_url(url: str) -> bool:
     return host in ("127.0.0.1", "localhost", "::1")
 
 
+def _gate_2b_auth_headers(base_url: str) -> dict[str, str]:
+    """Optional `Authorization: Bearer` header for self-hosted remote gate endpoints.
+
+    Only attaches when `KROUTER_GATE_2B_AUTH_TOKEN` is non-empty and `base_url` is
+    `https://` or loopback — never over cleartext non-loopback `http://`.
+    The token value is never logged or included in error/traceback messages.
+    """
+    token = (os.environ.get(GATE_2B_AUTH_TOKEN_ENV) or "").strip()
+    # Printable non-whitespace ASCII only (RFC 7235 b64token charset): also prevents
+    # CRLF header injection from echoing raw token bytes in urllib header ValueErrors.
+    if not token or any(ord(c) < 33 or ord(c) > 126 for c in token):
+        return {}
+    try:
+        scheme = (urllib.parse.urlparse(base_url).scheme or "").lower()
+    except Exception:  # noqa: BLE001
+        return {}
+    if scheme != "https" and not _is_loopback_url(base_url):
+        return {}
+    return {"Authorization": f"Bearer {token}"}
+
+
 def _probe_health(base_url: str, timeout: float = 0.25) -> tuple[bool, float]:
     """Quick loopback `/health` probe with short in-process TTL cache."""
     t0 = time.perf_counter()
     try:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        req = urllib.request.Request(f"{base_url.rstrip('/')}/health", method="GET")
+        req = urllib.request.Request(f"{base_url.rstrip('/')}/health", method="GET", headers=_gate_2b_auth_headers(base_url))
         with opener.open(req, timeout=timeout) as resp:
             raw = resp.read().decode("utf-8", errors="replace")
             ok = resp.status == 200 and ("ok" in raw.lower() or "status" in raw.lower() or raw.strip() == "")
@@ -832,7 +854,7 @@ def call_gate_2b(base_url: str, prompt: str, timeout: float = GATE_2B_TIMEOUT) -
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/v1/chat/completions",
         data=raw,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **_gate_2b_auth_headers(base_url)},
         method="POST",
     )
     # Bypass system HTTP proxies for local loopback requests
@@ -865,7 +887,7 @@ def call_gate_2b_probs(
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/v1/chat/completions",
         data=raw,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **_gate_2b_auth_headers(base_url)},
         method="POST",
     )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if _is_loopback_url(base_url) else urllib.request.build_opener()
@@ -908,7 +930,7 @@ def call_gate_2b_verify(
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/v1/chat/completions",
         data=raw,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **_gate_2b_auth_headers(base_url)},
         method="POST",
     )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if _is_loopback_url(base_url) else urllib.request.build_opener()
