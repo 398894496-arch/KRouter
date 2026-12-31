@@ -1,0 +1,87 @@
+{
+  "train_count": 33918,
+  "val_count": 1200,
+  "by_source": {
+    "module_a_v2_distilled": 8200,
+    "module_d_binary": 2400,
+    "v3_special": 6719,
+    "squad_v2": 6799,
+    "cmrc2018": 4800,
+    "boolq": 4200,
+    "duretrieval": 2000
+  },
+  "by_mode": {
+    "listwise": 32718,
+    "binary": 2400
+  },
+  "by_lang": {
+    "zh": 14756,
+    "cross": 2556,
+    "en": 17806
+  },
+  "by_label": {
+    "0": 14478,
+    "1": 5062,
+    "2": 3926,
+    "3": 3924,
+    "4": 3897,
+    "5": 3831
+  },
+  "by_category": {
+    "v2_paraphrase_pos": 781,
+    "binary_align": 2400,
+    "stale_only_neg": 960,
+    "v2_cross_pos": 808,
+    "range_reasoning_pos": 960,
+    "open_en_pos": 3400,
+    "open_zh_missing_neg": 1500,
+    "superseded_neg": 332,
+    "open_en_negation_pos": 2200,
+    "open_en_yes_pos": 1000,
+    "open_en_unanswerable_trap": 3399,
+    "direct_pos": 806,
+    "premise_superseded_pos": 960,
+    "paraphrase_pos": 1740,
+    "open_zh_search_neg": 600,
+    "hard_neg_trap": 523,
+    "sibling_trap_neg": 1919,
+    "v2_direct_pos": 813,
+    "open_zh_pos": 2800,
+    "v2_missing_dim_neg": 521,
+    "v2_stale_para_neg": 470,
+    "negation_pos": 960,
+    "open_en_missing_neg": 800,
+    "open_zh_search_pos": 1400,
+    "cross_pos": 812,
+    "v2_same_domain_neighbor_neg": 337,
+    "v2_cross_neg_trap": 514,
+    "open_zh_stale_neg": 500,
+    "v2_entity_swap_neg": 515,
+    "noise_neg": 188,
+    "open_en_stale_neg": 200
+  },
+  "audit": {
+    "protected_items": 915,
+    "protected_sources": {
+      "mh/heldout.jsonl": 25,
+      "mh/heldout2.jsonl.gz": 72,
+      "mh/heldout3.jsonl.gz": 297,
+      "mh/questions.jsonl": 30,
+      "mh/questions_dev2.jsonl": 50,
+      "mh/questions_dev3.jsonl": 77,
+      "mh/vault": 30,
+      "mh/vault2": 60,
+      "mh/vault3": 110,
+      "paraphrase_probe": 44,
+      "blind_eval_60": 120
+    },
+    "threshold_char_6gram_jaccard": 0.35,
+    "input_rows": 35120,
+    "dedup_dropped": 0,
+    "leakage_dropped": 2,
+    "clean_rows": 35118
+  },
+  "train_sha256": "4161473b4a6394ed32de2e2320abc521f9289d6fff027499a882d4f8bc4fe46b",
+  "val_sha256": "1aeb8f65b68043e09d5cbced81e20d934107313966228dcdd116d7ab0ad978c5",
+  "elapsed_sec": 46.3
+}

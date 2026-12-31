@@ -19,7 +19,7 @@ with all existing v3.x plain-Markdown vaults, frontmatter, and MCP tool signatur
 
 ## 2. Stable contract in 4.x (will not break without a major release)
 
-| Surface | Guaranteed stable in 3.x | Notes |
+| Surface | Guaranteed stable in 4.x | Notes |
 |---|---|---|
 | **Vault data & Markdown format** | Plain Markdown files in your folder; frontmatter keys `status`, `supersedes`, `secret: true`, `source`, `date` | Your notes remain 100% readable/editable with Obsidian, `git`, or `grep` without KRouter. Re-indexing never mutates your Markdown files. |
 | **Zone & reference config** | `krouter-kb.txt`, `90 系统文件/canonical_sources.psv` (and English equivalents) | Upgrades preserve existing user tables and never overwrite an existing vault. |
@@ -27,7 +27,7 @@ with all existing v3.x plain-Markdown vaults, frontmatter, and MCP tool signatur
 | **Receipt & CLI contract** | Receipt lines (`memory: direct/related/none`, `recall_confidence`, `recall:`, `canonical_match`, `host_action`, `knowledge_base:`), `krouter` subcommands (`search`, `doctor`, `why`, `view`, `kb`), `KROUTER_*` env switches | Every ranking or refusal change ships with pre-registered before/after benchmarks ([`CONTRIBUTING.md`](../CONTRIBUTING.md)). |
 | **Cache & state isolation** | SQLite FTS5 index and optional local embeddings live outside your vault (`~/.cache/krouter` / `KROUTER_CACHE_DIR`) | Completely disposable and rebuildable; deleting cache never loses a single note. |
 
-## 3. Experimental surface (explicitly outside the 3.x stability promise)
+## 3. Experimental surface (explicitly outside the 4.x stability promise)
 
 These components work and have tests, but may change in minor releases and are **not** recommended as mission-critical
 production dependencies yet:
@@ -84,7 +84,7 @@ irm "https://github.com/krouter-memory/KRouter/releases/download/$env:KROUTER_TA
 
 ## 2. 4.x 稳定兼容面（主版本升级前不破坏）
 
-| 维度 | 3.x 承诺稳定 | 说明 |
+| 维度 | 4.x 承诺稳定 | 说明 |
 |---|---|---|
 | **记忆库与 Markdown 格式** | 纯 Markdown 文件与 frontmatter 字段：`status`、`supersedes`、`secret: true`、`source`、`date` | 脱离 KRouter 仍可用 Obsidian、`git`、`grep` 100% 读写；重建索引永不改动用户正文。 |
 | **分区与别名配置** | `krouter-kb.txt`、`90 系统文件/canonical_sources.psv`（及英文对应路径） | 升级保留用户已有配置，绝不覆盖已有知识库文件。 |
@@ -94,7 +94,7 @@ irm "https://github.com/krouter-memory/KRouter/releases/download/$env:KROUTER_TA
 
 ## 3. 明确标为 Experimental（实验性）的边界
 
-以下能力可运行且有测试，但**不在 3.x 稳定承诺内**，不建议直接作为多节点生产核心依赖：
+以下能力可运行且有测试，但**不在 4.x 稳定承诺内**，不建议直接作为多节点生产核心依赖：
 - **自托管多库团队服务（`mcp_server.py --http`）** 及 Docker / Kubernetes / systemd 清单（仅单机压测，未跑多节点真实集群）。
 - **非受限 CLI 写入通道**（`KROUTER_ALLOW_UNCONFINED=1`，默认关闭）。
 - **外部工具基准适配器**（`bench/memory_honesty/adapters/`）。

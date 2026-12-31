@@ -501,16 +501,26 @@ def _build_server_cmd(
     host: str | None = None,
     ctx: int | None = None,
     parallel: int | None = None,
+    relative_lora: bool = False,
 ) -> list[str]:
-    """Construct the `llama-server` command for `KRouter-Gate-2B`."""
+    """Construct the `llama-server` command for `KRouter-Gate-2B`.
+
+    When `relative_lora=True` (or when `lora_path` contains a colon such as a
+    Windows drive letter `C:\\...`), pass only the adapter filename to
+    `--lora-scaled` so `llama-server`'s `FNAME:SCALE` parser never splits on
+    the drive-letter colon; callers launch the process with `cwd=lora_path.parent`.
+    """
     bind_host = (host or os.environ.get("KROUTER_GATE_2B_HOST", "").strip() or "127.0.0.1")
     ctx_val = _gate_2b_ctx(ctx)
     reuse = _gate_2b_cache_reuse()
     np_val = _gate_2b_parallel(parallel)
+    lora_str = str(lora_path)
+    lora_basename = lora_str.replace("\\", "/").rsplit("/", 1)[-1]
+    lora_arg = lora_basename if (relative_lora or ":" in lora_str) else lora_str
     cmd = [
         server_bin,
         "-m", str(base_path),
-        "--lora-scaled", f"{lora_path}:{scale}",
+        "--lora-scaled", f"{lora_arg}:{scale}",
         "-ngl", "99", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0",
         "-c", str(ctx_val),
     ]
@@ -617,22 +627,45 @@ _SNIPPET_STOP = frozenset({
 })
 
 
+_SNIPPET_STOP_ZH = frozenset({
+    "什么", "时候", "怎么", "怎样", "如何", "可以", "能否", "是否", "多少",
+    "哪个", "哪些", "请问", "一下", "应该", "需要", "我们", "你们", "他们",
+    "现在", "目前", "还是", "就是", "不是", "已经", "有没有", "的话",
+})
+
+
 def _query_focused_snippet(clean: str, query: str, max_chars: int) -> str:
     """Return a `max_chars` window centered on the densest query-term match for long pages.
 
     Short pages (`len(clean) <= max_chars`) are returned completely unchanged.
+    Splits unspaced CJK runs into overlapping bigrams so Chinese natural questions
+    focus accurately on tail sections of long Markdown notes.
     """
     if len(clean) <= max_chars or not query:
         return clean[:max_chars]
-    toks = [t.lower() for t in re.findall(r"[A-Za-z0-9_]{2,}|[\u4e00-\u9fff]{2,}", query)]
-    terms = [t for t in dict.fromkeys(toks) if t not in _SNIPPET_STOP] or toks
+    terms: list[str] = []
+    for tok in re.findall(r"[A-Za-z0-9_]{2,}|[\u4e00-\u9fff]{2,}", query):
+        low_tok = tok.lower()
+        if "\u4e00" <= low_tok[0] <= "\u9fff":
+            if len(low_tok) <= 4 and low_tok not in _SNIPPET_STOP_ZH:
+                terms.append(low_tok)
+            for i in range(len(low_tok) - 1):
+                bg = low_tok[i:i + 2]
+                if bg not in _SNIPPET_STOP_ZH:
+                    terms.append(bg)
+        elif low_tok not in _SNIPPET_STOP:
+            terms.append(low_tok)
+    terms = list(dict.fromkeys(terms))
     if not terms:
         return clean[:max_chars]
     low = clean.lower()
     best_pos, best_score = 0, 0.0
     step = max(60, max_chars // 4)
     limit = max(1, len(clean) - max_chars + 1)
-    for pos in range(0, limit, step):
+    positions = list(range(0, limit, step))
+    if positions[-1] != limit - 1:
+        positions.append(limit - 1)
+    for pos in positions:
         seg = low[pos:pos + max_chars]
         uniq = sum(1 for t in terms if t in seg)
         if uniq == 0:
@@ -643,9 +676,18 @@ def _query_focused_snippet(clean: str, query: str, max_chars: int) -> str:
             best_score, best_pos = sc, pos
     if best_score <= 0.0:
         return clean[:max_chars]
-    start = best_pos
-    if start > 0:
-        sp_idx = clean.rfind(" ", max(0, start - 40), start)
+    # Re-center the window around the matched terms inside the winning span so answers near the edge aren't clipped.
+    win_low = low[best_pos:best_pos + max_chars]
+    hit_starts = [win_low.find(t) for t in terms if t in win_low]
+    if hit_starts:
+        first_h = best_pos + min(hit_starts)
+        last_h = best_pos + max(win_low.rfind(t) + len(t) for t in terms if t in win_low)
+        mid = (first_h + last_h) // 2
+        start = max(0, min(len(clean) - max_chars, mid - max_chars // 2))
+    else:
+        start = best_pos
+    if start > 0 and start < len(clean) - max_chars:
+        sp_idx = clean.rfind(" ", max(0, start - 32), start)
         if sp_idx != -1:
             start = sp_idx + 1
     out = clean[start:start + max_chars]
@@ -681,7 +723,7 @@ def format_passage(vault: Path, rel: str, max_chars: int = MAX_BODY_CHARS, query
     raw = target.read_text(encoding="utf-8", errors="replace")
     fm, body = ri.split_frontmatter(raw)
     status = str(fm.get("status") or "active").strip().lower()
-    is_stale = status in ("superseded", "dead", "archived", "deprecated")
+    is_stale = status in (ri.DEAD_STATUS | {"dead"})
     title = re.sub(r"\s+", " ", str(fm.get("title") or Path(rel).stem)).strip()
     page_date = rerank.page_date(rel, raw) or ""
     if ri.is_secret_page(zones.canon(vault, rel), fm):
@@ -896,7 +938,7 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
                 rel = h.get("rel")
                 if not rel or rel in seen_rels:
                     continue
-                if str(h.get("status") or "").lower() in ("superseded", "dead", "archived", "deprecated"):
+                if str(h.get("status") or "").lower() in (ri.DEAD_STATUS | {"dead"}):
                     continue
                 if _safe_vault_file(vault, rel) is None:
                     continue
@@ -1327,8 +1369,8 @@ def enable_2b(
         print(f"{GATE_2B_MODEL_ID} already online at {url} (profile={profile}, {ms_now:.1f} ms)")
         return 0
 
-    lora_path = Path(lora).expanduser() if lora else fetch_2b()
-    base_path = find_or_fetch_base_2b(base)
+    lora_path = (Path(lora).expanduser() if lora else fetch_2b()).resolve()
+    base_path = find_or_fetch_base_2b(base).resolve()
 
     log_dir = state_file().parent
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -1343,11 +1385,13 @@ def enable_2b(
         host=host,
         ctx=eff_ctx,
         parallel=eff_parallel,
+        relative_lora=True,
     )
     env = {k: v for k, v in os.environ.items() if k.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
     with log_path.open("wb") as log_fh:
         proc = subprocess.Popen(
             cmd,
+            cwd=str(lora_path.parent),
             stdout=log_fh,
             stderr=subprocess.STDOUT,
             start_new_session=True,
@@ -1447,21 +1491,24 @@ def main(argv: list[str] | None = None) -> int:
         base = args.base or (gate_2b_dir() / GATE_2B_BASE_FILENAME)
         if not base.is_file():
             raise SystemExit(f"Base GGUF not found: {base} (run `krouter gate enable-2b` or pass --base)")
+        lora_abs = lora.resolve()
+        base_abs = base.resolve()
         cmd = _build_server_cmd(
             "llama-server",
-            base,
-            lora,
+            base_abs,
+            lora_abs,
             port=args.port,
             scale=args.scale,
             host=args.host,
             ctx=args.ctx if args.ctx is not None else (GATE_2B_CPU_CTX if args.cpu else None),
             parallel=args.parallel if args.parallel is not None else (GATE_2B_CPU_PARALLEL if args.cpu else None),
+            relative_lora=True,
         )
         print("Starting:", " ".join(cmd), flush=True)
         print(f"Set KROUTER_GATE_2B_URL=http://127.0.0.1:{args.port}", flush=True)
         if args.cpu:
             print("Set KROUTER_GATE_2B_PROFILE=cpu", flush=True)
-        return subprocess.call(cmd)
+        return subprocess.call(cmd, cwd=str(lora_abs.parent))
     if args.cmd == "status":
         lora_2b = gate_2b_dir() / GATE_2B_LORA_FILENAME
         base_2b = gate_2b_dir() / GATE_2B_BASE_FILENAME

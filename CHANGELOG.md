@@ -13,6 +13,20 @@ details.
 
 ## Unreleased
 
+## 4.0.2 — 2026-12-31
+
+Audit-hardening, cross-platform Windows/Chinese long-note fixes, and full `KRouter-Gate-2B` training reproducibility release (zero regressions across all registered benchmarks and unit suites).
+
+### Fixed
+- **Chinese & tail-section long-note query focusing (`skill/krouter/scripts/local_gate.py`, `tests/test_local_gate.py`).** Split unspaced CJK queries into overlapping bigrams in `_query_focused_snippet()`, always scan the final tail window, and re-center the 440-char excerpt around the winning term span so long Chinese/English notes (>2,000 chars) whose answer sits at the very end are never clipped or silently dropped to the first 440 chars.
+- **Unified dead-status filtering across retrieval & offline gate (`skill/krouter/scripts/local_gate.py`, `skill/krouter/scripts/multihop.py`).** Replaced hardcoded `{"superseded", "archived", "dead"}` sets with `ri.DEAD_STATUS | {"dead"}` so `retired` and `rejected` notes are filtered identically in both retrieval and `KRouter-Gate-2B` judging.
+- **Windows `--lora-scaled` drive-letter colon guard (`skill/krouter/scripts/local_gate.py`, reported in `#139` by `@ethanfly`).** Launch managed `llama-server` with `cwd=lora_path.parent` and pass only the adapter filename to `--lora-scaled` so Windows paths like `C:\...` never break `llama-server`'s `FNAME:SCALE` parser.
+- **Broader Chinese similar-entity isolation & generic Obsidian rule weighting (`skill/krouter/scripts/recall_index.py`).** Expanded `_ZH_ENTITY_RE` with common Chinese entity nouns and quoted names (`「…」`/`《…》`/`『…』`), removed review-example names from comments, and enabled `tier_of()` to recognize standard rule folders (`rules/`, `decisions/`, `preferences/`, `policies/`, `standards/`, `规则/`, `规范/`, `决策/`, `偏好/`) and frontmatter `type: rule|decision|preference|policy|standard|constraint` out of the box.
+
+### Added & Docs
+- **Full reproducible `KRouter-Gate-2B` training & evaluation kit (`bench/gate_distill/gemma4_gate/`).** Published the exact dataset builder (`build_full_dataset.py`), Module C domain synthesizer (`synth_v3_special.py`), Unsloth QLoRA training script (`train_gemma4_gate.py`), Colab notebook (`colab_train_gemma4_gate.ipynb`), 6-gram leakage audit summary & split SHA-256 digests (`dataset_summary.json`), and local GGUF evaluator (`eval_finetuned_gemma4.py`).
+- **Documentation & comparison sync (`docs/STABILITY.md`, `docs/COMPARE*.md`, `docs/STATUS.md`).** Updated remaining `3.x` / `v3.4.1` references across stability and comparison tables to `v4.0.x` 100%-offline measurements, incorporating independent Linux/Windows/Vulkan reproductions from `#139` and `#144`.
+
 ## 4.0.1 — 2026-12-31
 
 Zero-regression refinement release completing **100%-offline long-session multi-hop/reasoning routing**, **no-GPU / 4 GB VRAM server support**, **vault-confined path security**, **dynamic version-aware flagship selection**, **3-domain atomic nightly fact cards**, and **full 7,053-question external benchmark verification (Sets 78–80)** — with 100%-offline `LoCoMo` (**`81.57%`**) now surpassing the retired cloud Decision Gate (`81.5%`).

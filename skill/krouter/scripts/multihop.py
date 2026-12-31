@@ -207,7 +207,7 @@ def expand_two_hop(
                 rel = item.get("rel")
                 if not rel or rel in seen:
                     continue
-                if str(item.get("status") or "").lower() in ("superseded", "dead", "archived", "deprecated"):
+                if str(item.get("status") or "").lower() in (ri.DEAD_STATUS | {"dead"}):
                     continue
                 if lg._safe_vault_file(vault, rel) is None:
                     continue

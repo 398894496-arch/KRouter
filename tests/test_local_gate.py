@@ -302,6 +302,17 @@ def test_gate_2b_max_chars_server_cmd_and_keyword_fast_path(mini_vault, monkeypa
     assert cmd_small[cmd_small.index("-np") + 1] == "1"
     assert cmd_small[cmd_small.index("--host") + 1] == "0.0.0.0"
 
+    # Windows drive-letter colon guard & relative_lora flag (`#139` Ethan report)
+    cmd_rel = lg._build_server_cmd(
+        "llama-server", Path("/tmp/b.gguf"), Path("/tmp/models/krouter-gate-2b-lora.gguf"), relative_lora=True
+    )
+    assert cmd_rel[cmd_rel.index("--lora-scaled") + 1] == "krouter-gate-2b-lora.gguf:0.65"
+    cmd_win = lg._build_server_cmd(
+        "llama-server", Path("/tmp/b.gguf"), Path(r"C:\Users\dev\.cache\krouter-gate-2b-lora.gguf")
+    )
+    lora_val = cmd_win[cmd_win.index("--lora-scaled") + 1]
+    assert lora_val.count(":") == 1 and lora_val.endswith(":0.65")
+
     # 2. `KROUTER_GATE_2B_MAX_CHARS` trims prompt excerpts for low-latency CPU deployments
     monkeypatch.setenv("KROUTER_GATE_2B_URL", "http://127.0.0.1:18080")
     monkeypatch.setenv("KROUTER_GATE_2B_MAX_CHARS", "120")
@@ -440,3 +451,83 @@ def test_decide_hook_2b_uses_logprobs_threshold(mini_vault, monkeypatch):
     # Candidate [1] prob 0.02 < 0.15 -> stays quiet
     monkeypatch.setattr(lg, "call_gate_2b_probs", lambda url, prompt, max_n, timeout=8.0: ("0", {0: 0.97, 1: 0.02}))
     assert lg.decide_hook_2b(mini_vault, "nice weather today") == []
+
+
+def test_local_gate_filters_all_dead_statuses_including_retired_and_rejected(tmp_path, monkeypatch):
+    """Unified DEAD_STATUS filter: `retired` and `rejected` pages must never be offered to or picked by Gate-2B."""
+    import local_gate as lg
+    import recall_index as ri
+
+    v = tmp_path / "vault"
+    (v / "rules").mkdir(parents=True)
+    (v / "rules" / "retired_db.md").write_text(
+        "---\ntitle: Retired DB Rule\nstatus: retired\n---\nProduction database uses MySQL 5.7.\n",
+        encoding="utf-8",
+    )
+    (v / "rules" / "rejected_db.md").write_text(
+        "---\ntitle: Rejected DB Proposal\nstatus: rejected\n---\nProposal to use MongoDB for billing.\n",
+        encoding="utf-8",
+    )
+    (v / "rules" / "active_db.md").write_text(
+        "---\ntitle: Active DB Rule\nstatus: active\n---\nProduction database uses PostgreSQL 16.\n",
+        encoding="utf-8",
+    )
+    assert ri.tier_of("rules/active_db.md", "active") == "rule"
+    assert ri.tier_of("notes/custom.md", "active", "decision") == "rule"
+    for st in ("superseded", "retired", "rejected", "deprecated", "archived"):
+        p_file = v / "rules" / f"st_{st}.md"
+        p_file.write_text(f"---\ntitle: {st}\nstatus: {st}\n---\nBody.\n", encoding="utf-8")
+        _, is_stale = lg.format_passage(v, f"rules/st_{st}.md")
+        assert is_stale is True, f"status={st} must be marked stale"
+
+    monkeypatch.setattr(lg, "gate_2b_url", lambda: "http://127.0.0.1:18080")
+    prompts: list[str] = []
+
+    def spy(url, prompt, timeout=15.0):
+        prompts.append(prompt)
+        return "1"
+
+    monkeypatch.setattr(lg, "call_gate_2b", spy)
+    res = lg.decide(v, "Which production database do we use?")
+    assert res is not None and res["hits"][0]["rel"] == "rules/active_db.md"
+    cands = prompts[0].split("Candidates:\n", 1)[1]
+    assert "Retired DB Rule" not in cands
+    assert "Rejected DB Proposal" not in cands
+
+
+def test_long_page_tail_answer_e2e_with_local_gate_and_bounded_search(tmp_path, monkeypatch, capsys):
+    """End-to-end check on a >2,000-char page whose answer sits near the very end (not in the first 440 chars)."""
+    import local_gate as lg
+    import route_knowledge as rk
+
+    v = tmp_path / "vault"
+    v.mkdir()
+    filler = "这是大段关于团队例会、迭代排期、测试环境搭建与日常协作流程的背景记录。 " * 60
+    tail_fact = "最终定论：本季度线上告警值班轮值周期改为每周三上午十点交接，值班总负责联系张伟。"
+    (v / "long_policy.md").write_text(
+        f"---\ntitle: 研发协作长手册\nstatus: active\ntype: rule\n---\n{filler}\n\n{tail_fact}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("KROUTER_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("KROUTER_NO_QUERY_LOG", "1")
+    monkeypatch.setenv("KROUTER_SEMANTIC", "0")
+    monkeypatch.setenv("KROUTER_RERANK", "0")
+    monkeypatch.setattr(lg, "gate_2b_url", lambda: "http://127.0.0.1:18080")
+
+    captured: list[str] = []
+
+    def spy_pick(url, prompt, timeout=15.0):
+        captured.append(prompt)
+        return "1"
+
+    monkeypatch.setattr(lg, "call_gate_2b", spy_pick)
+    rk.bounded_search(v, v, v / "none.psv", "search", "线上告警值班轮值周期是什么时候交接？")
+    out = capsys.readouterr().out
+    assert captured and "每周三上午十点交接" in captured[0], "Query-focused window must deliver the tail answer to Gate-2B"
+    assert "long_policy.md" in out
+
+    # Even if Gate-2B outputs 0 on a long doc, Route A downgrades to `related` and keeps `host_judge:` passages
+    monkeypatch.setattr(lg, "call_gate_2b", lambda url, prompt, timeout=15.0: "0")
+    rk.bounded_search(v, v, v / "none.psv", "search", "线上告警值班轮值周期是什么时候交接？")
+    out2 = capsys.readouterr().out
+    assert "recall_confidence: related" in out2 and "host_judge:" in out2

@@ -1,16 +1,17 @@
 # KRouter Obsidian architecture
 
 <!-- krouter-status:start (source: docs/STATUS.md; run scripts/sync_status.py) -->
-> **Current status of `main` (latest release v4.0.0, 2026-12-30).** One-line installs get the latest release;
+> **Current status of `main` (latest release v4.0.2, 2026-12-31).** One-line installs get the latest release;
 > anything under "Unreleased" in CHANGELOG.md is on `main` only. Concise agent evaluation card:
 > [`docs/FOR-AGENTS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/FOR-AGENTS.md) ·
 > Full tables & negative runs: [`docs/NUMBERS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.md).
-> - **Single 100%-offline architecture (`v4.0.0`, 0 API keys, 0 write-time LLM tokens):** Plain Markdown in Git +
+> - **Single 100%-offline architecture (`v4.0.2`, 0 API keys, 0 write-time LLM tokens):** Plain Markdown in Git +
 >   SQLite FTS5 + vault link graph + local semantic recall (`krouter semantic setup`) + managed loopback
->   **`KRouter-Gate-2B`** (`krouter gate enable-2b`, `google/gemma-4-E2B-it` + `92 MB` Apache-2.0 LoRA GGUF,
->   WiSE-FT `scale=0.65`, `0` outbound bytes). v4.0 retires the legacy cloud Decision Gate tier from default paths,
->   adds Chinese/English similar-entity isolation, and hides `status: superseded` rule bodies by default on current-rule
->   lookups (`ask_reader.py`, `route_knowledge.py`).
+>   **`KRouter-Gate-2B`** (`krouter gate enable-2b`, or `--cpu` compact mode for no-GPU servers / `--ctx 2048 --parallel 1`
+>   for 4 GB GPUs; `google/gemma-4-E2B-it` + `92 MB` Apache-2.0 LoRA GGUF, WiSE-FT `scale=0.65`, `0` outbound bytes;
+>   full training/eval scripts in `bench/gate_distill/gemma4_gate/`). v4.0.2 adds Chinese/tail-centered long-note focusing,
+>   unified `DEAD_STATUS` filtering, Windows `--lora-scaled` colon guard, generic Obsidian rule-folder weighting, adaptive
+>   Wide-8 multi-hop/reasoning long-doc routing (`multihop.py`), 3-domain atomic nightly fact cards, and vault-confined path guards.
 > - **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1, Sets 73, 75 & 77):**
 >   **Primary v4.0 offline engine (`KRouter-Gate-2B`, 0 API keys, Set 73 — 5/5 pre-registered bars PASS):**
 >   **`96.0%` end-to-end (`192/200`; `95.5%` / `191/200` raw harness, `+18.0 pp` vs un-finetuned base `155/200 = 77.5%`)**,
@@ -23,17 +24,20 @@
 >   **`basic-memory 1.1.0`** (`75.0%` wrong default hybrid, `0/80` refused, `50/120` right; `--mode semantic` `67.5%` wrong,
 >   `65/120` right, Set 75). *(2026-10-14 stored archive baselines: default claude-mem 64% [`13.39.0`] and
 >   basic-memory 78% [`0.23.2`], 72 and 45 right.)*
-> - **v4.0 entity isolation, offline hook, paraphrases & real traffic (Sets 74, 76 & 77, all 100% offline):**
+> - **v4.0.2 entity isolation, offline hook, 7,053-Q external suite & real traffic (Sets 74, 76–80, all 100% offline retrieval):**
 >   **Similar-entity isolation & superseded-body hiding (`bench/entity_isolation`, 20 zh/en Q, Set 77):** `KRouter-Gate-2B`
->   **`19/20 (95.0%)`**, **`7/7 (100%)`** cross-entity refusals, **`0` wrong**, **`0` superseded body leaks** (lexical core
->   also `19/20`, `13/13` answerable, `0` leaked). **Per-message offline hook (`set45held`, 120 spoken msgs, Set 76):**
->   **`37/48`** mentions (ZH `22/24`, unnamed `30/41`), **`22/24`** changed (**ZH `12/12 = 100%`**), **`0` old**, ZH `0` wrong,
->   **`0.65 s`** median (7.5× faster than Set 60 local reranker; EN `15/24`, `5` wrong, `5/48` quiet-loud). **Offline paraphrase
->   probe (`bench/paraphrase_probe`, 24 Q):** local semantic Top-5 **`22/24`** (`0/4` stale > live, cross-lingual `4/4`) →
->   `KRouter-Gate-2B` strict Top-1 **`20/24` (`0` wrong)** *(extended assoc pool `23/24`, `0` wrong)*. **Fresh real-traffic
->   blind eval (Set 74, 60 queries, X/Y/Z blind judge):** **`1.45 / 2.00`** (`36/60` direct `2` = 2× raw BM25) vs raw BM25
->   **`1.15`** (**`+0.30`**, 95% CI **`[+0.033, +0.550]`**, statistically significant win) and superseded-filtered BM25 `1.18`.
-> - **Verification, historical archive & stability:** 4 external evaluators across Windows (`#125`) & macOS (`#139`);
+>   **`19/20 (95.0%)`**, **`7/7 (100%)`** cross-entity refusals, **`0` wrong**, **`0` superseded body leaks** (same on `--cpu`
+>   compact mode; lexical core `19/20`, `13/13` answerable, `0` leaked). **Per-message offline hook (`set45held`, 120 spoken msgs, Sets 76 & 78):**
+>   **`37/48`** mentions (ZH `22/24`, unnamed `30/41`), **`23/24 (95.8%)`** changed (**ZH `12/12 = 100%`**, EN `11/12` — surpassing
+>   cloud Set 64's `22/24`), **`quiet-loud 2/48`** (EN `0/24`), **`wrong 3`** (ZH `0`, `0` old), **`0.65 s`** median.
+>   **Full 7,053-Q external long-chat suite (Sets 78–80, 100%-offline Gate-2B Route A + Wide-8 multi-hop routing, `0` write tokens):**
+>   **`LoCoMo` (1,986 Q): `81.57% (1,620/1,986)`** (Cat 1 `50.0%`, Cat 3 `58.3%`, Cat 5 adversarial `96.64%` — **surpassing
+>   legacy cloud Set 66's `81.5%`**); **`LongMemEval-S` (500 Q): `87.8%`** (`_abs 100%`, `knowledge-update 98.7%`);
+>   **`HaluMem-Medium` (3,467 Q): `64.21%` C / `15.34%` H** (`Memory Boundary 96.14%`, `Memory Conflict 3.51%` H);
+>   **`BEAM-100K/1M` (1,100 Q): `57.06%` / `47.88%`** (`abstention 100% / 95.0%`). **Fresh real-traffic blind eval (Set 74 & 78, 60 Q):**
+>   **`1.45 / 2.00`** vs raw BM25 **`1.15`** (**`+0.30`**, 95% CI **`[+0.033, +0.550]`**, statistically significant win; Route A cuts `0`-score failures from `23.3%` to `6.7%`).
+> - **Verification, historical archive & stability:** Independent reproductions across Linux, Windows & macOS (`#125`, `#139`, `#144`),
+>   including offline `KRouter-Gate-2B` on Debian WSL2, CentOS 7.9 CPU, Windows CPU & Vulkan;
 >   archived v3.x cloud Decision Gate runs (`LongMemEval S`, `LoCoMo`, `BEAM-100K/1M`, `HaluMem-Medium`, Sets 59–70) live
 >   in [`docs/NUMBERS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.md) and
 >   [`HELDOUT.md`](https://github.com/krouter-memory/KRouter/blob/main/bench/memory_honesty/HELDOUT.md). One-command offline

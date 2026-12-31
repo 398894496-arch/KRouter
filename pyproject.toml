@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "krouter-memory"
-version = "4.0.1"
+version = "4.0.2"
 description = "100%-offline, zero-LLM-ingest plain-Markdown memory & MCP server for coding agents: cites source pages, supersedes stale rules, refuses when absent via KRouter-Gate-2B (zero API keys)."
 readme = "README.md"
 license = {text = "MIT"}

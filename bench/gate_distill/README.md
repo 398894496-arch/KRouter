@@ -1,3 +1,5 @@
+> **Current v4.0+ production model (`KRouter-Gate-2B`, `google/gemma-4-E2B-it` LoRA):** see [**`gemma4_gate/`**](gemma4_gate/README.md) for the complete reproducible dataset builder, 6-gram leakage firewall, Unsloth QLoRA training script, Colab notebook, SHA-256 digests, and local GGUF evaluator. The files in this parent directory belong to the earlier Set 71–72 `krouter-gate-m3` (`568M` ONNX) experiment kept for historical reproducibility.
+
 # `krouter-gate-m3` — Distilled Offline Refusal & Paraphrase Gate
 
 Distills `gemini-decision-2`'s calibrated refusal and paraphrase judgment into **`BAAI/bge-reranker-v2-m3`** (568M, Apache-2.0), exporting a drop-in **~544 MB `int8` ONNX** model that runs 100% locally on CPU (`~315 ms` p50, zero API keys, zero new runtime beyond existing `onnxruntime`).

@@ -206,12 +206,33 @@ def card_triggers(vault: Path | None) -> dict[str, list[dict]]:
     return load_cards(vault)
 
 
-def tier_of(rel: str, status: str) -> str:
+GENERIC_RULE_PREFIXES = (
+    "rules/",
+    "decisions/",
+    "preferences/",
+    "policies/",
+    "standards/",
+    "规则/",
+    "规范/",
+    "决策/",
+    "偏好/",
+)
+RULE_FRONTMATTER_TYPES = frozenset({"rule", "decision", "preference", "policy", "standard", "constraint"})
+
+
+def tier_of(rel: str, status: str, page_type: str = "") -> str:
     if status in DEAD_STATUS or status == "generated":
         return "dead"
     if rel.startswith(TOPIC_PREFIX):
         return "topic"
-    if rel in RULE_FILES or rel.startswith(RULE_PREFIXES) or ("协作/" in rel and rel.startswith("90 系统文件/")):
+    low = rel.lower()
+    if (
+        rel in RULE_FILES
+        or rel.startswith(RULE_PREFIXES)
+        or low.startswith(GENERIC_RULE_PREFIXES)
+        or ("协作/" in rel and rel.startswith("90 系统文件/"))
+        or (page_type or "").strip().lower() in RULE_FRONTMATTER_TYPES
+    ):
         return "rule"
     if rel.startswith("05 时间日志/"):
         return "log"
@@ -376,7 +397,7 @@ def refresh(vault: Path, con: sqlite3.Connection, only=None) -> dict[str, int]:
                 " ".join(tokens(trig)),
                 " ".join(tokens(dirs + "\n" + body)),
                 " ".join(unigrams(title + " " + trig + " " + body)),
-                tier_of(zones.canon(vault, rel), status),
+                tier_of(zones.canon(vault, rel), status, str(meta.get("type") or "")),
                 status,
                 how,
                 compact(title + "|" + path.stem + "|" + meta.get("topic_terms", "")),
@@ -680,8 +701,9 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
 
 
 _ZH_ENTITY_RE = re.compile(
-    r"([\u4e00-\u9fff]{2,6}?)(?:项目|系统|服务|模块|团队|小组|部门|平台|仓库|集群|产品|客户|账号|频道|应用|插件|基地|分部)"
+    r"([\u4e00-\u9fff]{2,6}?)(?:项目|系统|服务|模块|团队|小组|部门|平台|仓库|集群|产品|客户|账号|频道|应用|插件|基地|分部|方案|工具|接口|环境|数据库|分支|策略|版本|计划|任务|活动|门店|园区|模型|引擎|工作流|渠道)"
 )
+_ZH_QUOTED_ENTITY_RE = re.compile(r"(?:「([\u4e00-\u9fffA-Za-z0-9_-]{2,12})」|《([\u4e00-\u9fffA-Za-z0-9_-]{2,12})》|『([\u4e00-\u9fffA-Za-z0-9_-]{2,12})』)")
 _ZH_ENTITY_STOP_PREFIX = frozenset({
     "这个", "那个", "某个", "哪个", "哪些", "所有", "全部", "每个", "当前", "现在", "最新", "原有", "原来",
     "以前", "之前", "旧版", "新版", "线上", "线下", "本地", "云端", "默认", "我们", "你们", "他们", "自己",
@@ -705,9 +727,11 @@ def explicit_entity_terms(query: str, df: dict[str, int], n_docs: int) -> list[s
     and are selective enough to identify one specific project/service/entity rather than the whole vault."""
     max_df = max(4, int(n_docs * 0.25))
     out: list[str] = []
-    # 1. Explicit Chinese entity heads before entity nouns (`白鹭项目` -> `白鹭`, `青鹭项目` -> `青鹭`)
-    for m in _ZH_ENTITY_RE.finditer(unicodedata.normalize("NFKC", query or "")):
-        head = m.group(1)
+    # 1. Explicit Chinese entity heads before generic entity-type nouns or inside CJK quotes
+    norm_q = unicodedata.normalize("NFKC", query or "")
+    zh_heads = [m.group(1) for m in _ZH_ENTITY_RE.finditer(norm_q)]
+    zh_heads += [next(g for g in m.groups() if g) for m in _ZH_QUOTED_ENTITY_RE.finditer(norm_q)]
+    for head in zh_heads:
         if not head or head in _ZH_ENTITY_STOP_PREFIX or any(c in FUNCTION_CHARS for c in head):
             continue
         bgs = [head[i : i + 2] for i in range(len(head) - 1)]
