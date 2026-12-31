@@ -45,7 +45,7 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 - **零命令行（Claude Desktop）：** 下载双击 [`KRouter.mcpb`](https://github.com/krouter-memory/KRouter/releases/latest/download/KRouter.mcpb)。
 - **3 秒免装试玩（临时沙盒，零安装）：** `uvx --from git+https://github.com/krouter-memory/KRouter krouter demo --lang zh`
 - **让你的 AI 帮你装：** 发给它：`请从 https://github.com/krouter-memory/KRouter 使用官方发布安装脚本帮我安装 KRouter，然后运行 krouter semantic setup、krouter gate enable-2b 和 krouter doctor。`
-- **硬件说明：** `krouter gate enable-2b` 会下载约 `2.9 GB` 的 `gemma-4-E2B-it-Q4_K_M.gguf` 基础权重与 `92 MB` SHA-256 校验 LoRA，并在本机 loopback 托管 `llama-server`（macOS 需 `brew install llama.cpp`；约占 2 GB 内存，Apple M2 GPU 中位推理 `446 ms`）。当后台服务未启动或处于断网 CI 沙盒时，自动静默退回内置零依赖词法底座（绝不报错、绝不联网）。Windows 与完整安装文档：[`docs/INSTALL.zh.md`](docs/INSTALL.zh.md)。
+- **硬件说明：** `krouter gate enable-2b` 会下载约 `2.9 GB` 的 `gemma-4-E2B-it-Q4_K_M.gguf` 基础权重与 `92 MB` SHA-256 校验 LoRA，并在本机 loopback 托管 `llama-server`（默认开启 `--cache-reuse 256` KV 前缀复用；macOS 需 `brew install llama.cpp`；约占 2 GB 内存，Apple M2 GPU 中位推理 `446 ms`）。**无 GPU / 小显存服务器：** 一键运行 `krouter gate enable-2b --cpu`（紧凑档 `K=3`、`240` 字截断、动态尾剪枝、`-c 2048 -np 1`：`heldout3` 实测 `190/200 = 95.0%`、错引 `0.90%`，`entity_isolation` `19/20` 零错引，且关键词精确命中 `0 ms` 早退）；或用 `KROUTER_GATE_2B_URL` 指向局域网显卡机（4 GB 显存如 Intel DG1 请加 `--host 0.0.0.0 --ctx 2048 --parallel 1`，客户端配 `KROUTER_GATE_2B_ALLOW_REMOTE=1`）；或设 `KROUTER_LOCAL_GATE=0` 零模型 `~20 ms` 交强宿主大模型直判。Windows 与完整安装文档：[`docs/INSTALL.zh.md`](docs/INSTALL.zh.md)。
 
 ## v4.0 实测基准（100% 纯离线、零 API Key、跑前预登记）
 

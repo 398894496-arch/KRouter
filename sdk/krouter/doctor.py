@@ -283,6 +283,13 @@ def run(vault_arg: str | None = None) -> int:
                 rows.append(("note", "KRouter-Gate-2B: models cached but daemon stopped. Start: krouter gate enable-2b"))
             else:
                 rows.append(("note", "KRouter-Gate-2B: not started (100% offline refusal & paraphrase gate). Enable: krouter gate enable-2b"))
+            rows.append((
+                "note",
+                "KRouter-Gate-2B hardware options: no-GPU server -> krouter gate enable-2b --cpu (compact K=3/240c), "
+                "or point KROUTER_GATE_2B_URL at a LAN GPU box (with KROUTER_GATE_2B_ALLOW_REMOTE=1), "
+                "or set KROUTER_LOCAL_GATE=0 for host-LLM judging; "
+                "4 GB GPU (e.g. Intel DG1) -> krouter gate enable-2b --ctx 2048 --parallel 1",
+            ))
     except Exception:  # noqa: BLE001
         pass
     zh = vault is not None and vault.is_dir() and zones.lang(vault) == "zh"  # 中文名字的库：结论用中文说
@@ -361,6 +368,12 @@ ZH = [
      r"KRouter-Gate-2B：本地模型已缓存但服务未启动。启动：\1"),
     (r"^KRouter-Gate-2B: not started \(100% offline refusal & paraphrase gate\)\. Enable: (.+)$",
      r"KRouter-Gate-2B：尚未启动（100% 纯离线拒答与改写裁判）。一键启用：\1"),
+    (r"^KRouter-Gate-2B hardware options: no-GPU server -> krouter gate enable-2b --cpu \(compact K=3/240c\), "
+     r"or point KROUTER_GATE_2B_URL at a LAN GPU box \(with KROUTER_GATE_2B_ALLOW_REMOTE=1\), "
+     r"or set KROUTER_LOCAL_GATE=0 for host-LLM judging; 4 GB GPU \(e\.g\. Intel DG1\) -> (.+)$",
+     r"KRouter-Gate-2B 硬件选型：无 GPU 服务器可直接用 krouter gate enable-2b --cpu（紧凑档 K=3/240字），"
+     r"或把 KROUTER_GATE_2B_URL 指向局域网带显卡的机器（配 KROUTER_GATE_2B_ALLOW_REMOTE=1），也可设 KROUTER_LOCAL_GATE=0 交宿主大模型直判；"
+     r"4 GB 小显存卡（如 Intel DG1）请用 \1"),
 ]
 
 

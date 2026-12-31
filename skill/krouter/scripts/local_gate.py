@@ -56,6 +56,11 @@ GATE_2B_SCALE = 0.65
 GATE_2B_TIMEOUT = 15.0
 GATE_2B_HOOK_TIMEOUT = 8.0
 GATE_2B_MAX_BODY_CHARS = 440
+GATE_2B_CPU_K = 3
+GATE_2B_CPU_MAX_CHARS = 240
+GATE_2B_CPU_CTX = 2048
+GATE_2B_CPU_PARALLEL = 1
+GATE_2B_CPU_PRUNE_RATIO = 0.35
 
 # Legacy ONNX constants retained solely for backward-compatible test/API imports
 MODEL_ID = "krouter-gate-m3-v2-wise50"
@@ -126,6 +131,8 @@ NOTE = {
     "none": "local_gate: {model} scored {n} pages (best={score:.2f}) and found none answering the question",
     "picked_2b": "local_gate: {model} judged {n} active page(s) and kept {kept} relevant page(s)",
     "none_2b": "local_gate: {model} judged {n} active page(s) and found none answering the question",
+    "related_2b": "local_gate: {model} saw no single-snippet answer across {n} long-page candidate(s); downgraded to related (top {kept} for host verification)",
+    "fast_2b": "local_gate: fast-path skipped {model} (exact keyword/title match across {n} active page(s), kept {kept})",
 }
 
 _STATE: dict = {}
@@ -344,6 +351,179 @@ def _int_env(name: str, default: int) -> int:
         return default
 
 
+def _gate_2b_profile() -> str:
+    """Active hardware profile: `'cpu'` (compact K=3, 240 chars, weak-tail prune) or `'default'`."""
+    env_p = os.environ.get("KROUTER_GATE_2B_PROFILE", "").strip().lower()
+    if env_p in ("cpu", "compact"):
+        return "cpu"
+    if env_p in ("default", "gpu", "full"):
+        return "default"
+    st = _read_managed_state()
+    st_profile = str(st.get("profile") or "").strip().lower()
+    if st_profile == "cpu":
+        raw_url = os.environ.get(GATE_2B_URL_ENV, "").strip().rstrip("/")
+        st_url = str(st.get("url") or "").strip().rstrip("/")
+        if not raw_url or raw_url == st_url:
+            return "cpu"
+    return "default"
+
+
+def _gate_2b_k() -> int:
+    """Candidate count sent to `KRouter-Gate-2B` (default 5; 3 in `--cpu` profile; overridable via `KROUTER_LOCAL_GATE_K`)."""
+    default_k = GATE_2B_CPU_K if _gate_2b_profile() == "cpu" else K
+    return min(10, _int_env("KROUTER_LOCAL_GATE_K", default_k))
+
+
+def _gate_2b_max_chars() -> int:
+    """Max snippet chars per candidate passed to `KRouter-Gate-2B` (`KROUTER_GATE_2B_MAX_CHARS`, default 440; 240 in `--cpu`)."""
+    default_chars = GATE_2B_CPU_MAX_CHARS if _gate_2b_profile() == "cpu" else GATE_2B_MAX_BODY_CHARS
+    return max(80, min(2000, _int_env("KROUTER_GATE_2B_MAX_CHARS", default_chars)))
+
+
+def _gate_2b_prune_ratio() -> float:
+    """Relative BM25 tail-pruning floor (`KROUTER_GATE_2B_PRUNE_RATIO`, default 0.0; 0.35 in `--cpu` profile)."""
+    raw = os.environ.get("KROUTER_GATE_2B_PRUNE_RATIO", "").strip()
+    if raw:
+        try:
+            return max(0.0, min(0.95, float(raw)))
+        except ValueError:
+            return 0.0
+    return GATE_2B_CPU_PRUNE_RATIO if _gate_2b_profile() == "cpu" else 0.0
+
+
+def _prune_weak_tail(
+    live_items: list[tuple[dict, str, int]],
+    res: dict,
+) -> list[tuple[dict, str, int]]:
+    """Drop low-scoring lexical tail candidates (index >= 2) to trim CPU prefill tokens without hurting top-2 or semantic/assoc leads."""
+    ratio = _gate_2b_prune_ratio()
+    if ratio <= 0.0 or len(live_items) <= 2:
+        return live_items
+    s1 = float(live_items[0][0].get("score") or 0.0)
+    if s1 <= 0.0:
+        return live_items
+    floor = s1 * ratio
+    assoc_rels = {a.get("rel") for a in (res.get("assoc") or ()) if a.get("rel")}
+    kept = list(live_items[:2])
+    for item in live_items[2:]:
+        h = item[0]
+        rel = h.get("rel")
+        if rel in assoc_rels or h.get("semantic") or h.get("from_semantic") or h.get("source") == "semantic":
+            kept.append(item)
+            continue
+        sc = float(h.get("score") or 0.0)
+        if sc <= 0.0 or sc >= floor:
+            kept.append(item)
+    return kept
+
+
+def _gate_2b_ctx(override: int | None = None) -> int:
+    """Context window for `llama-server` (`KROUTER_GATE_2B_CTX`, default 4096; set 2048 for 4 GB GPUs)."""
+    val = override if override is not None else _int_env("KROUTER_GATE_2B_CTX", 4096)
+    return max(1024, min(16384, int(val)))
+
+
+def _gate_2b_cache_reuse() -> int:
+    """KV prefix cache reuse threshold in tokens (`KROUTER_GATE_2B_CACHE_REUSE`, default 256; 0 disables)."""
+    raw = os.environ.get("KROUTER_GATE_2B_CACHE_REUSE", "").strip()
+    if not raw:
+        return 256
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return 256
+
+
+def _gate_2b_parallel(override: int | None = None) -> int | None:
+    """Optional `llama-server -np` slot count (`KROUTER_GATE_2B_PARALLEL`; set 1 for 4 GB GPUs / Vulkan)."""
+    if override is not None:
+        return max(1, int(override))
+    raw = os.environ.get("KROUTER_GATE_2B_PARALLEL", "").strip()
+    if not raw:
+        return None
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return None
+
+
+def _fast_path_keyword_pick(
+    q_clean: str,
+    live_items: list[tuple[dict, str, int]],
+    res: dict,
+) -> dict | None:
+    """Safe zero-latency fast path for terse keyword lookups with an unambiguous active title/BM25 winner.
+
+    Only called when `is_keyword_query(q_clean)` is True (never for natural-language questions), preserving
+    100% strict refusal on QA benchmarks (`heldout3`, `entity_isolation`, `LongMemEval`, etc.).
+    """
+    if os.environ.get("KROUTER_GATE_2B_FAST_PATH", "1").strip().lower() in ("0", "off", "false", "no"):
+        return None
+    if not live_items:
+        return None
+    q_terms = list(dict.fromkeys(re.findall(r"[a-z0-9_]{2,}|[\u4e00-\u9fff]{2,}", q_clean.lower())))
+    if not q_terms:
+        return None
+
+    def _title_hay(hit: dict) -> str:
+        rel = hit.get("rel") or ""
+        return f"{hit.get('title') or ''} {Path(rel).stem}".lower()
+
+    top1_hit = live_items[0][0]
+    top1_hay = _title_hay(top1_hit)
+    top1_all = all(t in top1_hay for t in q_terms)
+    top2_all = len(live_items) > 1 and all(t in _title_hay(live_items[1][0]) for t in q_terms)
+
+    # 1. Unique full-term title/filename match
+    if top1_all and not top2_all:
+        return top1_hit
+
+    # 2. Dominant BM25 lead with title overlap and strong-term support
+    if len(q_clean.strip()) >= 3 and (res.get("strong") or 0) >= 1 and any(t in top1_hay for t in q_terms):
+        s1 = float(top1_hit.get("score") or 0.0)
+        if len(live_items) == 1 and s1 > 0.0:
+            return top1_hit
+        if len(live_items) > 1 and not top2_all:
+            s2 = float(live_items[1][0].get("score") or 0.0)
+            if s1 > 0.0 and s1 >= 2.2 * max(s2, 1e-6):
+                return top1_hit
+    return None
+
+
+def _build_server_cmd(
+    server_bin: str,
+    base_path: Path,
+    lora_path: Path,
+    *,
+    port: int = GATE_2B_DEFAULT_PORT,
+    scale: float = GATE_2B_SCALE,
+    host: str | None = None,
+    ctx: int | None = None,
+    parallel: int | None = None,
+) -> list[str]:
+    """Construct the `llama-server` command for `KRouter-Gate-2B`."""
+    bind_host = (host or os.environ.get("KROUTER_GATE_2B_HOST", "").strip() or "127.0.0.1")
+    ctx_val = _gate_2b_ctx(ctx)
+    reuse = _gate_2b_cache_reuse()
+    np_val = _gate_2b_parallel(parallel)
+    cmd = [
+        server_bin,
+        "-m", str(base_path),
+        "--lora-scaled", f"{lora_path}:{scale}",
+        "-ngl", "99", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0",
+        "-c", str(ctx_val),
+    ]
+    if reuse > 0:
+        cmd.extend(["--cache-reuse", str(reuse)])
+    if np_val is not None:
+        cmd.extend(["-np", str(np_val)])
+    cmd.extend([
+        "--reasoning", "off",
+        "--host", bind_host, "--port", str(port),
+    ])
+    return cmd
+
+
 def _float_env(name: str, default: float) -> float:
     raw = os.environ.get(name, "").strip()
     if not raw:
@@ -427,7 +607,51 @@ def score_pairs(pairs: list[tuple[str, str]]) -> list[float]:
     return [float(r) for r in results]
 
 
-def format_passage(vault: Path, rel: str, max_chars: int = MAX_BODY_CHARS) -> tuple[str, bool]:
+_SNIPPET_STOP = frozenset({
+    "what", "when", "where", "which", "who", "whom", "whose", "why", "how",
+    "did", "does", "do", "was", "were", "are", "is", "the", "and", "for",
+    "with", "that", "this", "from", "have", "has", "had", "you", "your",
+    "our", "their", "about", "into", "last", "many", "much", "name", "type",
+    "kind", "can", "could", "would", "should", "will", "not", "been", "being",
+})
+
+
+def _query_focused_snippet(clean: str, query: str, max_chars: int) -> str:
+    """Return a `max_chars` window centered on the densest query-term match for long pages.
+
+    Short pages (`len(clean) <= max_chars`) are returned completely unchanged.
+    """
+    if len(clean) <= max_chars or not query:
+        return clean[:max_chars]
+    toks = [t.lower() for t in re.findall(r"[A-Za-z0-9_]{2,}|[\u4e00-\u9fff]{2,}", query)]
+    terms = [t for t in dict.fromkeys(toks) if t not in _SNIPPET_STOP] or toks
+    if not terms:
+        return clean[:max_chars]
+    low = clean.lower()
+    best_pos, best_score = 0, 0.0
+    step = max(60, max_chars // 4)
+    limit = max(1, len(clean) - max_chars + 1)
+    for pos in range(0, limit, step):
+        seg = low[pos:pos + max_chars]
+        uniq = sum(1 for t in terms if t in seg)
+        if uniq == 0:
+            continue
+        cnt = sum(min(3, seg.count(t)) for t in terms)
+        sc = uniq * 3.0 + cnt * 0.5
+        if sc > best_score:
+            best_score, best_pos = sc, pos
+    if best_score <= 0.0:
+        return clean[:max_chars]
+    start = best_pos
+    if start > 0:
+        sp_idx = clean.rfind(" ", max(0, start - 40), start)
+        if sp_idx != -1:
+            start = sp_idx + 1
+    out = clean[start:start + max_chars]
+    return ("..." + out) if start > 0 else out
+
+
+def format_passage(vault: Path, rel: str, max_chars: int = MAX_BODY_CHARS, query: str = "") -> tuple[str, bool]:
     """Format one vault page as `[status] [Date: YYYY-MM-DD] <title>: <body>` (redacted, secret-safe)."""
     import recall_index as ri
     import rerank
@@ -442,7 +666,8 @@ def format_passage(vault: Path, rel: str, max_chars: int = MAX_BODY_CHARS) -> tu
     if ri.is_secret_page(zones.canon(vault, rel), fm):
         text = SECRET
     else:
-        text = " ".join(ri.redact(body.strip()).split())[:max_chars]
+        clean = " ".join(ri.redact(body.strip()).split())
+        text = _query_focused_snippet(clean, query, max_chars)
     head = f"[{status}] [Date: {page_date}] {title}: " if page_date else f"[{status}] {title}: "
     return head + text, is_stale
 
@@ -507,7 +732,7 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
     import recall_index as ri
     import rerank
 
-    k = min(10, _int_env("KROUTER_LOCAL_GATE_K", K))
+    k = _gate_2b_k()
     try:
         timeout = max(0.5, float(os.environ.get("KROUTER_GATE_2B_TIMEOUT", "") or GATE_2B_TIMEOUT))
     except ValueError:
@@ -520,15 +745,21 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
             res = ri.recall(vault, query, scope, limit=max(k, ri.PAGES), gate=False, assoc=True)
     hits = collect_candidates(res, k)
 
-    live_items: list[tuple[dict, str]] = []
+    q_clean = ri.redact(query.strip())
+    max_chars = _gate_2b_max_chars()
+    live_items: list[tuple[dict, str, int]] = []
     for h in hits:
         rel = h.get("rel")
         if not rel or not (vault / rel).is_file():
             continue
-        passage, is_stale = format_passage(vault, rel, max_chars=GATE_2B_MAX_BODY_CHARS)
+        passage, is_stale = format_passage(vault, rel, max_chars=max_chars, query=q_clean)
         if is_stale:
             continue
-        live_items.append((h, passage))
+        try:
+            body_len = (vault / rel).stat().st_size
+        except OSError:
+            body_len = len(passage)
+        live_items.append((h, passage, body_len))
 
     if not live_items:
         return {
@@ -542,9 +773,26 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
             "judge_note": NOTE["none_2b"].format(model=GATE_2B_MODEL_ID, n=0),
         }
 
-    q_clean = ri.redact(query.strip())
+    live_items = _prune_weak_tail(live_items, res)
     keyword_mode = is_keyword_query(q_clean)
-    cand_block = "\n".join(f"[{i}] {txt}" for i, (_, txt) in enumerate(live_items, 1))
+    if keyword_mode:
+        fast_picked = _fast_path_keyword_pick(q_clean, live_items, res)
+        if fast_picked is not None:
+            selected = [fast_picked] + [h for h, _, _ in live_items if h is not fast_picked][:2]
+            return {
+                **res,
+                "hits": selected,
+                "more": [],
+                "assoc": [],
+                "conflict": [],
+                "confidence": "high",
+                "judged": "picked",
+                "local_gate_backend": GATE_2B_MODEL_ID,
+                "judge_note": NOTE["fast_2b"].format(
+                    model=GATE_2B_MODEL_ID, n=len(live_items), kept=len(selected)
+                ),
+            }
+    cand_block = "\n".join(f"[{i}] {txt}" for i, (_, txt, _) in enumerate(live_items, 1))
     tmpl = GATE_2B_KEYWORD_PROMPT if keyword_mode else GATE_2B_LISTWISE_PROMPT
     prompt = tmpl.format(n=len(live_items), q=q_clean, cands=cand_block)
 
@@ -554,7 +802,26 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
         return None
 
     choice = parse_gate_2b_choice(raw_out, len(live_items))
+    long_doc_bytes = max(400, _int_env("KROUTER_GATE_2B_LONG_DOC_BYTES", 1200))
+    long_pages = max(1, _int_env("KROUTER_GATE_2B_LONG_PAGES", 5))
+    strict_long = os.environ.get("KROUTER_GATE_2B_STRICT_LONG", "").strip().lower() in ("1", "true", "on", "yes")
     if choice == 0:
+        has_long_top = any(bl >= long_doc_bytes for _, _, bl in live_items[:3])
+        if has_long_top and not strict_long:
+            soft_hits = [h for h, _, _ in live_items[:long_pages]]
+            return {
+                **res,
+                "hits": soft_hits,
+                "more": [],
+                "assoc": [],
+                "conflict": [],
+                "confidence": "related",
+                "judged": "related",
+                "local_gate_backend": GATE_2B_MODEL_ID,
+                "judge_note": NOTE["related_2b"].format(
+                    model=GATE_2B_MODEL_ID, n=len(live_items), kept=len(soft_hits)
+                ),
+            }
         return {
             **res,
             "hits": [],
@@ -566,9 +833,11 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
             "judge_note": NOTE["none_2b"].format(model=GATE_2B_MODEL_ID, n=len(live_items)),
         }
 
-    picked = live_items[choice - 1][0]
+    picked, _, picked_len = live_items[choice - 1]
     if keyword_mode:
-        selected = [picked] + [h for h, _ in live_items if h is not picked][:2]
+        selected = [picked] + [h for h, _, _ in live_items if h is not picked][:2]
+    elif picked_len >= long_doc_bytes and long_pages > 1:
+        selected = [picked] + [h for h, _, _ in live_items if h is not picked][: long_pages - 1]
     else:
         selected = [picked]
     return {
@@ -605,17 +874,23 @@ def decide_hook_2b(vault: Path, text: str, today=None) -> list[dict] | None:
     said = recollect.prose(text)
     if not said or len(said.strip()) < 4:
         return []
-    k = min(K, recollect.JUDGE_K)
-    cands = recollect.candidates(vault, said, set(), k, today)
-    if not cands:
+    k = min(_gate_2b_k(), recollect.JUDGE_K)
+    cands_pool = recollect.candidates(vault, said, set(), max(10, k * 2), today)
+    if not cands_pool:
         return []
+    # Prefer same-language candidates to fill the top-k slots (falls back to cross-lingual if fewer than k)
+    q_has_zh = bool(re.search(r"[\u4e00-\u9fff]", said))
+    same_lang = [c for c in cands_pool if bool(re.search(r"[\u4e00-\u9fff]", (c.get("title") or "") + " " + (c.get("real") or ""))) == q_has_zh]
+    other_lang = [c for c in cands_pool if c not in same_lang]
+    cands = (same_lang + other_lang)[:k]
 
+    max_chars = _gate_2b_max_chars()
     live_cands: list[tuple[dict, str]] = []
     for c in cands:
         rel = c.get("real") or ""
         if not rel or not (vault / rel).is_file():
             continue
-        passage, is_stale = format_passage(vault, rel, max_chars=GATE_2B_MAX_BODY_CHARS)
+        passage, is_stale = format_passage(vault, rel, max_chars=max_chars)
         if is_stale:
             continue
         live_cands.append((c, passage))
@@ -896,6 +1171,10 @@ def enable_2b(
     lora: Path | None = None,
     port: int = GATE_2B_DEFAULT_PORT,
     scale: float = GATE_2B_SCALE,
+    host: str | None = None,
+    ctx: int | None = None,
+    parallel: int | None = None,
+    cpu: bool = False,
     wait_seconds: int = 90,
 ) -> int:
     """One-command setup & managed daemon start for 100%-offline `KRouter-Gate-2B`."""
@@ -910,14 +1189,18 @@ def enable_2b(
         )
         return 1
 
+    profile = "cpu" if cpu else "default"
+    eff_ctx = ctx if ctx is not None else (GATE_2B_CPU_CTX if cpu else None)
+    eff_parallel = parallel if parallel is not None else (GATE_2B_CPU_PARALLEL if cpu else None)
+
     url = f"http://127.0.0.1:{port}"
     ok_now, ms_now = gate_2b_health(url, bypass_cache=True)
     if ok_now:
         st = _read_managed_state()
-        st.update({"url": url, "port": port, "scale": scale})
+        st.update({"url": url, "port": port, "scale": scale, "profile": profile})
         _write_managed_state(st)
         reset_cache()
-        print(f"{GATE_2B_MODEL_ID} already online at {url} ({ms_now:.1f} ms)")
+        print(f"{GATE_2B_MODEL_ID} already online at {url} (profile={profile}, {ms_now:.1f} ms)")
         return 0
 
     lora_path = Path(lora).expanduser() if lora else fetch_2b()
@@ -927,14 +1210,16 @@ def enable_2b(
     log_dir.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / "gate2b.log"
 
-    cmd = [
+    cmd = _build_server_cmd(
         server_bin,
-        "-m", str(base_path),
-        "--lora-scaled", f"{lora_path}:{scale}",
-        "-ngl", "99", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0",
-        "-c", "4096", "--reasoning", "off",
-        "--host", "127.0.0.1", "--port", str(port),
-    ]
+        base_path,
+        lora_path,
+        port=port,
+        scale=scale,
+        host=host,
+        ctx=eff_ctx,
+        parallel=eff_parallel,
+    )
     env = {k: v for k, v in os.environ.items() if k.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
     with log_path.open("wb") as log_fh:
         proc = subprocess.Popen(
@@ -963,6 +1248,7 @@ def enable_2b(
 
     _write_managed_state({
         "model": GATE_2B_MODEL_ID,
+        "profile": profile,
         "pid": proc.pid,
         "url": url,
         "port": port,
@@ -992,6 +1278,10 @@ def main(argv: list[str] | None = None) -> int:
     p_en.add_argument("--base", type=Path, default=None, help="Path to existing gemma-4-E2B-it-Q4_K_M.gguf (auto-downloads if omitted)")
     p_en.add_argument("--lora", type=Path, default=None, help="Path to krouter-gate-2b-lora.gguf (auto-downloads if omitted)")
     p_en.add_argument("--port", type=int, default=GATE_2B_DEFAULT_PORT, help="Loopback port (default: 18080)")
+    p_en.add_argument("--host", default=None, help="Bind host (default: 127.0.0.1; set 0.0.0.0 on a LAN GPU host)")
+    p_en.add_argument("--ctx", type=int, default=None, help="Context size (default: 4096; use 2048 for 4 GB GPUs like Intel DG1)")
+    p_en.add_argument("--parallel", type=int, default=None, help="llama-server -np slots (e.g. 1 for 4 GB GPUs / Vulkan)")
+    p_en.add_argument("--cpu", action="store_true", help="Compact CPU profile (K=3, 240 chars, weak-tail pruning, -c 2048, -np 1)")
     p_en.add_argument("--scale", type=float, default=GATE_2B_SCALE, help="WiSE-FT LoRA scale (default: 0.65)")
     sub.add_parser("disable-2b", help="Stop the managed KRouter-Gate-2B daemon")
     p_fetch2b = sub.add_parser("fetch-2b", help="Download and SHA-256 verify KRouter-Gate-2B LoRA GGUF (92 MB, Apache-2.0)")
@@ -1002,12 +1292,25 @@ def main(argv: list[str] | None = None) -> int:
     p_serve2b.add_argument("--base", type=Path, default=None, help="Path to gemma-4-E2B-it Q4_K_M GGUF (default: cache)")
     p_serve2b.add_argument("--lora", type=Path, default=None, help="Path to krouter-gate-2b-lora.gguf (default: cache)")
     p_serve2b.add_argument("--port", type=int, default=GATE_2B_DEFAULT_PORT, help="Loopback port (default: 18080)")
+    p_serve2b.add_argument("--host", default=None, help="Bind host (default: 127.0.0.1; set 0.0.0.0 on a LAN GPU host)")
+    p_serve2b.add_argument("--ctx", type=int, default=None, help="Context size (default: 4096; use 2048 for 4 GB GPUs)")
+    p_serve2b.add_argument("--parallel", type=int, default=None, help="llama-server -np slots (e.g. 1 for 4 GB GPUs / Vulkan)")
+    p_serve2b.add_argument("--cpu", action="store_true", help="Compact CPU profile (-c 2048, -np 1; pair with KROUTER_GATE_2B_PROFILE=cpu)")
     p_serve2b.add_argument("--scale", type=float, default=GATE_2B_SCALE, help="WiSE-FT LoRA scale (default: 0.65)")
     sub.add_parser("status", help="Show KRouter-Gate-2B health, model files, and endpoint")
     args = ap.parse_args(argv)
 
     if args.cmd == "enable-2b":
-        return enable_2b(base=args.base, lora=args.lora, port=args.port, scale=args.scale)
+        return enable_2b(
+            base=args.base,
+            lora=args.lora,
+            port=args.port,
+            scale=args.scale,
+            host=args.host,
+            ctx=args.ctx,
+            parallel=args.parallel,
+            cpu=args.cpu,
+        )
     if args.cmd == "disable-2b":
         return disable_2b()
     if args.cmd == "fetch-2b":
@@ -1020,16 +1323,20 @@ def main(argv: list[str] | None = None) -> int:
         base = args.base or (gate_2b_dir() / GATE_2B_BASE_FILENAME)
         if not base.is_file():
             raise SystemExit(f"Base GGUF not found: {base} (run `krouter gate enable-2b` or pass --base)")
-        cmd = [
+        cmd = _build_server_cmd(
             "llama-server",
-            "-m", str(base),
-            "--lora-scaled", f"{lora}:{args.scale}",
-            "-ngl", "99", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0",
-            "-c", "4096", "--reasoning", "off",
-            "--host", "127.0.0.1", "--port", str(args.port),
-        ]
+            base,
+            lora,
+            port=args.port,
+            scale=args.scale,
+            host=args.host,
+            ctx=args.ctx if args.ctx is not None else (GATE_2B_CPU_CTX if args.cpu else None),
+            parallel=args.parallel if args.parallel is not None else (GATE_2B_CPU_PARALLEL if args.cpu else None),
+        )
         print("Starting:", " ".join(cmd), flush=True)
         print(f"Set KROUTER_GATE_2B_URL=http://127.0.0.1:{args.port}", flush=True)
+        if args.cpu:
+            print("Set KROUTER_GATE_2B_PROFILE=cpu", flush=True)
         return subprocess.call(cmd)
     if args.cmd == "status":
         lora_2b = gate_2b_dir() / GATE_2B_LORA_FILENAME
@@ -1039,6 +1346,7 @@ def main(argv: list[str] | None = None) -> int:
         st = _read_managed_state()
         print(f"enabled: {enabled()}")
         print(f"gate_2b_model: {GATE_2B_MODEL_ID}")
+        print(f"gate_2b_profile: {_gate_2b_profile()} (K={_gate_2b_k()}, max_chars={_gate_2b_max_chars()}, prune_ratio={_gate_2b_prune_ratio():.2f})")
         print(f"gate_2b_url: {url or '(not running)'}")
         print(f"gate_2b_online: {online}" + (f" ({ms:.1f} ms)" if online else ""))
         print(f"gate_2b_managed_pid: {st.get('pid') or '(none)'}")

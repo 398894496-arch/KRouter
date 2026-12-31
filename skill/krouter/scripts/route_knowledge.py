@@ -571,7 +571,7 @@ def _host_block_lines(vault: Path, query: str, res: dict | None, strict: bool = 
                       kb_only: bool = False) -> list[str]:
     """`KROUTER_ASK_HOST` (on by default): the first pages with their closest passages, for the host to decide from;
     omitted in strict mode, for knowledge-base-only hits, or when `KROUTER_ASK_JUDGE`/Decision Gate already decided."""
-    if strict or kb_only or (res and res.get("judged")):
+    if strict or kb_only or (res and res.get("judged") in ("picked", "none")):
         return []
     try:
         import ask_reader

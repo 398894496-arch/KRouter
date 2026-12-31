@@ -160,6 +160,53 @@ def test_fetch_rejects_path_traversal(tmp_path):
         lg.fetch(url=bad_tar.as_uri(), dest=tmp_path / "dest", verify_sha=False)
 
 
+def test_query_focused_snippet_for_long_pages(tmp_path):
+    import local_gate as lg
+
+    vault = tmp_path / "v"
+    vault.mkdir()
+    filler = "We talked about indoor plants and guitar lessons for a long time. " * 40
+    body = f"---\ntitle: Long Session\ndate: 2026-10-01\n---\n\n{filler}My Spotify playlist is named Midnight Jazz.\n{filler}"
+    (vault / "long.md").write_text(body, encoding="utf-8")
+
+    # Without query: head slice misses the deep fact
+    head_txt, stale = lg.format_passage(vault, "long.md", max_chars=240)
+    assert stale is False
+    assert "Midnight Jazz" not in head_txt
+
+    # With query: sliding window centers on the Spotify playlist passage
+    win_txt, stale2 = lg.format_passage(vault, "long.md", max_chars=240, query="What is the name of my Spotify playlist?")
+    assert stale2 is False
+    assert "Midnight Jazz" in win_txt
+
+
+def test_gate_2b_soft_downgrade_only_for_long_docs(tmp_path, monkeypatch):
+    import local_gate as lg
+
+    monkeypatch.setattr(lg, "gate_2b_url", lambda: "http://127.0.0.1:18080")
+    monkeypatch.setattr(lg, "call_gate_2b", lambda url, prompt, timeout=15.0: "0")
+
+    # 1. Short rule vault (< 1200 bytes): choice=0 MUST stay strict hard refusal
+    short_v = tmp_path / "short_v"
+    short_v.mkdir()
+    (short_v / "rule.md").write_text("---\ntitle: Parking\nstatus: active\n---\nNight vehicles park in East B2.\n", encoding="utf-8")
+    res_s = lg.decide(short_v, "What is the monthly parking pass fee?")
+    assert res_s is not None
+    assert res_s["confidence"] == "none" and res_s["judged"] == "none" and res_s["hits"] == []
+
+    # 2. Long session vault (>= 1200 bytes): choice=0 downgrades to related with top candidates for host check
+    long_v = tmp_path / "long_v"
+    long_v.mkdir()
+    filler = "We discussed camping gear, lightweight tents, and hiking trails in Colorado. " * 25
+    (long_v / "session1.md").write_text(f"---\ntitle: Session 1\nstatus: active\n---\n{filler}\n", encoding="utf-8")
+    res_l = lg.decide(long_v, "Recommend a tent based on my camping gear preferences")
+    assert res_l is not None
+    assert res_l["confidence"] == "related" and res_l["judged"] == "related"
+    assert [h["rel"] for h in res_l["hits"]] == ["session1.md"]
+
+
+
+
 def test_gate_2b_loopback_guard(monkeypatch):
     import local_gate as lg
 
@@ -218,8 +265,8 @@ def test_gate_2b_decide_pick_refuse_keyword_and_fallback(mini_vault, monkeypatch
     assert ref["confidence"] == "none"
     assert ref["hits"] == []
 
-    # 3. Keyword-style lookup uses keyword prompt (Issue #144)
-    kw = lg.decide(mini_vault, "Night Parking Rule")
+    # 3. Keyword-style lookup (non-exact-title) uses keyword prompt (Issue #144)
+    kw = lg.decide(mini_vault, "East B2")
     assert kw is not None
     assert kw["judged"] == "picked"
     assert "User Search Keywords:" in prompts[-1]
@@ -238,3 +285,93 @@ def test_gate_2b_decide_pick_refuse_keyword_and_fallback(mini_vault, monkeypatch
     monkeypatch.setenv("KROUTER_LOCAL_GATE_DIR", str(mini_vault / "no-onnx"))
     lg.reset_cache()
     assert lg.decide(mini_vault, "Where do night-shift vehicles park?") is None
+
+
+def test_gate_2b_max_chars_server_cmd_and_keyword_fast_path(mini_vault, monkeypatch):
+    import local_gate as lg
+
+    # 1. `_build_server_cmd` enables KV prefix cache reuse by default & honors 4 GB GPU overrides
+    cmd_default = lg._build_server_cmd("llama-server", Path("/tmp/b.gguf"), Path("/tmp/l.gguf"))
+    assert "--cache-reuse" in cmd_default and cmd_default[cmd_default.index("--cache-reuse") + 1] == "256"
+    assert "-c" in cmd_default and cmd_default[cmd_default.index("-c") + 1] == "4096"
+
+    monkeypatch.setenv("KROUTER_GATE_2B_CTX", "2048")
+    monkeypatch.setenv("KROUTER_GATE_2B_PARALLEL", "1")
+    cmd_small = lg._build_server_cmd("llama-server", Path("/tmp/b.gguf"), Path("/tmp/l.gguf"), host="0.0.0.0")
+    assert cmd_small[cmd_small.index("-c") + 1] == "2048"
+    assert cmd_small[cmd_small.index("-np") + 1] == "1"
+    assert cmd_small[cmd_small.index("--host") + 1] == "0.0.0.0"
+
+    # 2. `KROUTER_GATE_2B_MAX_CHARS` trims prompt excerpts for low-latency CPU deployments
+    monkeypatch.setenv("KROUTER_GATE_2B_URL", "http://127.0.0.1:18080")
+    monkeypatch.setenv("KROUTER_GATE_2B_MAX_CHARS", "120")
+    (mini_vault / "Rules" / "long_cpu.md").write_text(
+        "---\ntitle: Long CPU Note\nstatus: active\n---\n" + ("alpha beta gamma " * 40) + "\n",
+        encoding="utf-8",
+    )
+    seen_prompts: list[str] = []
+
+    def spy_call(url, prompt, timeout=15.0):
+        seen_prompts.append(prompt)
+        return "1"
+
+    monkeypatch.setattr(lg, "call_gate_2b", spy_call)
+    res_q = lg.decide(mini_vault, "What is inside the Long CPU Note?")
+    assert res_q is not None and len(seen_prompts) == 1
+    cand_line = [ln for ln in seen_prompts[0].splitlines() if "Long CPU Note" in ln][0]
+    assert len(cand_line) < 220
+
+    # 3. Exact keyword title hit skips Gate-2B (`fast-path`), while natural QA still calls Gate-2B
+    seen_prompts.clear()
+    fast_res = lg.decide(mini_vault, "Night Parking Rule")
+    assert fast_res is not None
+    assert fast_res["judged"] == "picked"
+    assert fast_res["hits"][0]["rel"] == "Rules/parking.md"
+    assert "fast-path skipped" in fast_res["judge_note"]
+    assert len(seen_prompts) == 0
+
+    # Disabling fast path routes the same keyword query back to Gate-2B
+    monkeypatch.setenv("KROUTER_GATE_2B_FAST_PATH", "0")
+    slow_res = lg.decide(mini_vault, "Night Parking Rule")
+    assert slow_res is not None and len(seen_prompts) == 1
+    assert "User Search Keywords:" in seen_prompts[0]
+
+
+def test_gate_2b_cpu_profile_and_weak_tail_pruning(tmp_path, monkeypatch):
+    import local_gate as lg
+
+    monkeypatch.setenv("KROUTER_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.delenv("KROUTER_GATE_2B_PROFILE", raising=False)
+    monkeypatch.delenv("KROUTER_LOCAL_GATE_K", raising=False)
+    monkeypatch.delenv("KROUTER_GATE_2B_MAX_CHARS", raising=False)
+    monkeypatch.delenv("KROUTER_GATE_2B_PRUNE_RATIO", raising=False)
+    monkeypatch.delenv("KROUTER_GATE_2B_URL", raising=False)
+
+    # Default profile
+    assert lg._gate_2b_profile() == "default"
+    assert lg._gate_2b_k() == 5
+    assert lg._gate_2b_max_chars() == 440
+    assert lg._gate_2b_prune_ratio() == 0.0
+
+    # Managed state `profile="cpu"` activates compact K=3, 240 chars, and 0.35 weak-tail pruning automatically
+    lg._write_managed_state({"url": "http://127.0.0.1:18080", "profile": "cpu"})
+    assert lg._gate_2b_profile() == "cpu"
+    assert lg._gate_2b_k() == 3
+    assert lg._gate_2b_max_chars() == 240
+    assert lg._gate_2b_prune_ratio() == 0.35
+
+    # Weak-tail pruning keeps top-2, keeps semantic/assoc hits, and drops low-score lexical tails
+    items = [
+        ({"rel": "a.md", "score": 10.0}, "p1", 100),
+        ({"rel": "b.md", "score": 1.0}, "p2", 100),   # index 1: always preserved
+        ({"rel": "c.md", "score": 2.0}, "p3", 100),   # < 3.5 lexical tail -> pruned
+        ({"rel": "d.md", "score": 1.5, "semantic": True}, "p4", 100),  # semantic -> kept
+        ({"rel": "e.md", "score": 1.0}, "p5", 100),   # assoc -> kept
+    ]
+    pruned = lg._prune_weak_tail(items, {"assoc": [{"rel": "e.md"}]})
+    assert [it[0]["rel"] for it in pruned] == ["a.md", "b.md", "d.md", "e.md"]
+
+    # Explicit `KROUTER_GATE_2B_PROFILE=default` overrides managed CPU state
+    monkeypatch.setenv("KROUTER_GATE_2B_PROFILE", "default")
+    assert lg._gate_2b_profile() == "default"
+    assert len(lg._prune_weak_tail(items, {"assoc": []})) == 5
