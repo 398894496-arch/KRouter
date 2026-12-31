@@ -88,9 +88,9 @@ FLAGSHIP_PENALTY = ("mini", "nano", "haiku", "lite", "small", "instant", "flash-
 
 CLI_KIND_RE = re.compile(r"^[a-z][a-z0-9_-]{0,40}$")
 GENERIC_PROBE_TAILS = (("auth", "status"), ("auth", "list"), ("login", "status"), ("models",), ("status",))
-# Only pin rolling official aliases here (never hardcode minor versions like grok-4.6); other CLIs use
-# their own up-to-date default flagship unless overridden via KROUTER_LEARN_MODEL / KROUTER_DISTILL_MODEL.
-CLI_FLAGSHIP = {"claude": "opus"}
+# Only pin rolling aliases / required tier pins here (never hardcode stale minor versions like grok-4.6);
+# other CLIs (grok, codex, etc.) use their own up-to-date default flagship unless overridden via env.
+CLI_FLAGSHIP = {"claude": "opus", "antigravity": "gemini-4-neon-high"}
 PATH_NAMES = ("grok", "codex", "claude", "cursor-agent", "opencode", "kimi", "pi", "vibe", "agy", "antigravity")
 
 
