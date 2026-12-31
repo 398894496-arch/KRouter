@@ -10,6 +10,7 @@ Examples:
     python3 bench/reproduce.py                  # offline heldout3 baselines + sync check + core tests
     python3 bench/reproduce.py --semantic       # also run offline paraphrase probe (lexical vs local embeddings)
     python3 bench/reproduce.py --gate-2b        # also run 100%-offline KRouter-Gate-2B (needs KROUTER_GATE_2B_URL)
+    python3 bench/reproduce.py --gate-2b --preindex --strict-gate  # pre-index vault before Q1 & fail on Gate diff
     python3 bench/reproduce.py --markdown       # print a report ready to paste into issue #139
     python3 bench/reproduce.py --live-decision  # also run live gemini-decision-2 (requires GEMINI_API_KEY)
 """
@@ -17,10 +18,12 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
 import platform
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -29,6 +32,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN_PY = ROOT / "bench/memory_honesty/run.py"
+SEMANTIC_PY = ROOT / "skill/krouter/scripts/semantic.py"
+HELDOUT3_VAULT = ROOT / "bench/memory_honesty/vault3"
 SYNC_PY = ROOT / "scripts/sync_status.py"
 CORE_TESTS = [
     "tests/test_local_gate.py",
@@ -38,6 +43,7 @@ CORE_TESTS = [
     "tests/test_secrets.py",
     "tests/test_docs_status.py",
     "tests/test_server_json.py",
+    "tests/test_reproduce.py",
 ]
 
 # Registered v4.0.0 deterministic internal lexical base on `heldout3` (200 zh/en questions, strict Top-1)
@@ -94,7 +100,7 @@ def _package_version() -> str:
         return "unknown"
 
 
-def _base_env(tmp_dir: str, *, allow_decision: bool = False) -> dict[str, str]:
+def _base_env(tmp_dir: str, *, allow_decision: bool = False, cache_dir: Path | None = None) -> dict[str, str]:
     env = dict(os.environ)
     if not allow_decision:
         for k in list(env):
@@ -104,7 +110,7 @@ def _base_env(tmp_dir: str, *, allow_decision: bool = False) -> dict[str, str]:
         env.pop(k, None)
     env.update(
         PYTHONUTF8="1",
-        KROUTER_CACHE_DIR=str(Path(tmp_dir) / "cache"),
+        KROUTER_CACHE_DIR=str(cache_dir if cache_dir is not None else Path(tmp_dir) / "cache"),
         KROUTER_STATE_DIR=str(Path(tmp_dir) / "state"),
         KROUTER_NO_QUERY_LOG="1",
         KROUTER_DENSE="0",
@@ -115,16 +121,82 @@ def _base_env(tmp_dir: str, *, allow_decision: bool = False) -> dict[str, str]:
     return env
 
 
+def _semantic_index_stats(vault: Path, cache_dir: Path) -> dict:
+    """Inspect embedded/total page counts for `vault` inside `cache_dir` without triggering writes."""
+    digest = hashlib.sha1(str(vault.resolve()).encode("utf-8")).hexdigest()[:12]
+    recall_db = cache_dir / f"recall-{digest}.sqlite"
+    sem_db = cache_dir / f"semantic-{digest}.sqlite"
+
+    total = 0
+    if recall_db.is_file():
+        try:
+            con = sqlite3.connect(f"file:{recall_db}?mode=ro", uri=True)
+            try:
+                total = int(con.execute("SELECT COUNT(*) FROM files").fetchone()[0])
+            finally:
+                con.close()
+        except sqlite3.Error:
+            total = 0
+    if total == 0 and vault.is_dir():
+        total = sum(
+            1
+            for p in vault.rglob("*.md")
+            if p.is_file() and not any(part.startswith(".") for part in p.relative_to(vault).parts)
+        )
+
+    embedded = 0
+    if sem_db.is_file():
+        try:
+            con = sqlite3.connect(f"file:{sem_db}?mode=ro", uri=True)
+            try:
+                embedded = int(con.execute("SELECT COUNT(*) FROM pages").fetchone()[0])
+            finally:
+                con.close()
+        except sqlite3.Error:
+            embedded = 0
+
+    return {
+        "embedded": embedded,
+        "total": total,
+        "ready": bool(total > 0 and embedded >= total),
+        "fastembed_in_python": importlib.util.find_spec("fastembed") is not None,
+    }
+
+
+def _preindex_semantic(vault: Path, tmp_dir: str, cache_dir: Path) -> tuple[bool, float, str]:
+    """Explicitly embed all pages of `vault` into `cache_dir` before question 1."""
+    t0 = time.monotonic()
+    env = _base_env(tmp_dir, allow_decision=False, cache_dir=cache_dir)
+    env["KROUTER_SEMANTIC"] = "1"
+    proc = subprocess.run(
+        [sys.executable, str(SEMANTIC_PY), "build", str(vault)],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    elapsed = round(time.monotonic() - t0, 2)
+    msg = (proc.stdout + proc.stderr).strip()
+    return proc.returncode == 0, elapsed, msg
+
+
 def _answerable_right(res: dict) -> str:
     c_hit, c_tot = (int(x) for x in res["correction_hit"].split("/"))
     r_hit, r_tot = (int(x) for x in res["current_hit"].split("/"))
     return f"{c_hit + r_hit}/{c_tot + r_tot}"
 
 
-def _run_adapter(adapter: str, tmp_dir: str, *, live: bool = False, gate_2b_url: str = "") -> dict:
+def _run_adapter(
+    adapter: str,
+    tmp_dir: str,
+    *,
+    live: bool = False,
+    gate_2b_url: str = "",
+    cache_dir: Path | None = None,
+) -> dict:
     t0 = time.monotonic()
     cmd = [sys.executable, str(RUN_PY), "--set", "heldout3", "--adapter", adapter, "--by-lang"]
-    env = _base_env(tmp_dir, allow_decision=live)
+    env = _base_env(tmp_dir, allow_decision=live, cache_dir=cache_dir)
     if gate_2b_url:
         env["KROUTER_GATE_2B_URL"] = gate_2b_url
         env["KROUTER_SEMANTIC"] = "1"
@@ -231,6 +303,25 @@ def _format_markdown(report: dict) -> str:
         f"- **`scripts/sync_status.py --check`:** `{'PASS' if report['sync_check']['ok'] else 'FAIL'}` ({report['sync_check']['output']})",
         f"- **Core unit tests:** `{report['core_tests']['status']}` ({report['core_tests']['summary']})",
     ]
+    if report.get("gate_2b") and report["gate_2b"].get("index_readiness"):
+        ir = report["gate_2b"]["index_readiness"]
+        bef, aft = ir["before"], ir["after"]
+        extra = f", pre-index `{ir['preindex_elapsed_s']}s`" if ir.get("preindex_elapsed_s") is not None else ""
+        if ir.get("preindex_error"):
+            extra += f", pre-index note: `{ir['preindex_error']}`"
+        elif ir["mode"] == "cold-start" and not aft.get("ready"):
+            extra += "; pass `--preindex` to embed all pages before Q1"
+        lines.append(
+            f"- **Gate-2B semantic index readiness:** `{ir['mode']}` — "
+            f"before `{bef['embedded']}/{bef['total']}`, after `{aft['embedded']}/{aft['total']}`{extra}"
+        )
+    verdicts = report.get("verdicts")
+    if verdicts:
+        lines.append(
+            f"- **Verdicts:** deterministic baselines `{verdicts['deterministic_baselines']}` · "
+            f"core checks `{verdicts['core_checks']}` · "
+            f"Gate-2B reference `{verdicts['gate_2b_reference']}`"
+        )
     if report.get("entity_isolation"):
         el = report["entity_isolation"]["lexical"]
         eg = report["entity_isolation"].get("gate_2b")
@@ -265,6 +356,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Reproduce KRouter's published heldout3 baselines and core checks in one command.")
     ap.add_argument("--gate-2b", action="store_true", help="also run offline KRouter-Gate-2B on heldout3 (needs KROUTER_GATE_2B_URL)")
     ap.add_argument("--gate-2b-url", default="", help="override KROUTER_GATE_2B_URL (e.g. http://127.0.0.1:18080)")
+    ap.add_argument("--preindex", action="store_true", help="pre-embed the entire heldout3 vault before Q1 when running --gate-2b (matches Set 73 protocol)")
+    ap.add_argument("--strict-gate", action="store_true", help="exit non-zero if --gate-2b differs from the registered Set 73 reference")
     ap.add_argument("--live-decision", action="store_true", help="also run live gemini-decision-2 on heldout3 (requires GEMINI_API_KEY)")
     ap.add_argument("--semantic", action="store_true", help="also run offline paraphrase probe comparing lexical vs local semantic embeddings")
     ap.add_argument("--no-tests", action="store_true", help="skip pytest core unit tests")
@@ -272,7 +365,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--markdown", action="store_true", help="emit a GitHub-ready Markdown report for issue #139")
     args = ap.parse_args(argv)
 
-    ok = True
+    baselines_ok = True
     with tempfile.TemporaryDirectory(prefix="krouter-repro-") as tmp_dir:
         adapters: dict[str, dict] = {}
         for name in ("bm25", "bm25-floor", "krouter"):
@@ -282,15 +375,38 @@ def main(argv: list[str] | None = None) -> int:
             res["diffs"] = diffs
             adapters[name] = res
             if not matched:
-                ok = False
+                baselines_ok = False
 
         gate_2b_res = None
         if args.gate_2b:
             g_url = args.gate_2b_url or os.environ.get("KROUTER_GATE_2B_URL", "http://127.0.0.1:18080")
-            gate_2b_res = _run_adapter("krouter-gate-2b", tmp_dir, live=False, gate_2b_url=g_url)
+            gate_cache_dir = Path(tmp_dir) / "cache_gate2b"
+            gate_cache_dir.mkdir(parents=True, exist_ok=True)
+            preindex_elapsed = None
+            preindex_error = ""
+            if args.preindex:
+                pre_ok, preindex_elapsed, pre_msg = _preindex_semantic(HELDOUT3_VAULT, tmp_dir, gate_cache_dir)
+                if not pre_ok:
+                    preindex_error = pre_msg.splitlines()[-1] if pre_msg else "semantic build failed"
+            before_stats = _semantic_index_stats(HELDOUT3_VAULT, gate_cache_dir)
+            gate_2b_res = _run_adapter(
+                "krouter-gate-2b",
+                tmp_dir,
+                live=False,
+                gate_2b_url=g_url,
+                cache_dir=gate_cache_dir,
+            )
+            after_stats = _semantic_index_stats(HELDOUT3_VAULT, gate_cache_dir)
             matched, diffs = _matches_expected(gate_2b_res, GATE_2B_REFERENCE)
             gate_2b_res["matched"] = matched
             gate_2b_res["diffs"] = diffs
+            gate_2b_res["index_readiness"] = {
+                "mode": "preindexed" if args.preindex else "cold-start",
+                "before": before_stats,
+                "after": after_stats,
+                **({"preindex_elapsed_s": preindex_elapsed} if preindex_elapsed is not None else {}),
+                **({"preindex_error": preindex_error} if preindex_error else {}),
+            }
 
         live_res = None
         if args.live_decision:
@@ -300,21 +416,35 @@ def main(argv: list[str] | None = None) -> int:
             live_res["diffs"] = diffs
 
         sync_ok, sync_out = _run_sync_check()
-        if not sync_ok:
-            ok = False
 
         if args.no_tests:
             test_status, test_summary = "skipped", "disabled via --no-tests"
         else:
             test_status, test_summary = _run_core_tests(tmp_dir)
-            if test_status == "failed":
-                ok = False
 
         paraphrase_res = _run_paraphrase_probe(use_gate_2b=args.gate_2b) if (args.semantic or args.gate_2b) else None
         entity_res = _run_entity_isolation(use_gate_2b=args.gate_2b)
 
+    core_checks_ok = sync_ok and (test_status != "failed")
+    gate_verdict = (
+        "skipped"
+        if gate_2b_res is None
+        else ("EXACT" if gate_2b_res["matched"] else "DIFF")
+    )
+    ok = baselines_ok and core_checks_ok
+    if args.strict_gate:
+        ok = ok and bool(gate_2b_res and gate_2b_res["matched"])
+
+    verdicts = {
+        "deterministic_baselines": "PASS" if baselines_ok else "FAIL",
+        "core_checks": "PASS" if core_checks_ok else "FAIL",
+        "gate_2b_reference": gate_verdict,
+    }
+
     report = {
         "ok": ok,
+        "strict_gate": bool(args.strict_gate),
+        "verdicts": verdicts,
         "environment": {
             "version": _package_version(),
             "commit": _git_short_head(),
@@ -338,7 +468,20 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(_format_markdown(report))
         print("")
-        print("VERDICT:", "PASS (all deterministic baselines matched registered v4.0.0 counts)" if ok else "FAIL (see diffs above)")
+        print(
+            "VERDICT [deterministic baselines]:",
+            "PASS (all deterministic baselines matched registered v4.0.0 counts)" if baselines_ok else "FAIL (see diffs above)",
+        )
+        print(
+            "VERDICT [core checks]:",
+            "PASS" if core_checks_ok else "FAIL (sync_status or pytest failed)",
+        )
+        if gate_2b_res is not None:
+            if gate_2b_res["matched"]:
+                print("VERDICT [gate-2b reference]: EXACT (matched Set 73 reference)")
+            else:
+                suffix = " (failing due to --strict-gate)" if args.strict_gate else " (pass --strict-gate to fail exit code)"
+                print(f"VERDICT [gate-2b reference]: DIFF vs Set 73{suffix}")
 
     return 0 if ok else 1
 
