@@ -100,6 +100,8 @@ def _base_env(tmp_dir: str, *, allow_decision: bool = False) -> dict[str, str]:
         for k in list(env):
             if k.endswith("_API_KEY"):
                 env.pop(k, None)
+    for k in ("KROUTER_GATE_2B_URL", "KROUTER_GATE_2B_PROFILE", "KROUTER_LOCAL_GATE", "KROUTER_LEGACY_CLOUD_GATE"):
+        env.pop(k, None)
     env.update(
         PYTHONUTF8="1",
         KROUTER_CACHE_DIR=str(Path(tmp_dir) / "cache"),
