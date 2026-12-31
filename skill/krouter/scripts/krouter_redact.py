@@ -26,7 +26,7 @@ import re
 
 SECRET_PAGES = ("90 系统文件/自动化/自进化钥匙.md",)
 SECRET_NAME = re.compile(
-    r"凭据|(?:登录|访问|身份|认证|API|密钥|系统)凭证|密钥|秘钥|私钥|(?:自进化|API|接口|访问|数字|私密)钥匙|口令|credential|secret|password|passwd|api[ _-]?key",
+    r"凭据|(?:登录|访问|身份|认证|API|密钥|系统)凭证|密钥|秘钥|私钥|(?<!机房)(?<!房门)(?<!大门)(?<!门禁)(?<!抽屉)(?<!房间)(?<!办公室)(?<!宿舍)(?<!车)(?<!门)钥匙|口令|credential|secret|password|passwd|api[ _-]?key",
     re.I,
 )
 MARK = "<redacted>"

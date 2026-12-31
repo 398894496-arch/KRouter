@@ -255,6 +255,8 @@ def test_secret_page_narrowing_and_explicit_opt_out():
     assert is_secret_page(OTHER) is True
     assert is_secret_page("90 系统文件/API凭据.md") is True
     assert is_secret_page("02 经验与方法/登录凭证管理.md") is True
+    assert is_secret_page("团队手册/部署钥匙.md") is True
+    assert is_secret_page("钥匙.md") is True
     assert is_secret_page("02 经验与方法/报销凭证规则.md") is False
     assert is_secret_page("08-keys.md", {"title": "机房钥匙与密码信封"}) is False
     assert is_secret_page("02 经验与方法/密钥轮换说明.md", {"secret": "false"}) is False
