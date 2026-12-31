@@ -219,17 +219,25 @@ def krouter_gate_2b_answers(rows: list[dict], vault_src: Path | None = None) -> 
         "KROUTER_LOCAL_GATE",
     )
     saved = {k: os.environ.get(k) for k in keys}
+    reuse_cache = (
+        os.environ.get("KROUTER_BENCH_REUSE_CACHE", "").strip().lower() in ("1", "true", "yes", "on")
+        and bool(os.environ.get("KROUTER_CACHE_DIR"))
+    )
     try:
         with tempfile.TemporaryDirectory(prefix="krouter-bench-2b-", ignore_cleanup_errors=True) as tmp:
             os.environ["KROUTER_NO_QUERY_LOG"] = "1"
-            os.environ["KROUTER_CACHE_DIR"] = str(Path(tmp) / "cache")
+            if not reuse_cache:
+                os.environ["KROUTER_CACHE_DIR"] = str(Path(tmp) / "cache")
             os.environ["KROUTER_DECISION_GATE"] = "0"
             os.environ["KROUTER_SEMANTIC"] = "1"
             os.environ["KROUTER_RERANK"] = "0"
             os.environ["KROUTER_LOCAL_GATE"] = "1"
             os.environ.pop("KROUTER_MAP", None)
-            vault = Path(tmp) / "vault"
-            shutil.copytree(vault_src or HERE / "vault", vault)
+            if reuse_cache:
+                vault = Path(vault_src or HERE / "vault")
+            else:
+                vault = Path(tmp) / "vault"
+                shutil.copytree(vault_src or HERE / "vault", vault)
             import local_gate as lg
 
             if not lg.gate_2b_available():

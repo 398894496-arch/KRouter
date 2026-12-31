@@ -48,6 +48,7 @@ def test_adaptive_wide_long_doc_pool_and_chronological_order(tmp_path, monkeypat
 
     monkeypatch.setattr(lg, "gate_2b_url", lambda: "http://127.0.0.1:18080")
     monkeypatch.setattr(lg, "call_gate_2b", lambda url, prompt, timeout=15.0: "1")
+    monkeypatch.setattr(lg, "call_gate_2b_verify", lambda url, prompt, timeout=15.0, max_tokens=140: "VERDICT: YES")
 
     pre = {"hits": fake_hits, "more": [], "assoc": [], "confidence": "high", "margin": 1.0, "strong": 2}
     # 1. Standard factual query on long docs -> keeps default 5 pages in relevance order

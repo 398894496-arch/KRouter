@@ -134,6 +134,46 @@ Candidates:
 
 Answer:"""
 
+GATE_2B_VERIFY_PROMPT = """You are a strict fact-existence verifier. Decide whether the Note contains enough information to answer the User Question (regardless of whether the answer itself is "yes" or "no").
+
+Rules:
+- Output VERDICT: ANSWERED if:
+  1. The Note discusses the SAME entity, subject, component, or unit as the Question (including colloquial/dialect synonyms, translations, or a broader category that covers the asked item), AND
+  2. The Note either states the answer directly, OR gives a negative/forbidden/changed rule that answers a Yes/No question (if a Yes/No question's answer from the Note is "No / Forbidden / Changed to another day", the question IS ANSWERED -> output VERDICT: ANSWERED, NOT MISSING!), OR states a general rule/schedule/condition/threshold/order that determines the answer for the Question's specific example.
+- Output VERDICT: MISSING if:
+  1. The Note is about a DIFFERENT named entity, team, component, or unit/machine number than asked in the Question (Same Entity: NO).
+  2. The Note is on the same topic, but OMITS the specific attribute, number, length, count, duration, shape, or recovery/procedure asked.
+  3. The Note body is hidden as secret.
+
+Output EXACTLY 4 concise lines:
+Target in Question: <exact subject/entity and specific detail asked>
+Found in Note: <what subject/entity and detail the Note actually states, or "not stated">
+Same Entity: <YES or NO>
+VERDICT: <ANSWERED or MISSING>
+
+User Question: {q}
+
+{note}"""
+
+GATE_2B_VERIFY_HISTORY_PROMPT = """You are a strict historical fact-existence verifier. The User Question asks about a past rule, earlier state, or specific historical date.
+
+Rules:
+- Output VERDICT: ANSWERED if the Note (including a historical/superseded record) states the rule, threshold, or procedure that was in effect for the asked past time and subject (even if the answer to a Yes/No question is "No").
+- Output VERDICT: MISSING if:
+  1. The Note only states a NEWER rule whose effective date starts AFTER the asked date, without stating the earlier rule.
+  2. The Note is about a DIFFERENT entity/component/scope, or OMITS the specific historical detail asked.
+  3. The Note body is hidden as secret.
+
+Output EXACTLY 4 concise lines:
+Target in Question: <exact historical date/subject and detail asked>
+Found in Note: <what date/subject and detail the Note actually states, or "not stated">
+Same Entity: <YES or NO>
+VERDICT: <ANSWERED or MISSING>
+
+User Question: {q}
+
+{note}"""
+
 K = 5
 THRESHOLD = 0.15
 PAGE_THRESHOLD = 0.15
@@ -146,6 +186,7 @@ NOTE = {
     "none": "local_gate: {model} scored {n} pages (best={score:.2f}) and found none answering the question",
     "picked_2b": "local_gate: {model} judged {n} active page(s) and kept {kept} relevant page(s)",
     "none_2b": "local_gate: {model} judged {n} active page(s) and found none answering the question",
+    "verify_none_2b": "local_gate: {model} verifier rejected top candidate (missing exact subject or requested detail)",
     "related_2b": "local_gate: {model} saw no single-snippet answer across {n} long-page candidate(s); downgraded to related (top {kept} for host verification; if a snippet names a bridging entity, run one follow-up krouter_ask)",
     "fast_2b": "local_gate: fast-path skipped {model} (exact keyword/title match across {n} active page(s), kept {kept})",
 }
@@ -849,6 +890,103 @@ def call_gate_2b_probs(
     return txt, probs
 
 
+def call_gate_2b_verify(
+    base_url: str,
+    prompt: str,
+    timeout: float = GATE_2B_TIMEOUT,
+    max_tokens: int = 140,
+) -> str:
+    """Single-page second-pass fact-existence verifier using the same local `KRouter-Gate-2B` endpoint."""
+    payload = {
+        "model": GATE_2B_MODEL_ID,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.0,
+        "max_tokens": max_tokens,
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
+    raw = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        f"{base_url.rstrip('/')}/v1/chat/completions",
+        data=raw,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if _is_loopback_url(base_url) else urllib.request.build_opener()
+    with opener.open(req, timeout=timeout) as resp:
+        body = json.loads(resp.read().decode("utf-8"))
+    return (((body.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+
+
+def parse_gate_2b_verify(text: str) -> bool | None:
+    """Parse `Same Entity` and `VERDICT: ANSWERED/MISSING` (or YES/NO) from verifier output."""
+    clean = re.sub(r"<thought>.*?</thought>", "", text or "", flags=re.S).strip()
+    if not clean:
+        return None
+    ent = re.findall(r"Same\s+Entity\s*[:：]\s*(YES|NO)\b", clean, flags=re.I)
+    if ent and ent[-1].upper() == "NO":
+        return False
+    matches = re.findall(r"VERDICT\s*[:：]\s*(ANSWERED|MISSING|YES|NO)\b", clean, flags=re.I)
+    if matches:
+        return matches[-1].upper() in ("ANSWERED", "YES")
+    tail = clean.splitlines()[-1].strip().rstrip(".").upper()
+    if tail in ("ANSWERED", "MISSING", "YES", "NO"):
+        return tail in ("ANSWERED", "YES")
+    return None
+
+
+def _gate_2b_verify_enabled() -> bool:
+    raw = os.environ.get("KROUTER_GATE_2B_VERIFY", "").strip().lower()
+    if raw in ("1", "true", "on", "yes"):
+        return True
+    if raw in ("0", "false", "off", "no"):
+        return False
+    # Keep CPU compact profile fast by default unless explicitly opted in
+    return os.environ.get("KROUTER_GATE_2B_PROFILE", "").strip().lower() != "cpu"
+
+
+def _passage_date_ym(passage: str) -> tuple[int, int] | None:
+    m = re.search(r"\[Date:\s*(20\d{2})-(\d{2})", passage or "")
+    if not m:
+        return None
+    return (int(m.group(1)), int(m.group(2)))
+
+
+def _format_verify_note(
+    vault: Path,
+    rel: str,
+    max_chars: int,
+    query: str,
+    history_mode: bool,
+) -> tuple[str, bool]:
+    """Format one note cleanly for Step-2 verification (avoiding Listwise `[active]` prefix bias).
+
+    Returns `(formatted_note, seen_full_page)`.
+    """
+    import recall_index as ri
+    import rerank
+    import zones
+
+    target = _safe_vault_file(vault, rel)
+    if target is None:
+        raise ValueError(f"Refusing path outside vault: {rel}")
+    raw = target.read_text(encoding="utf-8", errors="replace")
+    fm, body = ri.split_frontmatter(raw)
+    status = str(fm.get("status") or "active").strip().lower()
+    is_stale = status in (ri.DEAD_STATUS | {"dead"})
+    title = re.sub(r"\s+", " ", str(fm.get("title") or Path(rel).stem)).strip()
+    page_date = rerank.page_date(rel, raw) or "unknown"
+    status_label = "historical (earlier/superseded record)" if (is_stale and history_mode) else status
+    if ri.is_secret_page(zones.canon(vault, rel), fm):
+        text = SECRET
+        seen_full = True
+    else:
+        clean = " ".join(ri.redact(body.strip()).split())
+        seen_full = len(clean) <= max_chars
+        text = clean if seen_full else _query_focused_snippet(clean, query, max_chars)
+    note = f"Title: {title}\nDate: {page_date}\nStatus: {status_label}\nContent:\n{text}"
+    return note, seen_full
+
+
 def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: dict | None = None) -> dict | None:
     """Score active top-K candidates in one Listwise pass with local `KRouter-Gate-2B`."""
     base_url = gate_2b_url()
@@ -866,32 +1004,71 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
     except ValueError:
         timeout = GATE_2B_TIMEOUT
 
+    wide_limit = max(k * 3, long_pages_wide, ri.PAGES, 15)
     if precomputed_res is not None:
         res = precomputed_res
     else:
         with rerank.limits(off=True):
-            res = ri.recall(vault, query, scope, limit=max(k, long_pages_wide, ri.PAGES), gate=False, assoc=True)
-    hits = collect_candidates(res, k)
+            res = ri.recall(vault, query, scope, limit=wide_limit, gate=False, assoc=True)
+    wide_hits = collect_candidates(res, wide_limit)
 
     q_clean = ri.redact(query.strip())
     history_mode = ri.is_pure_history_query(q_clean) or ri.include_history()
     max_chars = _gate_2b_max_chars()
-    live_items: list[tuple[dict, str, int]] = []
-    for h in hits:
+    formatted_all: list[tuple[dict, str, bool, int]] = []
+    for h in wide_hits:
         rel = h.get("rel")
         target = _safe_vault_file(vault, rel or "")
         if target is None:
             continue
         passage, is_stale = format_passage(vault, rel, max_chars=max_chars, query=q_clean)
-        if is_stale and not history_mode:
-            continue
-        if is_stale and history_mode:
-            passage = re.sub(r"^\[[^\]]+\]", "[historical]", passage, count=1)
         try:
             body_len = target.stat().st_size
         except OSError:
             body_len = len(passage)
-        live_items.append((h, passage, body_len))
+        formatted_all.append((h, passage, is_stale, body_len))
+
+    # Date-aware history trigger: if query names an explicit (year, month) strictly earlier than an
+    # active candidate's date and a superseded/archived record exists in the wide pool, treat as historical
+    # (unless the query explicitly asks for the current/latest rule or successor).
+    if not history_mode and not ri.is_current_or_successor_query(q_clean):
+        q_ym = ri.extract_query_ym(q_clean)
+        if q_ym is not None and any(stale for _, _, stale, _ in formatted_all):
+            active_yms = [
+                ym for _, passage, stale, _ in formatted_all[:k]
+                if not stale and (ym := _passage_date_ym(passage)) is not None
+            ]
+            if any(ym > q_ym for ym in active_yms):
+                history_mode = True
+
+    live_items: list[tuple[dict, str, int]] = []
+    stale_rels: set[str] = set()
+    if history_mode:
+        # In history mode, superseded/archived pages are heavily down-weighted in Layer 1 (TIER_BOOST["dead"]=0.25),
+        # so explicitly pull up to 3 top historical candidates from the wide pool into the Top-K window alongside
+        # top active candidates.
+        hist_entries = [
+            (h, re.sub(r"^\[[^\]]+\]", "[historical]", passage, count=1), body_len)
+            for h, passage, is_stale, body_len in formatted_all
+            if is_stale
+        ]
+        active_entries = [
+            (h, passage, body_len)
+            for h, passage, is_stale, body_len in formatted_all
+            if not is_stale
+        ]
+        take_hist = hist_entries[: min(3, k)]
+        take_active = active_entries[: max(0, k - len(take_hist))]
+        for h, passage, body_len in take_hist:
+            if h.get("rel"):
+                stale_rels.add(h["rel"])
+            live_items.append((h, passage, body_len))
+        live_items.extend(take_active)
+    else:
+        for h, passage, is_stale, body_len in formatted_all[:k]:
+            if is_stale:
+                continue
+            live_items.append((h, passage, body_len))
 
     if not live_items:
         return {
@@ -986,10 +1163,56 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
         is_wide_q = False
         is_chrono_q = False
 
+    verify_chars = max(3200, max_chars)
+
+    def _verify_one(hit_item: dict) -> tuple[bool | None, bool]:
+        rel = hit_item.get("rel") or ""
+        try:
+            v_note, seen_full = _format_verify_note(vault, rel, verify_chars, q_clean, history_mode)
+        except Exception:  # noqa: BLE001
+            return None, False
+        v_tmpl = GATE_2B_VERIFY_HISTORY_PROMPT if history_mode else GATE_2B_VERIFY_PROMPT
+        v_prompt = v_tmpl.format(q=q_clean, note=v_note)
+        try:
+            v_raw = call_gate_2b_verify(base_url, v_prompt, timeout=timeout)
+        except Exception:  # noqa: BLE001  mock/网络异常时保守放行 Step 1 结果
+            return None, seen_full
+        return parse_gate_2b_verify(v_raw), seen_full
+
     if choice == 0:
         long_cnt_top3 = sum(1 for _, _, bl in live_items[:3] if bl >= long_doc_bytes)
         has_long_top = (live_items[0][2] >= long_doc_bytes) or (long_cnt_top3 >= 2)
         if has_long_top and not strict_long:
+            # Distinguish medium-length Markdown notes (<= verify_chars, fully readable in one Step-2 pass)
+            # from huge multi-turn chat transcripts (> verify_chars) that genuinely need Route-A soft fallback.
+            if not keyword_mode and _gate_2b_verify_enabled():
+                top_long = next((h for h, _, bl in live_items[:3] if bl >= long_doc_bytes), live_items[0][0])
+                v_ok, seen_full = _verify_one(top_long)
+                if seen_full and v_ok is True:
+                    return {
+                        **res,
+                        "hits": [top_long],
+                        "more": [],
+                        "assoc": [],
+                        "conflict": [],
+                        "confidence": "high",
+                        "judged": "picked",
+                        "local_gate_backend": GATE_2B_MODEL_ID,
+                        "judge_note": NOTE["picked_2b"].format(
+                            model=GATE_2B_MODEL_ID, n=len(live_items), kept=1
+                        ),
+                    }
+                if seen_full and v_ok is False:
+                    return {
+                        **res,
+                        "hits": [],
+                        "more": [],
+                        "assoc": [],
+                        "confidence": "none",
+                        "judged": "none",
+                        "local_gate_backend": GATE_2B_MODEL_ID,
+                        "judge_note": NOTE["verify_none_2b"].format(model=GATE_2B_MODEL_ID),
+                    }
             target_n = long_pages_wide if is_wide_q else long_pages
             soft_hits = _wide_active_pool(None, target_n, chronological=is_chrono_q)
             return {
@@ -1016,7 +1239,51 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
             "judge_note": NOTE["none_2b"].format(model=GATE_2B_MODEL_ID, n=len(live_items)),
         }
 
-    picked, _, picked_len = live_items[choice - 1]
+    picked, picked_passage, picked_len = live_items[choice - 1]
+
+    if not keyword_mode and _gate_2b_verify_enabled():
+        verdict, seen_full = _verify_one(picked)
+        if verdict is False:
+            # In history mode, if Step 1 picked a newer active page and verifier rejected it,
+            # give the top [historical] candidate one verification chance before refusing.
+            rescued = None
+            if history_mode and (picked.get("rel") not in stale_rels):
+                for alt_h, _, alt_len in live_items:
+                    if alt_h.get("rel") in stale_rels:
+                        alt_v, _ = _verify_one(alt_h)
+                        if alt_v is True:
+                            rescued = (alt_h, alt_len)
+                        break
+            if rescued is not None:
+                picked, picked_len = rescued
+            elif not seen_full and picked_len >= long_doc_bytes and not strict_long:
+                target_n = long_pages_wide if is_wide_q else long_pages
+                soft_hits = _wide_active_pool(picked, target_n, chronological=is_chrono_q)
+                return {
+                    **res,
+                    "hits": soft_hits,
+                    "more": [],
+                    "assoc": [],
+                    "conflict": [],
+                    "confidence": "related",
+                    "judged": "related",
+                    "local_gate_backend": GATE_2B_MODEL_ID,
+                    "judge_note": NOTE["related_2b"].format(
+                        model=GATE_2B_MODEL_ID, n=len(live_items), kept=len(soft_hits)
+                    ),
+                }
+            else:
+                return {
+                    **res,
+                    "hits": [],
+                    "more": [],
+                    "assoc": [],
+                    "confidence": "none",
+                    "judged": "none",
+                    "local_gate_backend": GATE_2B_MODEL_ID,
+                    "judge_note": NOTE["verify_none_2b"].format(model=GATE_2B_MODEL_ID),
+                }
+
     if keyword_mode:
         selected = [picked] + [h for h, _, _ in live_items if h is not picked][:2]
     elif picked_len >= long_doc_bytes and long_pages > 1:

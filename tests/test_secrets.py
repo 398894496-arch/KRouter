@@ -243,3 +243,19 @@ def test_rewiring_keys_keeps_lines_it_does_not_manage(tmp_path):
     wire_keys.write_keys(path, {}, "")
     assert "KROUTER_CLI_LOGIN" not in path.read_text(encoding="utf-8")
     assert "CLAUDE_CODE_OAUTH_TOKEN=tok" in path.read_text(encoding="utf-8")
+
+
+def test_secret_page_narrowing_and_explicit_opt_out():
+    """Physical keys and accounting receipts are not API credentials; secret: false opts out, while SECRET_PAGES stays locked."""
+    sys.path.insert(0, str(SCRIPTS))
+    from krouter_redact import is_secret_page
+
+    assert is_secret_page(KEY_PAGE) is True
+    assert is_secret_page(KEY_PAGE, {"secret": "false"}) is True
+    assert is_secret_page(OTHER) is True
+    assert is_secret_page("90 系统文件/API凭据.md") is True
+    assert is_secret_page("02 经验与方法/登录凭证管理.md") is True
+    assert is_secret_page("02 经验与方法/报销凭证规则.md") is False
+    assert is_secret_page("08-keys.md", {"title": "机房钥匙与密码信封"}) is False
+    assert is_secret_page("02 经验与方法/密钥轮换说明.md", {"secret": "false"}) is False
+    assert is_secret_page("02 经验与方法/普通笔记.md", {"secret": "true"}) is True

@@ -25,7 +25,10 @@ from __future__ import annotations
 import re
 
 SECRET_PAGES = ("90 系统文件/自动化/自进化钥匙.md",)
-SECRET_NAME = re.compile(r"凭据|凭证|密钥|秘钥|私钥|钥匙|口令|credential|secret|password|passwd|api[ _-]?key", re.I)
+SECRET_NAME = re.compile(
+    r"凭据|(?:登录|访问|身份|认证|API|密钥|系统)凭证|密钥|秘钥|私钥|(?:自进化|API|接口|访问|数字|私密)钥匙|口令|credential|secret|password|passwd|api[ _-]?key",
+    re.I,
+)
 MARK = "<redacted>"
 PLACEHOLDER = re.compile(r"^(?:YOUR_|CHANGE_?ME|REPLACE|TODO|PASTE_|sk-your|x{4,}|<|\.\.\.|…|\*{3,})", re.I)
 LABEL = (r"(?:[A-Za-z0-9_]*(?:API[_ -]?KEY|APIKEY|ACCESS[_ -]?KEY|SECRET[_ -]?KEY|PRIVATE[_ -]?KEY|SECRET|TOKEN|PASSWORD|"
@@ -93,8 +96,12 @@ def is_secret_page(canon_rel: str, meta: dict | None = None) -> bool:
     """`canon_rel` is the default-layout path (zones.canon); `meta` the page's frontmatter when known."""
     if canon_rel in SECRET_PAGES:
         return True
-    if meta and str(meta.get("secret", "")).strip().lower() in {"true", "yes", "1"}:
-        return True
+    if meta is not None and "secret" in meta:
+        val = str(meta.get("secret", "")).strip().lower()
+        if val in {"true", "yes", "1"}:
+            return True
+        if val in {"false", "no", "0"}:
+            return False
     name = canon_rel.rsplit("/", 1)[-1]
     return bool(SECRET_NAME.search(name) or (meta and SECRET_NAME.search(str(meta.get("title", "")))))
 

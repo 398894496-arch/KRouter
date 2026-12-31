@@ -183,6 +183,7 @@ def test_query_focused_snippet_for_long_pages(tmp_path):
 def test_gate_2b_soft_downgrade_only_for_long_docs(tmp_path, monkeypatch):
     import local_gate as lg
 
+    monkeypatch.setenv("KROUTER_GATE_2B_VERIFY", "0")
     monkeypatch.setattr(lg, "gate_2b_url", lambda: "http://127.0.0.1:18080")
     monkeypatch.setattr(lg, "call_gate_2b", lambda url, prompt, timeout=15.0: "0")
 
@@ -560,13 +561,66 @@ def test_long_page_tail_answer_e2e_with_local_gate_and_bounded_search(tmp_path, 
         return "1"
 
     monkeypatch.setattr(lg, "call_gate_2b", spy_pick)
+    monkeypatch.setattr(lg, "call_gate_2b_verify", lambda url, prompt, timeout=15.0, max_tokens=140: "Same Entity: YES\nVERDICT: ANSWERED")
     rk.bounded_search(v, v, v / "none.psv", "search", "线上告警值班轮值周期是什么时候交接？")
     out = capsys.readouterr().out
     assert captured and "每周三上午十点交接" in captured[0], "Query-focused window must deliver the tail answer to Gate-2B"
     assert "long_policy.md" in out
 
-    # Even if Gate-2B outputs 0 on a long doc, Route A downgrades to `related` and keeps `host_judge:` passages
+    # Even if Gate-2B outputs 0 on a long doc (with verify off), Route A downgrades to `related` and keeps `host_judge:` passages
+    monkeypatch.setenv("KROUTER_GATE_2B_VERIFY", "0")
     monkeypatch.setattr(lg, "call_gate_2b", lambda url, prompt, timeout=15.0: "0")
     rk.bounded_search(v, v, v / "none.psv", "search", "线上告警值班轮值周期是什么时候交接？")
     out2 = capsys.readouterr().out
     assert "recall_confidence: related" in out2 and "host_judge:" in out2
+
+
+def test_gate_2b_step2_verifier_and_date_history_wide_pool(tmp_path, monkeypatch):
+    """Step-2 verifier blocks entity/detail mismatches, enforces Same Entity: NO, and date-aware history mode pulls superseded pages from wide pool."""
+    import local_gate as lg
+
+    assert lg.parse_gate_2b_verify("Target: x\nFound: y\nSame Entity: NO\nVERDICT: ANSWERED") is False
+    assert lg.parse_gate_2b_verify("Target: x\nFound: y\nSame Entity: YES\nVERDICT: ANSWERED") is True
+    assert lg.parse_gate_2b_verify("Target: x\nFound: not stated\nSame Entity: YES\nVERDICT: MISSING") is False
+
+    v = tmp_path / "vault"
+    v.mkdir()
+    (v / "old_rule.md").write_text(
+        "---\ntitle: 暂存旧规\nstatus: superseded\nupdated: 2041-10-01\n---\n适用期 2041-01 至 2041-09：暂存保留 7 天。\n",
+        encoding="utf-8",
+    )
+    (v / "new_rule.md").write_text(
+        "---\ntitle: 暂存现行规则\nstatus: active\nupdated: 2041-10-01\n---\n自 2041-10-01 起，暂存保留 14 天。\n",
+        encoding="utf-8",
+    )
+    for i in range(5):
+        (v / f"pad{i}.md").write_text(
+            f"---\ntitle: 暂存日常记录 {i}\nstatus: active\nupdated: 2042-01-0{i+1}\n---\n暂存日常巡检无异常。\n",
+            encoding="utf-8",
+        )
+    monkeypatch.setenv("KROUTER_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("KROUTER_NO_QUERY_LOG", "1")
+    monkeypatch.setenv("KROUTER_SEMANTIC", "0")
+    monkeypatch.setenv("KROUTER_RERANK", "0")
+    monkeypatch.setenv("KROUTER_GATE_2B_VERIFY", "1")
+    monkeypatch.setattr(lg, "gate_2b_url", lambda: "http://127.0.0.1:18080")
+
+    # 1. Date-aware history trigger (2041-08 < active 2041-10) must pull superseded old_rule.md into Top-5 even with 5 active pads
+    seen_prompts: list[str] = []
+
+    def spy_hist(url, prompt, timeout=15.0):
+        seen_prompts.append(prompt)
+        return "1"
+
+    monkeypatch.setattr(lg, "call_gate_2b", spy_hist)
+    monkeypatch.setattr(lg, "call_gate_2b_verify", lambda url, prompt, timeout=15.0, max_tokens=140: "Same Entity: YES\nVERDICT: ANSWERED")
+    res_h = lg.decide(v, "2041 年 8 月那会儿，暂存文件放几天？")
+    assert res_h is not None and res_h["judged"] == "picked"
+    assert res_h["hits"][0]["rel"] == "old_rule.md"
+    assert seen_prompts and "[historical]" in seen_prompts[0] and "暂存旧规" in seen_prompts[0]
+
+    # 2. Verifier rejecting a short page converts Step-1 false positive into hard refusal
+    monkeypatch.setattr(lg, "call_gate_2b", lambda url, prompt, timeout=15.0: "1")
+    monkeypatch.setattr(lg, "call_gate_2b_verify", lambda url, prompt, timeout=15.0, max_tokens=140: "Same Entity: YES\nVERDICT: MISSING")
+    res_r = lg.decide(v, "暂存文件清掉后还能找回吗？")
+    assert res_r is not None and res_r["judged"] == "none" and res_r["hits"] == []

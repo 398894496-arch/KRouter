@@ -201,6 +201,7 @@ def _run_adapter(
         env["KROUTER_GATE_2B_URL"] = gate_2b_url
         env["KROUTER_SEMANTIC"] = "1"
         env["KROUTER_LOCAL_GATE"] = "1"
+        env["KROUTER_BENCH_REUSE_CACHE"] = "1"
     proc = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True)
     if proc.returncode != 0:
         raise RuntimeError(f"{adapter} failed (exit {proc.returncode}):\n{proc.stderr or proc.stdout}")

@@ -851,7 +851,7 @@ _HISTORY_INTENT_RE = re.compile(
     r"\b(?:before|previous(?:ly)?|prior|former(?:ly)?|old|older|retired|superseded|deprecated|archived|"
     r"rejected|history|historical|originally|used to|at that time|back then|"
     r"(?:past|original) (?:rules?|decisions?|polic(?:y|ies)|versions?))\b"
-    r"|以前|之前|原来|原先|原定|曾经|当时|那时|那时候|旧版|旧规|历史|取代前|废弃前|最早|最初|过去|旧政策|已废弃|已替代|已停用",
+    r"|以前|之前|原来|原先|原定|曾经|当时|那时|那时候|那会儿|那阵子|当年|早先|早些时候|先前|旧版|旧规|历史|取代前|废弃前|最早|最初|过去|旧政策|已废弃|已替代|已停用",
     re.IGNORECASE,
 )
 # "What superseded the previous policy?" asks for the successor, not the historical page.
@@ -867,6 +867,35 @@ _CURRENT_INTENT_RE = re.compile(
 )
 
 
+_EN_MONTHS = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+}
+_QUERY_YM_ZH_RE = re.compile(r"(?<!\d)(20\d{2})\s*年\s*(\d{1,2})\s*月")
+_QUERY_YM_ISO_RE = re.compile(r"(?<!\d)(20\d{2})-(\d{2})(?:-\d{2})?(?!\d)")
+_QUERY_YM_EN_RE = re.compile(
+    r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(20\d{2})\b",
+    re.IGNORECASE,
+)
+
+
+def extract_query_ym(query: str) -> tuple[int, int] | None:
+    """Extract an explicit (year, month) date mentioned in `query`, if any."""
+    q = query or ""
+    for pat in (_QUERY_YM_ZH_RE, _QUERY_YM_ISO_RE):
+        m = pat.search(q)
+        if m:
+            y, mo = int(m.group(1)), int(m.group(2))
+            if 1 <= mo <= 12:
+                return (y, mo)
+    m = _QUERY_YM_EN_RE.search(q)
+    if m:
+        mo = _EN_MONTHS.get(m.group(1).lower()[:3])
+        if mo:
+            return (int(m.group(2)), mo)
+    return None
+
+
 def is_pure_history_query(query: str) -> bool:
     """Whether `query` asks strictly about a past/retired state (not a current rule or successor)."""
     q = query or ""
@@ -875,6 +904,12 @@ def is_pure_history_query(query: str) -> bool:
     if _SUCCESSOR_QUERY_RE.search(q) or _CURRENT_INTENT_RE.search(q):
         return False
     return True
+
+
+def is_current_or_successor_query(query: str) -> bool:
+    """Whether `query` explicitly asks for the current rule or the successor of an old rule."""
+    q = query or ""
+    return bool(_SUCCESSOR_QUERY_RE.search(q) or _CURRENT_INTENT_RE.search(q))
 
 
 def demote_dead_after_rerank(query: str, order: list[dict]) -> list[dict]:
