@@ -1,0 +1,17 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "identifier": "https://krouter-memory.github.io/KRouter",
+    "displayName": "KRouter Memory",
+    "documentationUrl": "https://github.com/krouter-memory/KRouter"
+  },
+  "entries": [
+    {
+      "url": "https://krouter-memory.github.io/KRouter/.well-known/mcp-server-card.json",
+      "type": "application/mcp-server-card+json",
+      "identifier": "io.github.krouter-memory/krouter",
+      "displayName": "KRouter Memory",
+      "description": "100%-offline plain-Markdown persistent memory & MCP server for Claude Code, Codex, Cursor, and Claude Desktop (zero API keys, zero write-time LLM tokens, source citations, superseded-rule hiding, and local KRouter-Gate-2B refusal gate)."
+    }
+  ]
+}

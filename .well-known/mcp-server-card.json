@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "io.github.krouter-memory/krouter",
+  "title": "KRouter Memory",
+  "description": "100%-offline plain-Markdown persistent memory & MCP server for Claude Code, Codex, Cursor, and Claude Desktop (zero API keys, zero write-time LLM tokens, local KRouter-Gate-2B refusal gate).",
+  "version": "4.0.2",
+  "websiteUrl": "https://krouter-memory.github.io/KRouter/",
+  "repository": {
+    "url": "https://github.com/krouter-memory/KRouter",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/krouter-memory/KRouter/releases/download/v4.0.2/KRouter.mcpb",
+      "fileSha256": "fc54f7e28cbead85d4b031b25833e94c7357baeeaef95fa0b177314310397ef5",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

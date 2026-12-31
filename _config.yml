@@ -1,7 +1,7 @@
 # GitHub Pages：从仓库根目录直接生成文档站，README.md 是首页，.md 之间的相对链接自动换成网页链接。
 # 测试用的小库、模板库和测试夹具不上站（几百个测试页，不是文档）。
 title: KRouter Memory
-description: "Zero-LLM-ingest plain-Markdown memory & MCP server for coding agents (Claude Code, Codex, Cursor). 91.0–92.6% LongMemEval S, 81.5% LoCoMo; heldout3 wrong citations: 26.1% lexical / 0% host-judged / 1.7% Gate (4x reproduced)."
+description: "100%-offline plain-Markdown memory & MCP server for coding agents (Claude Code, Codex, Cursor, Claude Desktop). Zero API keys, zero write-time LLM tokens; local KRouter-Gate-2B hits 96.0% (1.7% wrong) on heldout3 and 81.57% offline on LoCoMo."
 url: "https://krouter-memory.github.io"
 baseurl: "/KRouter"
 repository: krouter-memory/KRouter
@@ -17,6 +17,8 @@ plugins:
 relative_links:
   enabled: true
   collections: false
+include:
+  - .well-known
 exclude:
   - tests
   - template
