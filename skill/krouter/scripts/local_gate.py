@@ -131,7 +131,7 @@ NOTE = {
     "none": "local_gate: {model} scored {n} pages (best={score:.2f}) and found none answering the question",
     "picked_2b": "local_gate: {model} judged {n} active page(s) and kept {kept} relevant page(s)",
     "none_2b": "local_gate: {model} judged {n} active page(s) and found none answering the question",
-    "related_2b": "local_gate: {model} saw no single-snippet answer across {n} long-page candidate(s); downgraded to related (top {kept} for host verification)",
+    "related_2b": "local_gate: {model} saw no single-snippet answer across {n} long-page candidate(s); downgraded to related (top {kept} for host verification; if a snippet names a bridging entity, run one follow-up krouter_ask)",
     "fast_2b": "local_gate: fast-path skipped {model} (exact keyword/title match across {n} active page(s), kept {kept})",
 }
 
@@ -651,13 +651,33 @@ def _query_focused_snippet(clean: str, query: str, max_chars: int) -> str:
     return ("..." + out) if start > 0 else out
 
 
+def _safe_vault_file(vault: Path, rel: str) -> Path | None:
+    """Resolve `rel` strictly inside `vault` (blocks `..` traversal, absolute paths, and out-of-vault symlinks)."""
+    if not rel or "\x00" in rel:
+        return None
+    p_rel = Path(rel)
+    if p_rel.is_absolute():
+        return None
+    try:
+        root = vault.resolve()
+        target = (vault / p_rel).resolve()
+        if not target.is_relative_to(root):
+            return None
+        return target if target.is_file() else None
+    except OSError:
+        return None
+
+
 def format_passage(vault: Path, rel: str, max_chars: int = MAX_BODY_CHARS, query: str = "") -> tuple[str, bool]:
-    """Format one vault page as `[status] [Date: YYYY-MM-DD] <title>: <body>` (redacted, secret-safe)."""
+    """Format one vault page as `[status] [Date: YYYY-MM-DD] <title>: <body>` (redacted, secret-safe, vault-confined)."""
     import recall_index as ri
     import rerank
     import zones
 
-    raw = (vault / rel).read_text(encoding="utf-8", errors="replace")
+    target = _safe_vault_file(vault, rel)
+    if target is None:
+        raise ValueError(f"Refusing path outside vault: {rel}")
+    raw = target.read_text(encoding="utf-8", errors="replace")
     fm, body = ri.split_frontmatter(raw)
     status = str(fm.get("status") or "active").strip().lower()
     is_stale = status in ("superseded", "dead", "archived", "deprecated")
@@ -750,13 +770,14 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
     live_items: list[tuple[dict, str, int]] = []
     for h in hits:
         rel = h.get("rel")
-        if not rel or not (vault / rel).is_file():
+        target = _safe_vault_file(vault, rel or "")
+        if target is None:
             continue
         passage, is_stale = format_passage(vault, rel, max_chars=max_chars, query=q_clean)
         if is_stale:
             continue
         try:
-            body_len = (vault / rel).stat().st_size
+            body_len = target.stat().st_size
         except OSError:
             body_len = len(passage)
         live_items.append((h, passage, body_len))
@@ -888,7 +909,7 @@ def decide_hook_2b(vault: Path, text: str, today=None) -> list[dict] | None:
     live_cands: list[tuple[dict, str]] = []
     for c in cands:
         rel = c.get("real") or ""
-        if not rel or not (vault / rel).is_file():
+        if _safe_vault_file(vault, rel) is None:
             continue
         passage, is_stale = format_passage(vault, rel, max_chars=max_chars)
         if is_stale:
@@ -961,7 +982,7 @@ def decide(vault: Path, query: str, scope: str = "", precomputed_res: dict | Non
     formatted: list[tuple[dict, str, bool]] = []
     for h in hits:
         rel = h.get("rel")
-        if not rel or not (vault / rel).is_file():
+        if _safe_vault_file(vault, rel or "") is None:
             continue
         passage, is_stale = format_passage(vault, rel)
         formatted.append((h, passage, is_stale))

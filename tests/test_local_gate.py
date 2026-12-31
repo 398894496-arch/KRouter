@@ -375,3 +375,44 @@ def test_gate_2b_cpu_profile_and_weak_tail_pruning(tmp_path, monkeypatch):
     monkeypatch.setenv("KROUTER_GATE_2B_PROFILE", "default")
     assert lg._gate_2b_profile() == "default"
     assert len(lg._prune_weak_tail(items, {"assoc": []})) == 5
+
+
+def test_local_gate_blocks_out_of_vault_traversal_and_symlinks(tmp_path):
+    import local_gate as lg
+
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    outside = tmp_path / "secret_outside.md"
+    outside.write_text("TOP SECRET OUTSIDE VAULT", encoding="utf-8")
+    (vault / "inside.md").write_text("---\ntitle: Inside\n---\nSafe body.\n", encoding="utf-8")
+    link = vault / "escape_link.md"
+    link.symlink_to(outside)
+
+    assert lg._safe_vault_file(vault, "inside.md") == (vault / "inside.md").resolve()
+    assert lg._safe_vault_file(vault, "../secret_outside.md") is None
+    assert lg._safe_vault_file(vault, str(outside)) is None
+    assert lg._safe_vault_file(vault, "escape_link.md") is None
+    with pytest.raises(ValueError, match="outside vault"):
+        lg.format_passage(vault, "../secret_outside.md")
+    with pytest.raises(ValueError, match="outside vault"):
+        lg.format_passage(vault, "escape_link.md")
+
+
+def test_consolidate_topics_includes_global_profile_card(tmp_path, monkeypatch):
+    import consolidate_topics as ct
+
+    vault = tmp_path / "vault"
+    (vault / "05 时间日志" / "2026-12").mkdir(parents=True)
+    (vault / "05 时间日志" / "2026-12" / "30｜测试.md").write_text(
+        "用户说对花生过敏，平时喜欢吃川菜。\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("KROUTER_PROFILE_CARD", raising=False)
+    topics = ct.load_list(vault)
+    prof = [t for t in topics if t["slug"] == ct.PROFILE_SLUG]
+    assert len(prof) == 1 and prof[0]["is_profile"] is True
+    ev, srcs, latest = ct.gather(vault, prof[0])
+    assert "花生过敏" in ev and srcs and latest == "2026-12-30"
+
+    monkeypatch.setenv("KROUTER_PROFILE_CARD", "0")
+    assert all(t["slug"] != ct.PROFILE_SLUG for t in ct.load_list(vault))

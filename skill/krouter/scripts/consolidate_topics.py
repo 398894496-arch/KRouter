@@ -32,6 +32,24 @@ SKIP = ("90 系统文件/自动化/下意识", "90 系统文件/自动化/下意
 LOG_RE = re.compile(r"^05 时间日志/(\d{4}-\d{2})/(\d{2})｜")
 LINK = re.compile(r"\[\[([^\]|#]+)(#[^\]|]*)?(\|[^\]]*)?\]\]")
 SECTIONS = ["一句话", "当前状态", "关键事实", "用户纠错与踩过的坑", "时间线", "未决与不确定", "相关页面"]
+PROFILE_SLUG = "user-profile"
+PROFILE_TERMS = [
+    "偏好", "喜欢", "不喜欢", "讨厌", "忌口", "过敏", "习惯", "作息", "禁止", "不要", "一律", "必须", "风格", "设备",
+    "prefer", "allergy", "allergic", "avoid", "never", "always", "favorite", "favourite", "diet", "vegetarian", "vegan",
+    "routine", "schedule", "constraint", "dislike", "hobby",
+]
+PROFILE_PROMPT = """你在为个人知识库维护一页全局「用户长期偏好与禁忌总卡」。下面是散落在库中各处的偏好、习惯、禁忌与约束线索（每段标有来源路径）。
+
+硬规则：
+1. 只写证据中明确出现过的长期个人偏好、饮食/过敏禁忌、作息习惯、沟通/工作风格、设备/环境约束。绝不臆测、不补常识。
+2. 每条事实行末尾用 [[来源路径去掉.md]] 标出处；时间日志同时写日期。只能引用证据里出现过的路径。
+3. 新旧偏好冲突时，以最近日期为准，旧偏好注明已被取代并附出处。
+4. 不写密钥、token、cookie、账号密码、证件号或私人财务细节。
+5. 只输出正文，从「## 一句话」开始，依次是这些二级标题：{sections}。最后单独一行：TRIGGERS: 用户以后可能问及个人偏好/推荐/建议时的 6–10 个中英文口语短语，用 ; 分隔。
+
+证据：
+{evidence}
+"""
 PROMPT = """你在为个人知识库写一页「主题档案」。下面是关于主题「{title}」的全部证据：先是权威页，然后是其它页面和按日期从新到旧的时间日志摘录，每段标了来源路径。
 
 硬规则：
@@ -48,18 +66,33 @@ PROMPT = """你在为个人知识库写一页「主题档案」。下面是关�
 """
 
 
+def profile_topic(vault: Path) -> dict:
+    """Built-in global long-term user preferences & constraints card (opt-out via `KROUTER_PROFILE_CARD=0`)."""
+    auth_rel = ri.zones.path(vault, "02 经验与方法/Agent/用户偏好与工作约束.md").relative_to(vault).as_posix()
+    title = "User Long-Term Preferences & Constraints" if ri.zones.lang(vault) == "en" else "用户长期偏好与禁忌"
+    return {
+        "slug": PROFILE_SLUG,
+        "title": title,
+        "terms": list(PROFILE_TERMS),
+        "auth": [auth_rel] if (vault / auth_rel).is_file() else [],
+        "is_profile": True,
+    }
+
+
 def load_list(vault: Path) -> list[dict]:
     path = ri.zones.path(vault, LIST)
     rows = []
-    if not path.is_file():
-        return rows
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip() or line.startswith("#"):
-            continue
-        parts = (line.split("|") + ["", "", "", ""])[:4]
-        slug, title, terms, auth = (p.strip() for p in parts)
-        rows.append({"slug": slug, "title": title, "terms": [t for t in terms.split(";") if t],
-                     "auth": [a for a in auth.split(";") if a]})
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip() or line.startswith("#"):
+                continue
+            parts = (line.split("|") + ["", "", "", ""])[:4]
+            slug, title, terms, auth = (p.strip() for p in parts)
+            rows.append({"slug": slug, "title": title, "terms": [t for t in terms.split(";") if t],
+                         "auth": [a for a in auth.split(";") if a]})
+    if os.environ.get("KROUTER_PROFILE_CARD", "1").strip().lower() not in ("0", "off", "false", "no"):
+        if not any(r["slug"] == PROFILE_SLUG for r in rows):
+            rows.append(profile_topic(vault))
     return rows
 
 
@@ -165,7 +198,8 @@ def build(vault: Path, topic: dict, force: bool) -> dict:
     sha = hashlib.sha1(evidence.encode("utf-8")).hexdigest()[:16]
     if dest.is_file() and not force and f"evidence_sha: {sha}" in dest.read_text(encoding="utf-8"):
         return {"slug": topic["slug"], "status": "unchanged"}
-    body = call_model(vault, PROMPT.format(title=topic["title"], sections="、".join(SECTIONS), evidence=evidence))
+    tmpl = PROFILE_PROMPT if topic.get("is_profile") else PROMPT
+    body = call_model(vault, tmpl.format(title=topic["title"], sections="、".join(SECTIONS), evidence=evidence))
     triggers = ""
     m = re.search(r"^TRIGGERS:\s*(.+)$", body, re.M)
     if m:

@@ -107,7 +107,10 @@ TOOLS = [
             "or `memory: none` (say memory does not have it instead of guessing). Includes `how` summary, matched lines, "
             "`recall: none` when unconfirmed (verify any returned `host_judge:` passages before refusing), "
             "`recall_note:` (missing query words — treat as uncovered unless stated outright), and `knowledge_base:` "
-            "(external reference docs — cite as source material, never as a user decision)."
+            "(external reference docs — cite as source material, never as a user decision).\n"
+            "- Multi-hop follow-up: When a returned passage mentions a bridging person, project, or entity needed "
+            "to complete a multi-hop question, issue one targeted follow-up `krouter_ask` for that bridging entity "
+            "(zero overhead on single-hop lookups)."
         ),
         "inputSchema": {
             "type": "object",
