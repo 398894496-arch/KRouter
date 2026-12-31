@@ -230,10 +230,11 @@ def test_gate_2b_history_query_allows_superseded_while_current_filters_it(mini_v
 
     monkeypatch.setattr(lg, "call_gate_2b", spy_call)
 
-    # Pure historical question must allow [superseded] candidate into Gate-2B with historical prompt
+    # Pure historical question must allow superseded candidate into Gate-2B relabeled as [historical]
     res_hist = lg.decide(mini_vault, "What was the previous parking rule before the switch?")
     assert res_hist is not None and prompts
-    assert "[superseded]" in prompts[-1]
+    assert "[historical]" in prompts[-1]
+    assert "[superseded]" not in prompts[-1].split("Candidates:\n", 1)[1]
     assert "historical" in prompts[-1].lower()
 
     # Current question must still strictly exclude [superseded]

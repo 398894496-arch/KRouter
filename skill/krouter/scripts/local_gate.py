@@ -72,10 +72,10 @@ DEFAULT_ARCHIVE_URL = (
 ARCHIVE_SHA256 = "d57ee0b4670726fd4597d3c7ab84711f2a55132b53b7b601b9f5005a3684a5c6"
 MODEL_SHA256 = "adf5520471121e38d9944d4e9a8a85468bd410e2765dcc48cd92b300cffa9599"
 
-GATE_2B_HISTORY_PROMPT = """You are a strict memory retrieval judge. The User Question explicitly asks about a past/historical rule or earlier state. Given numbered candidate memory notes (which may include [superseded] or [archived] historical records), pick the SINGLE note that directly answers the historical User Question, or output 0 if none does.
+GATE_2B_HISTORY_PROMPT = """You are a strict memory retrieval judge. The User Question explicitly asks about a past/historical rule or earlier state. Given numbered candidate memory notes (including [historical] records of superseded/archived rules), pick the SINGLE note that directly answers the historical User Question, or output 0 if none does.
 
 Rules:
-1. Prefer a [superseded]/[archived] historical note when it directly records the past rule/state asked about.
+1. Prefer a [historical] note when it directly records the past rule/state or date range asked about.
 2. Output 0 if NO candidate note covers the exact historical entity, date/event, or specific detail asked.
 3. Reply with ONLY ONE integer (0..{n}).
 
@@ -885,6 +885,8 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
         passage, is_stale = format_passage(vault, rel, max_chars=max_chars, query=q_clean)
         if is_stale and not history_mode:
             continue
+        if is_stale and history_mode:
+            passage = re.sub(r"^\[[^\]]+\]", "[historical]", passage, count=1)
         try:
             body_len = target.stat().st_size
         except OSError:
