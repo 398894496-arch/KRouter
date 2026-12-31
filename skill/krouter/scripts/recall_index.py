@@ -702,6 +702,7 @@ def _recall(con: sqlite3.Connection, vault: Path, query: str, scope: str, limit:
 
 _ZH_ENTITY_RE = re.compile(
     r"([\u4e00-\u9fff]{2,6}?)(?:项目|系统|服务|模块|团队|小组|部门|平台|仓库|集群|产品|客户|账号|频道|应用|插件|基地|分部|方案|工具|接口|环境|数据库|分支|策略|版本|计划|任务|活动|门店|园区|模型|引擎|工作流|渠道)"
+    r"|([\u4e00-\u9fff]{2,4}?)(?:组|队|馆|室|站|仓|厂|店|院|所|科|厅|楼|库)(?=[^\u4e00-\u9fff]|的|在|和|与|及|内|里|上|下|中|出|入|用|要|每|有|没|是|为|按|从|到|把|被|向|对|将|可|须|应|禁|$)"
 )
 _ZH_QUOTED_ENTITY_RE = re.compile(r"(?:「([\u4e00-\u9fffA-Za-z0-9_-]{2,12})」|《([\u4e00-\u9fffA-Za-z0-9_-]{2,12})》|『([\u4e00-\u9fffA-Za-z0-9_-]{2,12})』)")
 _ZH_ENTITY_STOP_PREFIX = frozenset({
@@ -729,7 +730,7 @@ def explicit_entity_terms(query: str, df: dict[str, int], n_docs: int) -> list[s
     out: list[str] = []
     # 1. Explicit Chinese entity heads before generic entity-type nouns or inside CJK quotes
     norm_q = unicodedata.normalize("NFKC", query or "")
-    zh_heads = [m.group(1) for m in _ZH_ENTITY_RE.finditer(norm_q)]
+    zh_heads = [m.group(1) or m.group(2) for m in _ZH_ENTITY_RE.finditer(norm_q)]
     zh_heads += [next(g for g in m.groups() if g) for m in _ZH_QUOTED_ENTITY_RE.finditer(norm_q)]
     for head in zh_heads:
         if not head or head in _ZH_ENTITY_STOP_PREFIX or any(c in FUNCTION_CHARS for c in head):
@@ -848,8 +849,9 @@ def _entity_attribute_mismatch(con: sqlite3.Connection, rid: int, query: str, ra
 
 _HISTORY_INTENT_RE = re.compile(
     r"\b(?:before|previous(?:ly)?|prior|former(?:ly)?|old|older|retired|superseded|deprecated|archived|"
-    r"rejected|history|historical|originally|used to|(?:past|original) (?:rules?|decisions?|polic(?:y|ies)|versions?))\b"
-    r"|以前|之前|原来|曾经|旧版|旧规|历史|取代前|废弃前|最早|最初|过去|旧政策|已废弃|已替代|已停用",
+    r"rejected|history|historical|originally|used to|at that time|back then|"
+    r"(?:past|original) (?:rules?|decisions?|polic(?:y|ies)|versions?))\b"
+    r"|以前|之前|原来|原先|原定|曾经|当时|那时|那时候|旧版|旧规|历史|取代前|废弃前|最早|最初|过去|旧政策|已废弃|已替代|已停用",
     re.IGNORECASE,
 )
 # "What superseded the previous policy?" asks for the successor, not the historical page.
@@ -858,6 +860,21 @@ _SUCCESSOR_QUERY_RE = re.compile(
     r"|\b(?:what|which)\s+(?:superseded|replaced)\b|(?<!被)(?:取代了|替代了)",
     re.IGNORECASE,
 )
+_CURRENT_INTENT_RE = re.compile(
+    r"\b(?:now|currently|current|still|today|latest|active|instead)\b"
+    r"|现在|目前|如今|现行|当前|还在|还是|改成了|换成|最新|如今",
+    re.IGNORECASE,
+)
+
+
+def is_pure_history_query(query: str) -> bool:
+    """Whether `query` asks strictly about a past/retired state (not a current rule or successor)."""
+    q = query or ""
+    if not _HISTORY_INTENT_RE.search(q):
+        return False
+    if _SUCCESSOR_QUERY_RE.search(q) or _CURRENT_INTENT_RE.search(q):
+        return False
+    return True
 
 
 def demote_dead_after_rerank(query: str, order: list[dict]) -> list[dict]:

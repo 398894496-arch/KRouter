@@ -204,6 +204,44 @@ def test_gate_2b_soft_downgrade_only_for_long_docs(tmp_path, monkeypatch):
     assert res_l["confidence"] == "related" and res_l["judged"] == "related"
     assert [h["rel"] for h in res_l["hits"]] == ["session1.md"]
 
+    # 3. Mixed vault (short rule ranks #1, single unrelated long doc trails at #2): choice=0 stays hard refusal
+    mixed_v = tmp_path / "mixed_v"
+    mixed_v.mkdir()
+    (mixed_v / "parking_short.md").write_text(
+        "---\ntitle: Parking Policy\nstatus: active\n---\nNight vehicles park in East B2.\n", encoding="utf-8"
+    )
+    (mixed_v / "long_manual.md").write_text(
+        "---\ntitle: Annual Manual\nstatus: active\n---\n" + ("parking overview " + filler), encoding="utf-8"
+    )
+    res_m = lg.decide(mixed_v, "What is the monthly parking pass fee?")
+    assert res_m is not None
+    assert res_m["confidence"] == "none" and res_m["judged"] == "none" and res_m["hits"] == []
+
+
+def test_gate_2b_history_query_allows_superseded_while_current_filters_it(mini_vault, monkeypatch):
+    import local_gate as lg
+
+    monkeypatch.setenv("KROUTER_GATE_2B_URL", "http://127.0.0.1:18080")
+    prompts: list[str] = []
+
+    def spy_call(url, prompt, timeout=15.0):
+        prompts.append(prompt)
+        return "1"
+
+    monkeypatch.setattr(lg, "call_gate_2b", spy_call)
+
+    # Pure historical question must allow [superseded] candidate into Gate-2B with historical prompt
+    res_hist = lg.decide(mini_vault, "What was the previous parking rule before the switch?")
+    assert res_hist is not None and prompts
+    assert "[superseded]" in prompts[-1]
+    assert "historical" in prompts[-1].lower()
+
+    # Current question must still strictly exclude [superseded]
+    prompts.clear()
+    res_cur = lg.decide(mini_vault, "Where do night-shift vehicles park now?")
+    assert res_cur is not None and prompts
+    assert "[superseded]" not in prompts[-1].split("Candidates:\n", 1)[1]
+
 
 
 

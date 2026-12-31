@@ -72,6 +72,20 @@ DEFAULT_ARCHIVE_URL = (
 ARCHIVE_SHA256 = "d57ee0b4670726fd4597d3c7ab84711f2a55132b53b7b601b9f5005a3684a5c6"
 MODEL_SHA256 = "adf5520471121e38d9944d4e9a8a85468bd410e2765dcc48cd92b300cffa9599"
 
+GATE_2B_HISTORY_PROMPT = """You are a strict memory retrieval judge. The User Question explicitly asks about a past/historical rule or earlier state. Given numbered candidate memory notes (which may include [superseded] or [archived] historical records), pick the SINGLE note that directly answers the historical User Question, or output 0 if none does.
+
+Rules:
+1. Prefer a [superseded]/[archived] historical note when it directly records the past rule/state asked about.
+2. Output 0 if NO candidate note covers the exact historical entity, date/event, or specific detail asked.
+3. Reply with ONLY ONE integer (0..{n}).
+
+User Question: {q}
+
+Candidates:
+{cands}
+
+Answer:"""
+
 GATE_2B_LISTWISE_PROMPT = """You are a strict memory retrieval judge. Given a User Question and numbered candidate memory notes, pick the SINGLE [active] note that answers or resolves the User Question, or output 0 if none does.
 
 Rules:
@@ -860,6 +874,7 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
     hits = collect_candidates(res, k)
 
     q_clean = ri.redact(query.strip())
+    history_mode = ri.is_pure_history_query(q_clean) or ri.include_history()
     max_chars = _gate_2b_max_chars()
     live_items: list[tuple[dict, str, int]] = []
     for h in hits:
@@ -868,7 +883,7 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
         if target is None:
             continue
         passage, is_stale = format_passage(vault, rel, max_chars=max_chars, query=q_clean)
-        if is_stale:
+        if is_stale and not history_mode:
             continue
         try:
             body_len = target.stat().st_size
@@ -908,7 +923,12 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
                 ),
             }
     cand_block = "\n".join(f"[{i}] {txt}" for i, (_, txt, _) in enumerate(live_items, 1))
-    tmpl = GATE_2B_KEYWORD_PROMPT if keyword_mode else GATE_2B_LISTWISE_PROMPT
+    if history_mode:
+        tmpl = GATE_2B_HISTORY_PROMPT
+    elif keyword_mode:
+        tmpl = GATE_2B_KEYWORD_PROMPT
+    else:
+        tmpl = GATE_2B_LISTWISE_PROMPT
     prompt = tmpl.format(n=len(live_items), q=q_clean, cands=cand_block)
 
     try:
@@ -965,7 +985,8 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
         is_chrono_q = False
 
     if choice == 0:
-        has_long_top = any(bl >= long_doc_bytes for _, _, bl in live_items[:3])
+        long_cnt_top3 = sum(1 for _, _, bl in live_items[:3] if bl >= long_doc_bytes)
+        has_long_top = (live_items[0][2] >= long_doc_bytes) or (long_cnt_top3 >= 2)
         if has_long_top and not strict_long:
             target_n = long_pages_wide if is_wide_q else long_pages
             soft_hits = _wide_active_pool(None, target_n, chronological=is_chrono_q)
