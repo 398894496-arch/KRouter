@@ -3,7 +3,7 @@
 <p>
   <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
   <strong>给编程 Agent 的 100% 纯离线长期记忆：零 API Key、零云端外发、纯 Markdown 存在你自己的 Git 里。</strong><br/>
-  <sub>by 菲戈传输 · 基于 <code>KRouter-Gate-2B</code> 的纯本地 Markdown 长期记忆与 MCP 服务（<code>krouter-memory</code> v4.0.0）</sub>
+  <sub>by 菲戈传输 · 基于 <code>KRouter-Gate-2B</code> 的纯本地 Markdown 长期记忆与 MCP 服务（<code>krouter-memory</code> v4.0.1）</sub>
 </p>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [技术报告](docs/TECHNICAL-REPORT.md) · [English](README.md)
@@ -49,7 +49,7 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 
 ## v4.0 实测基准（100% 纯离线、零 API Key、跑前预登记）
 
-全部 78 套实验均在运行前预登记于 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)。下表每一行检索与门控数字均在**本地 Apple M2 8 GB Metal GPU、100% 纯离线（`0` 云端检索 API Key）**下实跑得出。
+全部 80 套实验均在运行前预登记于 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)。下表每一行检索与门控数字均在**本地 Apple M2 8 GB Metal GPU、100% 纯离线（`0` 云端检索 API Key）**下实跑得出。
 
 | 基准项目（100% 纯离线，`0` API Key） | KRouter v4.0（`KRouter-Gate-2B`） | 对照基线与诚实说明 |
 |---|---|---|
@@ -59,7 +59,7 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 | **零词重叠口语改写（24 题中英/跨语言）**（[`bench/paraphrase_probe`](bench/paraphrase_probe/run.py)，第 77 套） | 本地语义 Top-5 **`22/24`**（跨语言 `4/4`、`0/4` 旧压新）→ Gate-2B 严格直出 **`20/24`**（**`0` 错引**）*（扩展联想池 **`23/24`**，`0` 错引）* | 纯词法回退底座：Top-5 `8/24`，严格直出 `0/24` |
 | **每轮下意识钩子（`set45held`，120 句口语）**（[第 76、78 套](bench/memory_honesty/HELDOUT.md)） | **`37/48`** 提及（未点名 `30/41`；**中文 `22/24`**）· **`23/24 (95.8%)`** 改规（**中文 `12/12 = 100%`**、英文 `11/12` — **反超旧云端 Set 64 的 `22/24`**）· **误打扰 `2/48`**（英文 **`0/24`**）· 错页 `3`（中文 `0`、`0` 旧规）· 中位 **`0.65 秒`** | 纯词法钩子仅 `8/48`；v3.1 本地重排 `16/48` 且慢至 `4.6–5.4 秒`（**提速 7.5 倍**）。诚实短板：英文钩子召回 `15/24`（上游语义向量瓶颈，见 `#153`） |
 | **新鲜真实流量三臂双盲评测（60 题个人库查询，X/Y/Z 盲判）**（[第 74、78 套](bench/memory_honesty/HELDOUT.md)） | 均值 **`1.45 / 2.00`**（**`36/60` 满分 `2`** = 裸 BM25 两倍；路线 A `1.43 / 2.00` 将 0 分彻底失败率从 BM25 的 `23.3%` 砍至 **`6.7%`**） | 裸 BM25 **`1.15`**（**`+0.30`**，95% CI **`[+0.033, +0.550]`**，**统计显著完胜**，胜/负/平 `26/14/20`）；去旧页 BM25 `1.18`（`+0.27`）。已取代早期 v3.4 Set 67 打平记录（`1.60` vs `1.65`，`#144` 修复后翻盘） |
-| **7,053 题国际长对话全量重跑（100% 离线 Gate-2B 路线 A 检索 + Flash 读题裁判，写入 `0` Token）**（[第 78 套](bench/memory_honesty/HELDOUT.md)） | **`LongMemEval-S`（500 题）：`87.8%`**（`_abs 100%`、`knowledge-update 98.7%`）· **`LoCoMo`（1,986 题）：`79.81%`**（**Cat 5 对抗拒答 `96.64%`** 反超旧云端 `93.0%`）· **`HaluMem-Medium`（3,467 题）：`64.21%` 正确 / `15.34%` 幻觉**（**`Memory Boundary 96.14%`**、冲突幻觉仅 `3.51%`）· **`BEAM-100K/1M`（1,100 题）：`57.06%` / `47.88%`**（拒答 `100% / 95.0%`） | 纯原始对话零写入裸查（未开夜间 `consolidate_topics` 蒸馏）；诚实短板：跨多段闲聊泛化应用（`HaluMem 35.39%`、`LoCoMo Cat 1 41.1%`） |
+| **7,053 题国际长对话全量重跑（100% 离线 Gate-2B 路线 A + 多跳宽池路由 + Flash 读题裁判，写入 `0` Token）**（[第 78–80 套](bench/memory_honesty/HELDOUT.md)） | **`LongMemEval-S`（500 题）：`87.8%`**（`_abs 100%`、`knowledge-update 98.7%`）· **`LoCoMo`（1,986 题）：`81.57%（1,620/1,986）`**（Cat 1 **`50.0%`**、Cat 3 **`58.3%`**、**Cat 5 对抗拒答 `96.64%`** — **纯离线正式反超旧云端 Set 66 的 `81.5%`**）· **`HaluMem-Medium`（3,467 题）：`64.21%` 正确 / `15.34%` 幻觉**（**`Memory Boundary 96.14%`**、冲突幻觉仅 `3.51%`）· **`BEAM-100K/1M`（1,100 题）：`57.06%` / `47.88%`**（拒答 `100% / 95.0%`） | 纯原始对话零写入裸查（未开夜间蒸馏；分域原子事实卡在 Set 80 将 `HaluMem` 泛化幻觉砍降 `-18.1 pp`）；诚实短板：跨多段闲聊泛化应用（`HaluMem 35.39%`） |
 
 **透明边界与历史数据说明：**
 - **断网 / CI 零依赖回退底座：** 当 `KRouter-Gate-2B` 未启动（如无模型 CI 沙盒运行 `python3 bench/reproduce.py`）时，内置词法底座在 `heldout3` 上为 `101/120` 答对、`48/80` 拒答、`25.7%` 错引（`host_judge:` Top-5 含正确页 `97.5%` 且默认隐藏失效旧页正文），在 `bench/entity_isolation` 上达 `19/20`——仅作零依赖兜底与 1 秒自验，不再作为推荐档位。

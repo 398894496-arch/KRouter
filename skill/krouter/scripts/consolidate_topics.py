@@ -32,20 +32,49 @@ SKIP = ("90 系统文件/自动化/下意识", "90 系统文件/自动化/下意
 LOG_RE = re.compile(r"^05 时间日志/(\d{4}-\d{2})/(\d{2})｜")
 LINK = re.compile(r"\[\[([^\]|#]+)(#[^\]|]*)?(\|[^\]]*)?\]\]")
 SECTIONS = ["一句话", "当前状态", "关键事实", "用户纠错与踩过的坑", "时间线", "未决与不确定", "相关页面"]
-PROFILE_SLUG = "user-profile"
-PROFILE_TERMS = [
-    "偏好", "喜欢", "不喜欢", "讨厌", "忌口", "过敏", "习惯", "作息", "禁止", "不要", "一律", "必须", "风格", "设备",
-    "prefer", "allergy", "allergic", "avoid", "never", "always", "favorite", "favourite", "diet", "vegetarian", "vegan",
-    "routine", "schedule", "constraint", "dislike", "hobby",
-]
-PROFILE_PROMPT = """你在为个人知识库维护一页全局「用户长期偏好与禁忌总卡」。下面是散落在库中各处的偏好、习惯、禁忌与约束线索（每段标有来源路径）。
+PROFILE_SLUG = "profile-preferences"
+ATOMIC_PROFILE_DOMAINS = (
+    (
+        "profile-preferences",
+        "兴趣与生活偏好",
+        "Personal Preferences & Lifestyle",
+        [
+            "偏好", "喜欢", "不喜欢", "讨厌", "忌口", "过敏", "饮食", "运动", "音乐", "阅读", "旅游", "习惯", "作息",
+            "prefer", "allergy", "allergic", "diet", "vegetarian", "vegan", "favorite", "favourite", "hobby", "hobbies",
+            "music", "book", "sport", "travel", "food", "coffee", "tea", "pet", "routine", "lifestyle", "dislike",
+        ],
+    ),
+    (
+        "profile-work",
+        "工作风格与技术约束",
+        "Work Style & Technical Constraints",
+        [
+            "工作", "项目", "禁止", "不要", "一律", "必须", "规则", "风格", "设备", "工具", "模型", "代码", "发布",
+            "work", "career", "job", "project", "workflow", "tool", "avoid", "never", "always", "constraint", "rule",
+            "coding", "policy", "schedule", "goal", "deadline",
+        ],
+    ),
+    (
+        "profile-people",
+        "关键人物与协作关系",
+        "Key People & Relationships",
+        [
+            "家人", "朋友", "同事", "老板", "合作", "团队", "伙伴", "客户", "导师", "孩子", "伴侣",
+            "family", "friend", "colleague", "manager", "partner", "team", "client", "mentor", "spouse", "wife",
+            "husband", "daughter", "son", "brother", "sister", "parents", "community",
+        ],
+    ),
+)
+PROFILE_PROMPT = """你在为个人知识库维护一页分域「原子事实卡」（主题：{title}）。下面是与该领域相关的库内证据（每段标有来源路径）。
 
-硬规则：
-1. 只写证据中明确出现过的长期个人偏好、饮食/过敏禁忌、作息习惯、沟通/工作风格、设备/环境约束。绝不臆测、不补常识。
-2. 每条事实行末尾用 [[来源路径去掉.md]] 标出处；时间日志同时写日期。只能引用证据里出现过的路径。
-3. 新旧偏好冲突时，以最近日期为准，旧偏好注明已被取代并附出处。
+硬规则（严格遵守，防止背景污染与幻觉）：
+1. 只提取明确属于「{title}」这一单一领域的原子事实；**不要把其他领域的无关背景混进来**。
+2. 在「## 关键事实」中，**每条事实必须用紧凑单行原子格式**：
+   `- [YYYY-MM-DD] [场景/条件] 明确事实（若取代旧偏好，注明 [取代: 旧说法]） [[来源路径去掉.md]]`
+   日期未知时写 `[日期未明]`；绝不臆测、不补常识。
+3. 新旧偏好冲突时，只把最新状态写入「## 当前状态」，旧偏好标明已被取代并附出处。
 4. 不写密钥、token、cookie、账号密码、证件号或私人财务细节。
-5. 只输出正文，从「## 一句话」开始，依次是这些二级标题：{sections}。最后单独一行：TRIGGERS: 用户以后可能问及个人偏好/推荐/建议时的 6–10 个中英文口语短语，用 ; 分隔。
+5. 只输出正文，从「## 一句话」开始，依次是这些二级标题：{sections}。最后单独一行：TRIGGERS: 用户以后可能问及「{title}」时的 6–10 个中英文口语短语，用 ; 分隔。
 
 证据：
 {evidence}
@@ -66,17 +95,29 @@ PROMPT = """你在为个人知识库写一页「主题档案」。下面是关�
 """
 
 
-def profile_topic(vault: Path) -> dict:
-    """Built-in global long-term user preferences & constraints card (opt-out via `KROUTER_PROFILE_CARD=0`)."""
+def profile_topics(vault: Path) -> list[dict]:
+    """Built-in domain-split atomic preference/work/people cards (opt-out via `KROUTER_PROFILE_CARD=0`).
+
+    Split by domain (validated in Set 79: avoids dumping unrelated background into factual multi-hop prompts).
+    """
+    is_en = ri.zones.lang(vault) == "en"
     auth_rel = ri.zones.path(vault, "02 经验与方法/Agent/用户偏好与工作约束.md").relative_to(vault).as_posix()
-    title = "User Long-Term Preferences & Constraints" if ri.zones.lang(vault) == "en" else "用户长期偏好与禁忌"
-    return {
-        "slug": PROFILE_SLUG,
-        "title": title,
-        "terms": list(PROFILE_TERMS),
-        "auth": [auth_rel] if (vault / auth_rel).is_file() else [],
-        "is_profile": True,
-    }
+    has_auth = (vault / auth_rel).is_file()
+    out: list[dict] = []
+    for slug, zh_title, en_title, terms in ATOMIC_PROFILE_DOMAINS:
+        out.append({
+            "slug": slug,
+            "title": en_title if is_en else zh_title,
+            "terms": list(terms),
+            "auth": [auth_rel] if (has_auth and slug == "profile-work") else [],
+            "is_profile": True,
+        })
+    return out
+
+
+def profile_topic(vault: Path) -> dict:
+    """Primary lifestyle preferences atomic card (backward-compatible helper)."""
+    return profile_topics(vault)[0]
 
 
 def load_list(vault: Path) -> list[dict]:
@@ -91,8 +132,10 @@ def load_list(vault: Path) -> list[dict]:
             rows.append({"slug": slug, "title": title, "terms": [t for t in terms.split(";") if t],
                          "auth": [a for a in auth.split(";") if a]})
     if os.environ.get("KROUTER_PROFILE_CARD", "1").strip().lower() not in ("0", "off", "false", "no"):
-        if not any(r["slug"] == PROFILE_SLUG for r in rows):
-            rows.append(profile_topic(vault))
+        existing = {r["slug"] for r in rows}
+        for pt in profile_topics(vault):
+            if pt["slug"] not in existing:
+                rows.append(pt)
     return rows
 
 

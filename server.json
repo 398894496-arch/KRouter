@@ -3,7 +3,7 @@
   "name": "io.github.krouter-memory/krouter",
   "title": "KRouter Memory",
   "description": "100%-offline zero-LLM Markdown memory for Claude Code, Codex & MCP (KRouter-Gate-2B, 0 API keys).",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "websiteUrl": "https://krouter-memory.github.io/KRouter/",
   "repository": {
     "url": "https://github.com/krouter-memory/KRouter",
@@ -12,7 +12,7 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/krouter-memory/KRouter/releases/download/v4.0.0/KRouter.mcpb",
+      "identifier": "https://github.com/krouter-memory/KRouter/releases/download/v4.0.1/KRouter.mcpb",
       "fileSha256": "91533bd401223369a5abb4a8c011de4eb52025ae6628796ee3f001b3040e6185",
       "transport": {
         "type": "stdio"

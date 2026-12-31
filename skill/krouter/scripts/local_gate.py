@@ -802,6 +802,9 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
     import rerank
 
     k = _gate_2b_k()
+    long_doc_bytes = max(400, _int_env("KROUTER_GATE_2B_LONG_DOC_BYTES", 1200))
+    long_pages = max(1, _int_env("KROUTER_GATE_2B_LONG_PAGES", 5))
+    long_pages_wide = max(long_pages, min(12, _int_env("KROUTER_GATE_2B_LONG_PAGES_WIDE", 8)))
     try:
         timeout = max(0.5, float(os.environ.get("KROUTER_GATE_2B_TIMEOUT", "") or GATE_2B_TIMEOUT))
     except ValueError:
@@ -811,7 +814,7 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
         res = precomputed_res
     else:
         with rerank.limits(off=True):
-            res = ri.recall(vault, query, scope, limit=max(k, ri.PAGES), gate=False, assoc=True)
+            res = ri.recall(vault, query, scope, limit=max(k, long_pages_wide, ri.PAGES), gate=False, assoc=True)
     hits = collect_candidates(res, k)
 
     q_clean = ri.redact(query.strip())
@@ -872,13 +875,58 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
         return None
 
     choice = parse_gate_2b_choice(raw_out, len(live_items))
-    long_doc_bytes = max(400, _int_env("KROUTER_GATE_2B_LONG_DOC_BYTES", 1200))
-    long_pages = max(1, _int_env("KROUTER_GATE_2B_LONG_PAGES", 5))
     strict_long = os.environ.get("KROUTER_GATE_2B_STRICT_LONG", "").strip().lower() in ("1", "true", "on", "yes")
+
+    def _wide_active_pool(primary: dict | None, target_n: int, *, chronological: bool = False) -> list[dict]:
+        """Collect up to `target_n` active pages from full recall pool without adding any Gate-2B latency."""
+        out: list[dict] = []
+        seen_rels: set[str] = set()
+        if primary is not None and primary.get("rel"):
+            out.append(primary)
+            seen_rels.add(primary["rel"])
+        for h, _, _ in live_items:
+            rel = h.get("rel")
+            if rel and rel not in seen_rels:
+                out.append(h)
+                seen_rels.add(rel)
+                if len(out) >= target_n:
+                    break
+        if len(out) < target_n:
+            for h in collect_candidates(res, max(target_n + 4, 12)):
+                rel = h.get("rel")
+                if not rel or rel in seen_rels:
+                    continue
+                if str(h.get("status") or "").lower() in ("superseded", "dead", "archived", "deprecated"):
+                    continue
+                if _safe_vault_file(vault, rel) is None:
+                    continue
+                out.append(h)
+                seen_rels.add(rel)
+                if len(out) >= target_n:
+                    break
+        if chronological and len(out) > 1:
+            try:
+                import multihop
+
+                out = multihop.sort_chronologically(vault, out)
+            except Exception:  # noqa: BLE001
+                pass
+        return out
+
+    try:
+        import multihop as _mh
+
+        is_wide_q = _mh.is_multihop_query(q_clean) or _mh.is_preference_query(q_clean)
+        is_chrono_q = _mh.is_timeline_query(q_clean)
+    except Exception:  # noqa: BLE001
+        is_wide_q = False
+        is_chrono_q = False
+
     if choice == 0:
         has_long_top = any(bl >= long_doc_bytes for _, _, bl in live_items[:3])
         if has_long_top and not strict_long:
-            soft_hits = [h for h, _, _ in live_items[:long_pages]]
+            target_n = long_pages_wide if is_wide_q else long_pages
+            soft_hits = _wide_active_pool(None, target_n, chronological=is_chrono_q)
             return {
                 **res,
                 "hits": soft_hits,
@@ -907,7 +955,8 @@ def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: d
     if keyword_mode:
         selected = [picked] + [h for h, _, _ in live_items if h is not picked][:2]
     elif picked_len >= long_doc_bytes and long_pages > 1:
-        selected = [picked] + [h for h, _, _ in live_items if h is not picked][: long_pages - 1]
+        target_n = long_pages_wide if is_wide_q else long_pages
+        selected = _wide_active_pool(picked, target_n, chronological=is_chrono_q)
     else:
         selected = [picked]
     return {

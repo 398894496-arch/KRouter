@@ -5,7 +5,7 @@
 <p>
   <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
   <strong>Your coding agent's 100% offline subconscious: zero API keys, zero cloud, plain Markdown in Git.</strong><br/>
-  <sub>by 菲戈传输 · Local-only plain-Markdown memory &amp; MCP server powered by <code>KRouter-Gate-2B</code> (<code>krouter-memory</code> v4.0.0)</sub>
+  <sub>by 菲戈传输 · Local-only plain-Markdown memory &amp; MCP server powered by <code>KRouter-Gate-2B</code> (<code>krouter-memory</code> v4.0.1)</sub>
 </p>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [Technical Report](docs/TECHNICAL-REPORT.md) · [中文](README.zh.md)
@@ -51,7 +51,7 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 
 ## v4.0 benchmarks (100% offline, zero API keys, pre-registered)
 
-All 78 experimental sets are pre-registered in [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md). Every score in the table below was measured **100% offline on local hardware (Apple M2 8 GB Metal GPU, `0` cloud retrieval API keys)**.
+All 80 experimental sets are pre-registered in [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md). Every score in the table below was measured **100% offline on local hardware (Apple M2 8 GB Metal GPU, `0` cloud retrieval API keys)**.
 
 | Benchmark (100% offline, `0` API keys) | KRouter v4.0 (`KRouter-Gate-2B`) | Baselines / Notes |
 |---|---|---|
@@ -61,7 +61,7 @@ All 78 experimental sets are pre-registered in [`HELDOUT.md`](bench/memory_hones
 | **Zero-overlap oral paraphrases (24 zh/en/cross-lingual Q)** ([`bench/paraphrase_probe`](bench/paraphrase_probe/run.py), Set 77) | Local semantic Top-5 **`22/24`** (cross-lingual `4/4`, `0/4` stale > live) → Gate-2B strict Top-1 **`20/24`** (**`0` wrong**) *(extended assoc pool: **`23/24`**, `0` wrong)* | Pure lexical fallback: Top-5 `8/24`, strict Top-1 `0/24` |
 | **Per-message subconscious hook (`set45held`, 120 spoken msgs)** ([sets 76, 78](bench/memory_honesty/HELDOUT.md)) | **`37/48`** mentions (unnamed `30/41`; **ZH `22/24`**) · **`23/24 (95.8%)`** changed rules (**ZH `12/12 = 100%`**, EN `11/12` — surpassing legacy cloud Set 64's `22/24`) · **`quiet-loud 2/48`** (EN **`0/24`**) · `wrong 3` (ZH `0`, `0` old) · **`0.65 s`** median | Lexical hook alone: `8/48`; v3.1 local CPU reranker: `16/48` at `4.6–5.4 s` (**7.5× slower**). Honest weakness: EN hook recall `15/24` (upstream embedding bottleneck, tracked in `#153`) |
 | **Fresh real-traffic blind evaluation (60 vault queries, X/Y/Z blind judge)** ([sets 74, 78](bench/memory_honesty/HELDOUT.md)) | Mean **`1.45 / 2.00`** (**`36/60` direct `2`** = 2× raw BM25; Route A `1.43 / 2.00` cuts `0`-score failures from BM25's `23.3%` to **`6.7%`**) | Raw BM25 **`1.15`** (**`+0.30`**, 95% CI **`[+0.033, +0.550]`**, statistically significant win, W/L/T `26/14/20`); superseded-filtered BM25 `1.18` (`+0.27`). Supersedes early v3.4 Set 67 tie (`1.60` vs `1.65`) after fixing `#144` |
-| **Full 7,053-Q external long-chat suite (100%-offline Gate-2B Route A retrieval + Flash reader/judge, `0` write tokens)** ([set 78](bench/memory_honesty/HELDOUT.md)) | **`LongMemEval-S` (500q):** **`87.8%`** (`_abs 100%`, `knowledge-update 98.7%`) · **`LoCoMo` (1,986q):** **`79.81%`** (**Cat 5 adversarial `96.64%`** > cloud Set 66 `93.0%`) · **`HaluMem-Medium` (3,467q):** **`64.21%` C / `15.34%` H** (**`Memory Boundary 96.14%`**, `Memory Conflict 3.51%` H) · **`BEAM-100K/1M` (1,100q):** **`57.06%` / `47.88%`** (`abstention 100% / 95.0%`) | Raw `0`-write-token retrieval (nightly `consolidate_topics` distillation off); honest weakness on cross-chat extrapolation (`HaluMem Generalization 35.39%`, `LoCoMo Cat 1 41.1%`) |
+| **Full 7,053-Q external long-chat suite (100%-offline Gate-2B Route A + Wide-8 multi-hop routing + Flash reader/judge, `0` write tokens)** ([sets 78–80](bench/memory_honesty/HELDOUT.md)) | **`LongMemEval-S` (500q):** **`87.8%`** (`_abs 100%`, `knowledge-update 98.7%`) · **`LoCoMo` (1,986q):** **`81.57% (1,620/1,986)`** (Cat 1 **`50.0%`**, Cat 3 **`58.3%`**, **Cat 5 adversarial `96.64%`** — **surpassing legacy cloud Set 66's `81.5%`**) · **`HaluMem-Medium` (3,467q):** **`64.21%` C / `15.34%` H** (**`Memory Boundary 96.14%`**, `Memory Conflict 3.51%` H) · **`BEAM-100K/1M` (1,100q):** **`57.06%` / `47.88%`** (`abstention 100% / 95.0%`) | Raw `0`-write-token retrieval (nightly distillation off; domain-split atomic fact cards cut `HaluMem` generalization hallucination `-18.1 pp` in Set 80); honest weakness on cross-chat extrapolation (`HaluMem Generalization 35.39%`) |
 
 **Transparent scope & historical archive notes:**
 - **Air-gapped / CI lexical fallback:** When `KRouter-Gate-2B` is not running (e.g., `python3 bench/reproduce.py` in a 1-second sandbox without model downloads), the built-in lexical core scores `101/120` right, `48/80` refused, `25.7%` wrong on `heldout3` (with `host_judge:` surfacing the right page in Top-5 for `97.5%` of answerable queries and hiding superseded rule bodies by default) and `19/20` on `bench/entity_isolation`.

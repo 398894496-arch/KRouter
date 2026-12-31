@@ -1,6 +1,6 @@
 {
   "name": "dsh-krouter",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Zero-LLM-ingest, 100%-offline plain-Markdown memory & MCP server for coding agents (Claude Code, Codex, Cursor, DeepSeek Harness): cites source pages, supersedes stale rules, refuses when absent via KRouter-Gate-2B (zero API keys).",
   "type": "module",
   "main": "extras/dsh/lib/index.js",
