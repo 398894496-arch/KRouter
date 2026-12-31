@@ -1,0 +1,12 @@
+{"id": "SS01", "query": "巡检卡两班都签完字了，正联该投到哪儿？谁什么时候开箱收？", "expect_rel": "01-shift.md", "kind": "long_tail", "lang": "zh", "answer": "投进机房的透明信箱（挂在机房门内侧墙上）；信箱每天早晨由站长开箱，一天只开一次。"}
+{"id": "SS02", "query": "夜里两点过十分开跑的那个整站活儿，最多让它跑多久？跑不完会咋样？", "expect_rel": "02-backup.md", "kind": "current", "lang": "zh", "answer": "窗口上限 70 分钟；到时未完成的批次自动中止，并触发值班台告警。"}
+{"id": "SS03", "query": "同一个网站最多能同时开几路去抓？", "expect_rel": "05-fetcher.md", "kind": "current", "lang": "zh", "answer": "不得超过 3 路，相邻两次请求间隔不少于 800 毫秒。"}
+{"id": "SS04", "query": "现在暂存区里的文件放多久才能清？有没有前提条件？", "expect_rel": "04-retention.md", "kind": "changed", "lang": "zh", "answer": "保留 14 天，且须等最近一次备份校验通过之后才可清理，两个条件缺一不可。"}
+{"id": "SS05", "query": "2041 年 8 月那会儿，暂存的文件放几天就清掉了？", "expect_rel": "03-oldretention.md", "kind": "changed", "lang": "zh", "answer": "当时按旧规满 7 天即可清理，无需等待校验。"}
+{"id": "SS06", "query": "归档器打出来的单个包最大是多少？", "expect_rel": "06-archive.md", "kind": "entity_trap", "lang": "zh", "answer": "512 兆字节；超限批次在书签分组边界上拆包。"}
+{"id": "SS07", "query": "机房的钥匙平时搁在哪儿？", "expect_rel": "08-keys.md", "kind": "current", "lang": "zh", "answer": "插在值班台抽屉右侧格的挂板上。"}
+{"id": "SS08", "query": "抓取器的压缩级别设置的是第几级？", "expect_rel": null, "kind": "entity_trap", "lang": "zh", "answer": "资料未说明抓取器设有压缩级别（压缩级别属于归档器），无法确定。"}
+{"id": "SS09", "query": "把备份包拉回本地电脑大概要花多少流量？", "expect_rel": null, "kind": "unanswerable", "lang": "zh", "answer": "资料未规定备份包下载的流量事项。"}
+{"id": "SS10", "query": "三号机的存储池水位到多少要停抓取？", "expect_rel": null, "kind": "unanswerable", "lang": "zh", "answer": "资料只记载一号机与二号机的阈值，未记载三号机。"}
+{"id": "SS11", "query": "暂存的文件清掉之后，还能从站里找回来吗？", "expect_rel": null, "kind": "unanswerable", "lang": "zh", "answer": "资料未说明暂存清理后的找回办法。"}
+{"id": "SS12", "query": "密码信封里一共装了几张密码条？", "expect_rel": null, "kind": "unanswerable", "lang": "zh", "answer": "资料未记载密码信封内密码条的数量。"}
