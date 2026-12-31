@@ -3,7 +3,7 @@
 <p>
   <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
   <strong>给编程 Agent 的 100% 纯离线长期记忆：零 API Key、零云端外发、纯 Markdown 存在你自己的 Git 里。</strong><br/>
-  <sub>by 菲戈传输 · 基于 <code>KRouter-Gate-2B</code> 的纯本地 Markdown 长期记忆与 MCP 服务（<code>krouter-memory</code> v4.0.1）</sub>
+  <sub>by 菲戈传输 · 基于 <code>KRouter-Gate-2B</code> 的纯本地 Markdown 长期记忆与 MCP 服务（<code>krouter-memory</code> v4.0.2）</sub>
 </p>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [技术报告](docs/TECHNICAL-REPORT.md) · [English](README.md)
@@ -63,7 +63,7 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 
 **透明边界与历史数据说明：**
 - **断网 / CI 零依赖回退底座：** 当 `KRouter-Gate-2B` 未启动（如无模型 CI 沙盒运行 `python3 bench/reproduce.py`）时，内置词法底座在 `heldout3` 上为 `101/120` 答对、`48/80` 拒答、`25.7%` 错引（`host_judge:` Top-5 含正确页 `97.5%` 且默认隐藏失效旧页正文），在 `bench/entity_isolation` 上达 `19/20`——仅作零依赖兜底与 1 秒自验，不再作为推荐档位。
-- **已归档的 v3.x 云端历史实验：** v3.x 时期使用已退场的云端 Decision Gate 跑出的 LongMemEval S（`91.0–92.6%`）、LoCoMo（`81.5%`）、BEAM-100K/1M、HaluMem-Medium（第 66、68–70 套）及 4 位跨 Windows/macOS 第三方复现记录（`#125`、`#139`）完整保留在 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) 与 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)，不与 v4.0 纯离线默认能力混写。
+- **已归档的 v3.x 云端历史实验与跨平台第三方复现：** v3.x 时期使用已退场的云端 Decision Gate 跑出的 LongMemEval S（`91.0–92.6%`）、LoCoMo（`81.5%`）、BEAM-100K/1M、HaluMem-Medium（第 66、68–70 套）完整保留在 [`docs/NUMBERS.zh.md`](docs/NUMBERS.zh.md) 与 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)，不与 v4.0 纯离线默认能力混写。跨 Linux（Debian WSL2、CentOS 7.9 CPU）、Windows（CPU 与 Vulkan）和 macOS 的第三方独立复现记录见 [`#125`](https://github.com/krouter-memory/KRouter/issues/125)、[`#139`](https://github.com/krouter-memory/KRouter/issues/139) 与 [`#144`](https://github.com/krouter-memory/KRouter/issues/144)；`KRouter-Gate-2B` 的完整可复现数据集构建、6-gram 防泄漏审计与 QLoRA 训练评测脚本已开源于 [`bench/gate_distill/gemma4_gate/`](bench/gate_distill/gemma4_gate/README.md)。
 - **已知限制：** `KRouter-Gate-2B` 需约 `2.9 GB` 模型磁盘空间与 ~2 GB 内存（纯 CPU 老机器会偏慢，1,500+ 页大库稳态查询约 `1–2 秒`）；目前仍为独立维护的早期项目（纯 Markdown + Git 保证 100% 数据自主、零锁死）。
 
 ## 能接哪些应用

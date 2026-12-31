@@ -5,7 +5,7 @@
 <p>
   <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
   <strong>Your coding agent's 100% offline subconscious: zero API keys, zero cloud, plain Markdown in Git.</strong><br/>
-  <sub>by 菲戈传输 · Local-only plain-Markdown memory &amp; MCP server powered by <code>KRouter-Gate-2B</code> (<code>krouter-memory</code> v4.0.1)</sub>
+  <sub>by 菲戈传输 · Local-only plain-Markdown memory &amp; MCP server powered by <code>KRouter-Gate-2B</code> (<code>krouter-memory</code> v4.0.2)</sub>
 </p>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [Technical Report](docs/TECHNICAL-REPORT.md) · [中文](README.zh.md)
@@ -65,7 +65,7 @@ All 80 experimental sets are pre-registered in [`HELDOUT.md`](bench/memory_hones
 
 **Transparent scope & historical archive notes:**
 - **Air-gapped / CI lexical fallback:** When `KRouter-Gate-2B` is not running (e.g., `python3 bench/reproduce.py` in a 1-second sandbox without model downloads), the built-in lexical core scores `101/120` right, `48/80` refused, `25.7%` wrong on `heldout3` (with `host_judge:` surfacing the right page in Top-5 for `97.5%` of answerable queries and hiding superseded rule bodies by default) and `19/20` on `bench/entity_isolation`.
-- **Archived v3.x cloud Decision Gate runs:** Earlier v3.x runs using the now-retired cloud Decision Gate (`LongMemEval S 91.0–92.6%`, `LoCoMo 81.5%`, `BEAM-100K/1M`, `HaluMem-Medium`, Set 66/68/69/70) and the 4 independent Windows/macOS reproductions (`#125`, `#139`) are preserved transparently in [`docs/NUMBERS.md`](docs/NUMBERS.md) and [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md) — never blended into v4.0 offline defaults.
+- **Archived v3.x cloud Decision Gate runs & independent reproductions:** Earlier v3.x runs using the now-retired cloud Decision Gate (`LongMemEval S 91.0–92.6%`, `LoCoMo 81.5%`, `BEAM-100K/1M`, `HaluMem-Medium`, Set 66/68/69/70) are preserved transparently in [`docs/NUMBERS.md`](docs/NUMBERS.md) and [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md) — never blended into v4.0 offline defaults. Independent cross-platform reproductions across Linux (Debian WSL2, CentOS 7.9 CPU), Windows (CPU & Vulkan), and macOS are logged in [`#125`](https://github.com/krouter-memory/KRouter/issues/125), [`#139`](https://github.com/krouter-memory/KRouter/issues/139), and [`#144`](https://github.com/krouter-memory/KRouter/issues/144); the complete reproducible `KRouter-Gate-2B` dataset builder, 6-gram leakage firewall, and QLoRA training/eval scripts live in [`bench/gate_distill/gemma4_gate/`](bench/gate_distill/gemma4_gate/README.md).
 - **Known limits:** Requires ~2.9 GB model storage + ~2 GB RAM for `KRouter-Gate-2B` (slower on CPU-only laptops; `~1–2 s` steady-state lookup on 1,500+ page vaults); solo-maintained early project (plain Markdown in Git guarantees zero lock-in).
 
 ## Works with

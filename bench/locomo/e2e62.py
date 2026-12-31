@@ -27,7 +27,7 @@ import e2e61  # noqa: E402
 SEED = 20261218
 D2_SCORES = Path(
     os.environ.get("KROUTER_SET62_SCORES")
-    or "/Users/fe1/.gemini/antigravity/brain/c4476c5d-8ba5-4467-b2d8-ffd38095661e/scratch/locomo_set62_decision_gate.jsonl"
+    or str(REPO / "bench/locomo/results/locomo_set62_decision_gate.jsonl")
 )
 
 
