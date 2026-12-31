@@ -55,6 +55,7 @@ GATE_2B_LORA_SHA256 = "2f40fa3470dfef823772d37aab680ec65bbf5e330c209d1832a700877
 GATE_2B_SCALE = 0.65
 GATE_2B_TIMEOUT = 15.0
 GATE_2B_HOOK_TIMEOUT = 8.0
+GATE_2B_HOOK_PROB_THRESHOLD = 0.50
 GATE_2B_MAX_BODY_CHARS = 440
 GATE_2B_CPU_K = 3
 GATE_2B_CPU_MAX_CHARS = 240
@@ -744,6 +745,54 @@ def call_gate_2b(base_url: str, prompt: str, timeout: float = GATE_2B_TIMEOUT) -
     return (((body.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
 
 
+def call_gate_2b_probs(
+    base_url: str,
+    prompt: str,
+    max_n: int,
+    timeout: float = GATE_2B_HOOK_TIMEOUT,
+) -> tuple[str, dict[int, float]]:
+    """Call `KRouter-Gate-2B` requesting top-token logprobs for calibrated hook thresholding.
+
+    Falls back gracefully to empty `probs` if an OpenAI-compatible server omits `logprobs`.
+    """
+    payload = {
+        "model": GATE_2B_MODEL_ID,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.0,
+        "max_tokens": 2,
+        "logprobs": True,
+        "top_logprobs": min(10, max(6, max_n + 2)),
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
+    raw = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        f"{base_url.rstrip('/')}/v1/chat/completions",
+        data=raw,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if _is_loopback_url(base_url) else urllib.request.build_opener()
+    with opener.open(req, timeout=timeout) as resp:
+        body = json.loads(resp.read().decode("utf-8"))
+    choice0 = (body.get("choices") or [{}])[0]
+    txt = ((choice0.get("message") or {}).get("content") or "").strip()
+    probs: dict[int, float] = {}
+    lp_content = ((choice0.get("logprobs") or {}).get("content") or [])
+    if lp_content:
+        for entry in (lp_content[0].get("top_logprobs") or []):
+            tok = (entry.get("token") or "").strip()
+            if tok.isdigit():
+                val = int(tok)
+                if 0 <= val <= max_n:
+                    try:
+                        p = math.exp(float(entry.get("logprob")))
+                    except (TypeError, ValueError):
+                        continue
+                    if p > probs.get(val, 0.0):
+                        probs[val] = p
+    return txt, probs
+
+
 def _decide_gate_2b(vault: Path, query: str, scope: str = "", precomputed_res: dict | None = None) -> dict | None:
     """Score active top-K candidates in one Listwise pass with local `KRouter-Gate-2B`."""
     base_url = gate_2b_url()
@@ -899,11 +948,11 @@ def decide_hook_2b(vault: Path, text: str, today=None) -> list[dict] | None:
     cands_pool = recollect.candidates(vault, said, set(), max(10, k * 2), today)
     if not cands_pool:
         return []
-    # Prefer same-language candidates to fill the top-k slots (falls back to cross-lingual if fewer than k)
+    # Prefer same-language candidates; avoid diluting with cross-lingual lookalikes when >= 2 same-language exist
     q_has_zh = bool(re.search(r"[\u4e00-\u9fff]", said))
     same_lang = [c for c in cands_pool if bool(re.search(r"[\u4e00-\u9fff]", (c.get("title") or "") + " " + (c.get("real") or ""))) == q_has_zh]
     other_lang = [c for c in cands_pool if c not in same_lang]
-    cands = (same_lang + other_lang)[:k]
+    cands = same_lang[:k] if len(same_lang) >= 2 else (same_lang + other_lang)[:k]
 
     max_chars = _gate_2b_max_chars()
     live_cands: list[tuple[dict, str]] = []
@@ -911,7 +960,7 @@ def decide_hook_2b(vault: Path, text: str, today=None) -> list[dict] | None:
         rel = c.get("real") or ""
         if _safe_vault_file(vault, rel) is None:
             continue
-        passage, is_stale = format_passage(vault, rel, max_chars=max_chars)
+        passage, is_stale = format_passage(vault, rel, max_chars=max_chars, query=said)
         if is_stale:
             continue
         live_cands.append((c, passage))
@@ -925,13 +974,18 @@ def decide_hook_2b(vault: Path, text: str, today=None) -> list[dict] | None:
         timeout = max(0.5, float(os.environ.get("KROUTER_GATE_2B_HOOK_TIMEOUT", "") or GATE_2B_HOOK_TIMEOUT))
     except ValueError:
         timeout = GATE_2B_HOOK_TIMEOUT
+    prob_threshold = _float_env("KROUTER_HOOK_GATE_2B_THRESHOLD", GATE_2B_HOOK_PROB_THRESHOLD)
 
     t0 = time.perf_counter()
     error = ""
     choice = 0
     try:
-        raw_out = call_gate_2b(base_url, prompt, timeout=timeout)
-        choice = parse_gate_2b_choice(raw_out, len(live_cands))
+        raw_out, probs = call_gate_2b_probs(base_url, prompt, len(live_cands), timeout=timeout)
+        if probs:
+            best_p, best_i = max(((p, i) for i, p in probs.items() if 1 <= i <= len(live_cands)), default=(0.0, 0))
+            choice = best_i if best_p >= prob_threshold else 0
+        else:
+            choice = parse_gate_2b_choice(raw_out, len(live_cands))
     except Exception as exc:  # noqa: BLE001
         error = type(exc).__name__
 

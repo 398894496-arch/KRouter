@@ -416,3 +416,27 @@ def test_consolidate_topics_includes_global_profile_card(tmp_path, monkeypatch):
 
     monkeypatch.setenv("KROUTER_PROFILE_CARD", "0")
     assert all(t["slug"] != ct.PROFILE_SLUG for t in ct.load_list(vault))
+
+
+def test_decide_hook_2b_uses_logprobs_threshold(mini_vault, monkeypatch):
+    import local_gate as lg
+    import recollect
+
+    monkeypatch.setenv("KROUTER_GATE_2B_URL", "http://127.0.0.1:18080")
+    monkeypatch.setattr(recollect, "candidates", lambda vault, said, have, k, today: [
+        {"rel": "Rules/parking.md", "real": "Rules/parking.md", "title": "Night Parking Rule", "how": "East B2"}
+    ])
+
+    # Default threshold 0.50 keeps quiet when argmax is "0" (0.60 vs 0.38)
+    monkeypatch.delenv("KROUTER_HOOK_GATE_2B_THRESHOLD", raising=False)
+    monkeypatch.setattr(lg, "call_gate_2b_probs", lambda url, prompt, max_n, timeout=8.0: ("0", {0: 0.60, 1: 0.38}))
+    assert lg.decide_hook_2b(mini_vault, "where do night shift cars park?") == []
+
+    # Opt-in lower threshold (0.15) triggers when candidate [1] prob 0.38 >= 0.15
+    monkeypatch.setenv("KROUTER_HOOK_GATE_2B_THRESHOLD", "0.15")
+    hits = lg.decide_hook_2b(mini_vault, "where do night shift cars park?")
+    assert hits and hits[0]["real"] == "Rules/parking.md"
+
+    # Candidate [1] prob 0.02 < 0.15 -> stays quiet
+    monkeypatch.setattr(lg, "call_gate_2b_probs", lambda url, prompt, max_n, timeout=8.0: ("0", {0: 0.97, 1: 0.02}))
+    assert lg.decide_hook_2b(mini_vault, "nice weather today") == []

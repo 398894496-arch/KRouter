@@ -85,14 +85,15 @@ def test_writer_ok_and_kind():
     assert writer_kind("codex:ok") == "codex"
 
 
-def test_grok_invoke_uses_vault_cwd(tmp_path):
+def test_grok_invoke_uses_vault_cwd(tmp_path, monkeypatch):
     prompt = tmp_path / "PROMPT.md"
     prompt.write_text("seal", encoding="utf-8")
     vault = tmp_path / "vault"
     vault.mkdir()
+    # By default, grok CLI is not pinned to a stale minor version (uses CLI's latest flagship)
+    monkeypatch.delenv("KROUTER_DISTILL_MODEL", raising=False)
     argv = writer_invoke("/Users/x/.grok/bin/grok", prompt, vault)
-    assert "--model" in argv
-    assert "grok-4.6" in argv
+    assert "--model" not in argv
     assert "--prompt-file" in argv
     assert "--cwd" in argv
     assert str(vault) in argv
@@ -100,6 +101,20 @@ def test_grok_invoke_uses_vault_cwd(tmp_path):
     assert "acceptEdits" not in argv
     assert "--always-approve" in argv
     assert "--sandbox" in argv and argv[argv.index("--sandbox") + 1] != "off"
+
+    # Explicit override is honored
+    monkeypatch.setenv("KROUTER_DISTILL_MODEL", "grok-4.7")
+    argv_pin = writer_invoke("/Users/x/.grok/bin/grok", prompt, vault)
+    assert "--model" in argv_pin and "grok-4.7" in argv_pin
+
+
+def test_lock_flagship_picks_dynamic_latest_versions():
+    import llm
+
+    assert llm.lock_flagship(["grok-4.6", "grok-4.7", "grok-4.7-mini"]) == "grok-4.7"
+    assert llm.lock_flagship(["gpt-5", "astra-6.3", "astra-6.3-mini"]) == "astra-6.3"
+    assert llm.lock_flagship(["claude-opus-4-6", "claude-opus-5-5", "claude-haiku-5"]) == "claude-opus-5-5"
+    assert llm.lock_flagship(["gemini-2.5-pro", "gemini-4-neon-high", "gemini-4-flash"]) == "gemini-4-neon-high"
 
 
 def test_timer_router_skips_live_skill(monkeypatch, tmp_path):

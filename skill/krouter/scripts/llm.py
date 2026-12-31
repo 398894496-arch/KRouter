@@ -61,36 +61,36 @@ CHAT_SPECS: list[tuple[str, str, str, str]] = [
     ("GOOGLE_GENERATIVE_AI_API_KEY", f"{GEMINI}/gemini-2.5-pro:generateContent", "gemini-2.5-pro", "gemini"),
 ]
 
-# First needle that matches scores the id; newer generations sit above older ones.
+# Family priority tiers; version numbers are parsed dynamically in `lock_flagship()` so newer releases
+# (e.g. grok-4.7+, astra-6.3+, opus-6+, gemini-4+) automatically outrank older ones without hardcoding.
 FLAGSHIP_NEEDLES = (
-    ("opus-5", 102),
-    ("opus-4", 100),
-    ("claude-opus", 98),
-    ("grok-4.6", 96),
-    ("grok-4", 92),
-    ("gpt-5", 90),
+    ("claude-opus", 100),
+    ("opus", 98),
+    ("astra", 96),
+    ("grok", 94),
+    ("gpt", 90),
     ("o3", 86),
     ("deepseek-reasoner", 85),
     ("deepseek-r1", 84),
-    ("claude-sonnet-4", 82),
-    ("gpt-4.1", 80),
-    ("gemini-2.5-pro", 78),
+    ("claude-sonnet", 82),
+    ("gemini", 80),
     ("qwen-max", 76),
-    ("kimi-k2", 74),
-    ("glm-4.5", 72),
-    ("glm-4-plus", 70),
+    ("kimi-k", 74),
+    ("glm", 70),
     ("mistral-large", 68),
     ("deepseek-chat", 60),
     ("sonar-pro", 58),
 )
-FLAGSHIP_PENALTY = ("mini", "nano", "haiku", "lite", "small", "instant", "flash-lite", "tiny")
+FLAGSHIP_PENALTY = ("mini", "nano", "haiku", "lite", "small", "instant", "flash-lite", "tiny", "fast")
 
 
 # ---- CLI harnesses (no key). The writer's detection, shared. -------------------------------------
 
 CLI_KIND_RE = re.compile(r"^[a-z][a-z0-9_-]{0,40}$")
 GENERIC_PROBE_TAILS = (("auth", "status"), ("auth", "list"), ("login", "status"), ("models",), ("status",))
-CLI_FLAGSHIP = {"grok": "grok-4.6", "claude": "opus", "antigravity": "gemini-4-neon-high"}
+# Only pin rolling official aliases here (never hardcode minor versions like grok-4.6); other CLIs use
+# their own up-to-date default flagship unless overridden via KROUTER_LEARN_MODEL / KROUTER_DISTILL_MODEL.
+CLI_FLAGSHIP = {"claude": "opus"}
 PATH_NAMES = ("grok", "codex", "claude", "cursor-agent", "opencode", "kimi", "pi", "vibe", "agy", "antigravity")
 
 
@@ -684,10 +684,26 @@ def collect_keys(vault: Path | None) -> dict[str, str]:
     return keys
 
 
+_VERSION_RE = re.compile(r"(?<![a-z0-9])(\d{1,2})(?:[.\-](\d{1,2}))?(?:[.\-](\d{1,2}))?(?![a-z0-9])")
+
+
+def _model_version_tuple(mid: str) -> tuple[int, int, int]:
+    """Extract highest plausible major.minor.patch tuple (ignoring 4-digit date stamps like 20260101)."""
+    best = (0, 0, 0)
+    for m in _VERSION_RE.finditer(mid.lower()):
+        a, b, c = int(m.group(1)), int(m.group(2) or 0), int(m.group(3) or 0)
+        if a >= 20:  # skip year fragments like 2025/2026 or bit widths
+            continue
+        tup = (a, b, c)
+        if tup > best:
+            best = tup
+    return best
+
+
 def lock_flagship(model_ids: list[str], fallback: str = "") -> str:
-    """Pick the flagship id from a provider catalog. Never prefers mini/haiku/flash-lite."""
+    """Pick the newest flagship id from a provider catalog using family tier + parsed version numbers."""
     best_id = fallback
-    best_score = -10_000
+    best_key: tuple[int, tuple[int, int, int]] = (-10_000, (0, 0, 0))
     for raw in model_ids:
         mid = (raw or "").strip()
         if not mid:
@@ -702,8 +718,11 @@ def lock_flagship(model_ids: list[str], fallback: str = "") -> str:
             score -= 40
         if "flash" in lower and "pro" not in lower:
             score -= 20
-        if score > best_score:
-            best_score = score
+        if "pro" in lower or "neon" in lower or "ultra" in lower or "max" in lower:
+            score += 4
+        key = (score, _model_version_tuple(lower))
+        if key > best_key:
+            best_key = key
             best_id = mid
     return best_id or fallback
 
