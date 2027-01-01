@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 jobs:
   scan:
@@ -23,5 +22,5 @@ jobs:
           mode: scan
           min_score: 75
           fail_on_severity: none
-          format: sarif
-          upload_sarif: true
+          format: text
+          upload_sarif: false
