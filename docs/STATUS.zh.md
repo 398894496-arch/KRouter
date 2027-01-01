@@ -30,8 +30,8 @@
 >   **`HaluMem-Medium`（3,467 题）：`64.21%` 正确 / `15.34%` 幻觉**（`Memory Boundary 96.14%`、`Memory Conflict` 幻觉仅 `3.51%`）；
 >   **`BEAM-100K/1M`（1,100 题）：`57.06%` / `47.88%`**（拒答 `100%` / `95.0%`）。
 >   **新鲜真实流量双盲评测（第 74、78 套，60 题）：** **`1.45 / 2.00`** 统计显著胜裸 BM25 **`1.15`**（**`+0.30`**，95% CI **`[+0.033, +0.550]`**；Route A 将 0 分失败从 `23.3%` 降至 `6.7%`）。
-> - **独立复现、历史归档与稳定线：** `heldout3` 为维护者自建双语规则集，已补充跨 Linux/Windows/macOS 第三方独立复现
->   （`#125`、`#139`、`#144`，含 Debian WSL2、CentOS 7.9 CPU、Windows CPU 与 Vulkan 实测纯离线 `KRouter-Gate-2B`）及社区盲测征集
+> - **独立复现、历史归档与稳定线：** `heldout3` 为独立 Claude Opus 会话生成的双语留出规则集（非人工出题），已补充跨 Linux/Windows/macOS 本地栈第三方独立复现
+>   （`#125`、`#139`、`#144`、`#154`，含 Debian WSL2、CentOS 7.9 CPU、4 核无卡 Linux `v4.0.3`、Windows CPU 与 Vulkan 实测纯离线 `KRouter-Gate-2B`）及社区盲测征集
 >   （`#154`、`#156`、`PR #157`）；已归档的 v3.x 云端历史实验（LongMemEval S、LoCoMo、BEAM-100K/1M、HaluMem-Medium，第 59–70 套）详见
 >   [`docs/NUMBERS.zh.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.zh.md) 与
 >   [`HELDOUT.md`](https://github.com/krouter-memory/KRouter/blob/main/bench/memory_honesty/HELDOUT.md)。一条命令自验：
