@@ -9,7 +9,7 @@ description: Connect an existing Obsidian Markdown vault to Claude Code, Codex, 
 
 If you already maintain an **Obsidian** vault, you shouldn't have to duplicate your decisions into a proprietary SQLite store or third-party cloud just so **Claude Code, Codex, Cursor, or Claude Desktop** can remember them.
 
-**KRouter Memory (`v4.0.2`, MIT)** mounts directly on top of your plain-Markdown Obsidian vault as a local stdio MCP server (`io.github.krouter-memory/krouter`):
+**KRouter Memory (`v4.0.3`, MIT)** mounts directly on top of your plain-Markdown Obsidian vault as a local stdio MCP server (`io.github.krouter-memory/krouter`):
 
 - **Zero lock-in:** Your notes stay plain Markdown in Git/Obsidian. Deleting KRouter never touches a single `.md` file.
 - **Clippings & reference docs stay separated:** Folders like `Clippings/` (or any path listed in `krouter-kb.txt`) are treated as read-only reference material (`knowledge_base:`) and **never** mistaken for your own personal rules (`memory: none` when only clippings match).

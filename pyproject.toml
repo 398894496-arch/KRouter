@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "krouter-memory"
-version = "4.0.2"
+version = "4.0.3"
 description = "100%-offline permanent memory & shared federated Markdown + Git brain for all your personal AIs (optional Obsidian UI): passive subconscious recall, 0 write tokens, superseded-rule hiding, and honest 2B refusal via KRouter-Gate-2B."
 readme = "README.md"
 license = {text = "MIT"}

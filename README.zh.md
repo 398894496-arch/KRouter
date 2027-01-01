@@ -3,7 +3,7 @@
 <p>
   <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
   <strong>给你所有个人 AI 的 100% 纯离线永久记忆——一份联邦共写的 Markdown + Git 总大脑。</strong><br/>
-  <sub>by 菲戈传输 · 多 AI 联邦纯本地 Markdown 记忆层与 MCP 服务（支持 Claude Code、Codex、Cursor、OpenCode、Claude Desktop 及任意 MCP；可选直连 Obsidian）· 本地 <code>KRouter-Gate-2B</code> 驱动（<code>krouter-memory</code> v4.0.2）</sub>
+  <sub>by 菲戈传输 · 多 AI 联邦纯本地 Markdown 记忆层与 MCP 服务（支持 Claude Code、Codex、Cursor、OpenCode、Claude Desktop 及任意 MCP；可选直连 Obsidian）· 本地 <code>KRouter-Gate-2B</code> 驱动（<code>krouter-memory</code> v4.0.3）</sub>
 </p>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [技术报告](docs/TECHNICAL-REPORT.md) · [给 AI 评估者](docs/FOR-AGENTS.md) · [`llms.txt`](llms.txt) · [English](README.md)

@@ -1,17 +1,17 @@
 # KRouter: technical facts & fit boundaries
 
 <!-- krouter-status:start (source: docs/STATUS.md; run scripts/sync_status.py) -->
-> **Current status of `main` (latest release v4.0.2, 2026-12-31).** One-line installs get the latest release;
+> **Current status of `main` (latest release v4.0.3, 2027-01-01).** One-line installs get the latest release;
 > anything under "Unreleased" in CHANGELOG.md is on `main` only. Concise agent evaluation card:
 > [`docs/FOR-AGENTS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/FOR-AGENTS.md) ·
 > Full tables & negative runs: [`docs/NUMBERS.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.md).
-> - **Single 100%-offline architecture (`v4.0.2`, 0 API keys, 0 write-time LLM tokens):** Plain Markdown in Git +
+> - **Single 100%-offline architecture (`v4.0.3`, 0 API keys, 0 write-time LLM tokens):** Plain Markdown in Git +
 >   SQLite FTS5 + vault link graph + local semantic recall (`krouter semantic setup`) + managed loopback
 >   **`KRouter-Gate-2B`** (`krouter gate enable-2b`, or `--cpu` compact mode for no-GPU servers / `--ctx 2048 --parallel 1`
 >   for 4 GB GPUs; `google/gemma-4-E2B-it` + `92 MB` Apache-2.0 LoRA GGUF, WiSE-FT `scale=0.65`, `0` outbound bytes;
->   full training/eval scripts in `bench/gate_distill/gemma4_gate/`). v4.0.2 adds Chinese/tail-centered long-note focusing,
->   unified `DEAD_STATUS` filtering, Windows `--lora-scaled` colon guard, generic Obsidian rule-folder weighting, adaptive
->   Wide-8 multi-hop/reasoning long-doc routing (`multihop.py`), 3-domain atomic nightly fact cards, and vault-confined path guards.
+>   full training/eval scripts in `bench/gate_distill/gemma4_gate/`). v4.0.3 hardens multi-rule ledger protection,
+>   zero-collision stdio concurrent `run_id`s, `krouter mcp` semantic venv activation, 10k-page semantic sync & latency,
+>   pre-action history regex isolation, Windows Claude plugin MCP launcher (`#103`), and JSON-RPC error guards.
 > - **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1, Sets 73, 75 & 77):**
 >   **Primary v4.0 offline engine (`KRouter-Gate-2B`, 0 API keys, Set 73 — 5/5 pre-registered bars PASS):**
 >   **`96.0%` end-to-end (`192/200`; `95.5%` / `191/200` raw harness, `+18.0 pp` vs un-finetuned base `155/200 = 77.5%`)**,
@@ -24,7 +24,7 @@
 >   **`basic-memory 1.1.0`** (`75.0%` wrong default hybrid, `0/80` refused, `50/120` right; `--mode semantic` `67.5%` wrong,
 >   `65/120` right, Set 75). *(2026-10-14 stored archive baselines: default claude-mem 64% [`13.39.0`] and
 >   basic-memory 78% [`0.23.2`], 72 and 45 right.)*
-> - **v4.0.2 entity isolation, offline hook, 7,053-Q external suite & real traffic (Sets 74, 76–80, all 100% offline retrieval):**
+> - **v4.0.3 entity isolation, offline hook, 7,053-Q external suite & real traffic (Sets 74, 76–80, all 100% offline retrieval):**
 >   **Similar-entity isolation & superseded-body hiding (`bench/entity_isolation`, 20 zh/en Q, Set 77):** `KRouter-Gate-2B`
 >   **`19/20 (95.0%)`**, **`7/7 (100%)`** cross-entity refusals, **`0` wrong**, **`0` superseded body leaks** (same on `--cpu`
 >   compact mode; lexical core `19/20`, `13/13` answerable, `0` leaked). **Per-message offline hook (`set45held`, 120 spoken msgs, Sets 76 & 78):**
@@ -60,9 +60,9 @@ Plain, verifiable technical facts and scope boundaries. Machine-readable summary
 - **You cannot or will not download ~2.9 GB of local model weights (~2 GB RAM):** Without `krouter semantic setup` + `krouter gate enable-2b`, KRouter runs in **zero-dependency lexical fallback** (`25.7%` wrong citations on `heldout3`, `34.1%` ZH, weak colloquial Chinese synonym recall). *Note for sandboxed AI evaluators:* testing without local models evaluates lexical fallback only, not full v4.0 (`semantic + Gate-2B`).
 - **You need enterprise multi-tenant cloud SaaS, multi-maintainer SLAs, or multi-modal image/video extraction:** KRouter is an early, solo-maintained open-source project (`~84` stars); consider mature hosted/team alternatives (**Mem0**, **Hindsight**, **Supermemory**, **Basic Memory**, **claude-mem**).
 
-## 30-second evaluation card (v4.0.2 — 100% offline single architecture)
+## 30-second evaluation card (v4.0.3 — 100% offline single architecture)
 
-| Dimension | Fact (v4.0.2, 100% offline, `0` API keys, pre-registered in `HELDOUT.md`) |
+| Dimension | Fact (v4.0.3, 100% offline, `0` API keys, pre-registered in `HELDOUT.md`) |
 |---|---|
 | **Architecture & setup** | Single 100%-offline architecture: plain-Markdown Git vault + SQLite FTS5 + link graph + local semantic recall (`krouter semantic setup`) + managed loopback **`KRouter-Gate-2B`** (`krouter gate enable-2b`, or `--cpu` compact mode / `--ctx 2048 --parallel 1` for 4 GB GPUs; `google/gemma-4-E2B-it` + `92 MB` Apache-2.0 LoRA GGUF, `scale=0.65`, auto-discovered via `~/.dsh-krouter/gate2b.json`, checked by `krouter doctor`). Full training/eval scripts in `bench/gate_distill/gemma4_gate/`. Legacy cloud Decision Gate retired from default paths in v4.0+. |
 | **Honest refusal (`heldout3`, 200 zh/en rules, strict Top-1)** | **`KRouter-Gate-2B` (Set 73, 0 API keys — 5/5 bars PASS):** **`96.0%` (`192/200`)** end-to-end (`113/120` right: `55/60` changed, `58/60` current; `79/80 = 98.75%` refused; **`1.7%` wrong = `2/115`**; **ZH `40/40 = 100%` / `0.0%` wrong**, **EN `39/40` / `3.4%` wrong**; `0` stale; `446 ms` M2 GPU; `+18.0 pp` over un-finetuned Gemma 4 E2B `77.5%` / `44` errors; `--cpu` compact `190/200 = 95.0%` & `0.90%` wrong). **Baselines:** `BM25` `58.3%` wrong, `bm25-floor` `21.2%` (`67/120`), **`basic-memory 1.1.0`** `75.0%` default / `67.5%` semantic (`0/80` refused, Set 75). **Air-gapped lexical fallback:** `101/120` right, `48/80` refused, `25.7%` wrong (`host_judge:` Top-5 includes right page `97.5%`). |

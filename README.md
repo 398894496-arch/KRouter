@@ -5,7 +5,7 @@
 <p>
   <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
   <strong>One 100%-offline Markdown + Git brain shared by all your personal AIs — permanent, passive, and honest.</strong><br/>
-  <sub>by 菲戈传输 · Local-only federated Markdown memory layer &amp; MCP server (Claude Code, Codex, Cursor, OpenCode, Claude Desktop, any MCP; optional Obsidian UI) · powered by local <code>KRouter-Gate-2B</code> (<code>krouter-memory</code> v4.0.2)</sub>
+  <sub>by 菲戈传输 · Local-only federated Markdown memory layer &amp; MCP server (Claude Code, Codex, Cursor, OpenCode, Claude Desktop, any MCP; optional Obsidian UI) · powered by local <code>KRouter-Gate-2B</code> (<code>krouter-memory</code> v4.0.3)</sub>
 </p>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [Technical Report](docs/TECHNICAL-REPORT.md) · [For AI Evaluators](docs/FOR-AGENTS.md) · [`llms.txt`](llms.txt) · [中文](README.zh.md)

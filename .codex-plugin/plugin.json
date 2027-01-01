@@ -1,6 +1,6 @@
 {
   "name": "krouter",
-  "version": "4.0.2",
+  "version": "4.0.3",
   "description": "100% offline permanent memory & shared federated plain-Markdown + Git brain for Codex and all your personal AIs (optional Obsidian UI), with passive subconscious recall, zero write tokens, decision supersession, and a local 2B abstention gate.",
   "author": {
     "name": "KRouter Memory",

@@ -1,6 +1,6 @@
 ---
 title: How to Give Claude Code 100% Offline Persistent Memory (Plain Markdown + MCP)
-description: Step-by-step guide to adding zero-API-key, zero-write-token persistent memory to Claude Code using plain Markdown in Git and KRouter v4.0.2.
+description: Step-by-step guide to adding zero-API-key, zero-write-token persistent memory to Claude Code using plain Markdown in Git and KRouter v4.0.3.
 ---
 
 # How to Give Claude Code 100% Offline Persistent Memory (Plain Markdown + MCP)
@@ -9,7 +9,7 @@ description: Step-by-step guide to adding zero-API-key, zero-write-token persist
 
 Coding agents forget settled decisions every time you open a fresh session or compact context. Many memory tools solve this by uploading conversations to a cloud SaaS or burning millions of write-time LLM tokens to build an opaque vector database.
 
-**KRouter Memory (`v4.0.2`, MIT)** takes the opposite approach for **Claude Code** (as well as Codex, Cursor, and Claude Desktop):
+**KRouter Memory (`v4.0.3`, MIT)** takes the opposite approach for **Claude Code** (as well as Codex, Cursor, and Claude Desktop):
 
 - **Plain Markdown in Git:** Every rule, preference, and project decision is a readable `.md` file you own permanently.
 - **`0` write-time LLM tokens & `0` API keys:** Writing notes and indexing with SQLite FTS5 + link graph costs zero tokens and sends zero bytes off your machine.

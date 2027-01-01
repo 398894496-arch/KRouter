@@ -11,7 +11,7 @@
       "type": "application/mcp-server-card+json",
       "identifier": "io.github.krouter-memory/krouter",
       "displayName": "KRouter Memory",
-      "description": "100%-offline plain-Markdown persistent memory & MCP server for Claude Code, Codex, Cursor, and Claude Desktop (zero API keys, zero write-time LLM tokens, source citations, superseded-rule hiding, and local KRouter-Gate-2B refusal gate)."
+      "description": "100%-offline permanent Markdown + Git memory shared by all your personal AIs (Claude Code, Codex, Cursor, OpenCode, Claude Desktop, MCP; optional Obsidian UI): passive subconscious recall, live decision updates, honest local 2B refusal, 0 write tokens."
     }
   ]
 }

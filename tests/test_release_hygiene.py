@@ -30,6 +30,7 @@ def test_all_version_manifests_match():
     plugin_ver = json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
     versions = {
         ".claude-plugin/plugin.json": plugin_ver,
+        ".codex-plugin/plugin.json": json.loads((ROOT / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))["version"],
         "package.json": json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"],
         "extras/dsh/package.json": json.loads((ROOT / "extras/dsh/package.json").read_text(encoding="utf-8"))["version"],
         "sdk/js/package.json": json.loads((ROOT / "sdk/js/package.json").read_text(encoding="utf-8"))["version"],
