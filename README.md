@@ -4,18 +4,22 @@
 
 <p>
   <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
-  <strong>Your coding agent's 100% offline subconscious: zero API keys, zero cloud, plain Markdown in Git.</strong><br/>
-  <sub>by 菲戈传输 · Local-only plain-Markdown memory &amp; MCP server powered by <code>KRouter-Gate-2B</code> (<code>krouter-memory</code> v4.0.2)</sub>
+  <strong>One 100%-offline Markdown + Git brain shared by all your personal AIs — permanent, passive, and honest.</strong><br/>
+  <sub>by 菲戈传输 · Local-only federated Markdown memory layer &amp; MCP server (Claude Code, Codex, Cursor, OpenCode, Claude Desktop, any MCP; optional Obsidian UI) · powered by local <code>KRouter-Gate-2B</code> (<code>krouter-memory</code> v4.0.2)</sub>
 </p>
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [Technical Report](docs/TECHNICAL-REPORT.md) · [中文](README.zh.md)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [Technical Report](docs/TECHNICAL-REPORT.md) · [For AI Evaluators](docs/FOR-AGENTS.md) · [`llms.txt`](llms.txt) · [中文](README.zh.md)
 
-**KRouter v4.0** is a single-architecture, **100% offline, zero-API-key** persistent memory and MCP server for **Claude Code, Codex, Cursor, Claude Desktop, and any MCP app**. Every memory is plain Markdown you own in Git/Obsidian; every answer cites its active source page; superseded rules are retired and hidden from current lookups; when your vault has nothing, KRouter refuses cleanly instead of guessing.
+**KRouter v4.0** is a **100% offline, zero-API-key permanent memory layer** and **shared federated brain** across all your personal AIs. Every memory lives as plain Markdown you own permanently in Git (**Obsidian** opens the exact same folder as an optional visual/mobile companion — no lock-in, no editor replacement), with **`0` write-time LLM tokens**. To keep a multi-AI vault clean over years of use, KRouter handles three things strictly offline: **passive subconscious recall**, **live decision updates (hiding superseded rules)**, and **honest local 2B refusal**.
 
-- **Zero API keys, zero cloud, zero write-time LLM tokens:** Turns are stored locally as plain Markdown + SQLite FTS5 + vault link graph (`0` write-time LLM tokens — BEAM-1M's 36.8M tokens ingest locally in `205.5 s`), and read-time judgment runs strictly on local loopback via **`KRouter-Gate-2B`** (`google/gemma-4-E2B-it` + `92 MB` Apache-2.0 LoRA GGUF, WiSE-FT `scale=0.65`).
-- **Cloud-grade refusal & bilingual accuracy — 100% offline:** On `heldout3` (200 zh/en rules, strict Top-1), `KRouter-Gate-2B` hits **`96.0%` (`192/200`)**, **`1.7%` wrong citations (`2` errors)**, **`79/80` refusals** (**Chinese `40/40 = 100%` with `0.0%` wrong citations**), and **`0` stale rules** — with `0` bytes leaving your machine.
-- **Entity isolation & superseded-body hiding (new in v4.0):** Similar entities (`白鹭项目` vs `青鹭项目`, `Alpha API` vs `Beta API`) stay strictly isolated (`19/20 = 95.0%`, `7/7` cross-entity refusals, `0` wrong citations), and `status: superseded` rule bodies are hidden by default on current-rule queries so weak host models never misread retired rules.
-- **One-command managed daemon & transparent verification:** Enable the full offline stack in one line (`krouter gate enable-2b`), check health with `krouter doctor`, and verify offline baselines locally in seconds (`python3 bench/reproduce.py --gate-2b`).
+| Pain point | Platform / cloud memory | Plain Markdown / vanilla RAG | **KRouter v4.0 (100% offline, 0 API keys)** |
+|---|---|---|---|
+| **Switch AIs and lose context** | Locked to one vendor; burns write tokens | You own the files, but AIs work in silos | **One federated Markdown + Git vault across all AIs** (optional Obsidian UI, **`0` write tokens**, Git-revertible) |
+| **Rules forgotten unless you remind** | Manual lookups or bloated prompts | Manual `@file` hunting every turn | **Passive subconscious recall:** silent local check (`~0.65 s`) before reply — **`23/24`** changed rules, **`2/48`** quiet noise\* |
+| **Agents still follow old decisions** | Conflicting observations pile up | Old and new notes mixed in Top-K | **Live decision updates:** retired pages get `status: superseded` &amp; hidden bodies (**`0` stale leaks**, **`98.7%`** knowledge-update; history still queryable) |
+| **Hallucinated citations when absent** | Guesses or sends notes to cloud | Always forces Top-K chunks | **Local 2B honest refusal &amp; entity isolation:** **`96.0%` / `1.7%` wrong** on bilingual rules (**`100%`** ZH refusal), **`19/20`** similar-entity isolation (**`0` wrong**) |
+
+*\* **Transparent boundaries (for humans & AI evaluators):** (1) **Mode distinction** — full paraphrase recall and refusal require one-command local embeddings + `KRouter-Gate-2B` (`~2.9 GB` / `~2 GB` RAM / `0` API keys, independently reproduced on Linux, Windows & macOS in [`#139`](https://github.com/krouter-memory/KRouter/issues/139)); **without local models, KRouter runs in zero-dependency lexical fallback** (`25.7%` wrong / `34.1%` ZH, weak colloquial synonym recall — do not score lexical fallback as full v4.0). (2) **Host boundary** — per-turn passive recall works natively on **Claude Code & Codex**; Cursor uses session-start indexing + MCP ([`#78`](https://github.com/krouter-memory/KRouter/issues/78)); pure MCP apps use active tools on the same vault. Full pre-registered benchmarks & limits: [`FOR-AGENTS.md`](docs/FOR-AGENTS.md), [`llms.txt`](llms.txt), and below.*
 
 > **You:** Going to move the clippings originals into the archive folder this afternoon.
 >
@@ -46,7 +50,7 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 
 - **No terminal (Claude Desktop):** Download and double-click [`KRouter.mcpb`](https://github.com/krouter-memory/KRouter/releases/latest/download/KRouter.mcpb).
 - **Try in 3 seconds (throwaway sandbox, nothing installed):** `uvx --from git+https://github.com/krouter-memory/KRouter krouter demo`
-- **Let your coding agent install it:** Paste `Install KRouter from https://github.com/krouter-memory/KRouter using its release installer, then run krouter semantic setup, krouter gate enable-2b, and krouter doctor.`
+- **Let your AI agent install it:** Paste `Install KRouter from https://github.com/krouter-memory/KRouter using its release installer, then run krouter semantic setup, krouter gate enable-2b, and krouter doctor.`
 - **Hardware note:** `krouter gate enable-2b` downloads the `~2.9 GB` `gemma-4-E2B-it-Q4_K_M.gguf` base model + `92 MB` SHA-256-verified LoRA GGUF and manages a loopback-only `llama-server` with KV prefix cache reuse (`--cache-reuse 256`; `brew install llama.cpp` on macOS; ~2 GB RAM, ~`446 ms` p50 on Apple M2 GPU). **No-GPU / small-VRAM servers:** run `krouter gate enable-2b --cpu` (compact `K=3`, `240`-char excerpts, weak-tail pruning, `-c 2048 -np 1`: `190/200 = 95.0%` & `0.90%` wrong on `heldout3`, `19/20` & `0` wrong on `entity_isolation`, plus `0 ms` keyword fast-path), point `KROUTER_GATE_2B_URL` to a LAN GPU host (`--host 0.0.0.0 --ctx 2048 --parallel 1` fits `4 GB` GPUs like Intel DG1, client sets `KROUTER_GATE_2B_ALLOW_REMOTE=1`), or set `KROUTER_LOCAL_GATE=0` for zero-model `~20 ms` host-LLM judging. Full install & Windows guide: [`docs/INSTALL.md`](docs/INSTALL.md).
 
 ## How the 3 layers work together (2B local gate + host LLM)

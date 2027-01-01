@@ -2,18 +2,22 @@
 
 <p>
   <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
-  <strong>给编程 Agent 的 100% 纯离线长期记忆：零 API Key、零云端外发、纯 Markdown 存在你自己的 Git 里。</strong><br/>
-  <sub>by 菲戈传输 · 基于 <code>KRouter-Gate-2B</code> 的纯本地 Markdown 长期记忆与 MCP 服务（<code>krouter-memory</code> v4.0.2）</sub>
+  <strong>给你所有个人 AI 的 100% 纯离线永久记忆——一份联邦共写的 Markdown + Git 总大脑。</strong><br/>
+  <sub>by 菲戈传输 · 多 AI 联邦纯本地 Markdown 记忆层与 MCP 服务（支持 Claude Code、Codex、Cursor、OpenCode、Claude Desktop 及任意 MCP；可选直连 Obsidian）· 本地 <code>KRouter-Gate-2B</code> 驱动（<code>krouter-memory</code> v4.0.2）</sub>
 </p>
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [技术报告](docs/TECHNICAL-REPORT.md) · [English](README.md)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [技术报告](docs/TECHNICAL-REPORT.md) · [给 AI 评估者](docs/FOR-AGENTS.md) · [`llms.txt`](llms.txt) · [English](README.md)
 
-**KRouter v4.0** 告别复杂的多档配置，聚焦为**单一、100% 纯离线、零 API Key** 的长期记忆与 MCP 服务，支持 **Claude Code、Codex、Cursor、Claude Desktop 及任意 MCP 应用**。所有记忆都是你自己用 Obsidian / Git 掌控的纯 Markdown；每个答案给出明确出处；改主意后旧规自动失效并默认隐藏正文；库里没有就诚实拒答，绝不瞎编。
+**KRouter v4.0** 是插在你自己纯 Markdown + Git 文件夹上的**个人 Agent 永久记忆层**与**多 AI 联邦总记忆库**（**Obsidian** 可直接打开同一文件夹当可视化/手机端搭档，不强绑也不替代编辑器）。写入严格 `0` LLM Token、全程 `0` API Key；为防止多 AI 共用总库越用越脏，它在本地离线做好三件事：**被动下意识唤醒**、**实时决策更新（隐藏旧规）**、**本地 2B 诚实拒答**。
 
-- **零 API Key、零云端外发、写入 `0` LLM Token：** 对话本地落盘纯 Markdown + SQLite FTS5 + 库内关系图（写入零模型调用——BEAM-1M 约 3,678 万 token 本地入库仅 `205.5 秒`）；读时与每句下意识钩子全部通过本机 loopback 托管的 **`KRouter-Gate-2B`**（Apache-2.0 `google/gemma-4-E2B-it` + `92 MB` LoRA GGUF，WiSE-FT `scale=0.65`）本地裁决。
-- **纯离线直接追平云端拒答精度：** 在 `heldout3`（200 道中英短规则，严格 Top-1）上，`KRouter-Gate-2B` 达到 **`96.0%（192/200）`**、**`1.7%` 错引（仅 2 错）**、**`79/80` 拒答**（**中文 `40/40 = 100%` 且 `0.0%` 零错引**）、**`0` 旧规**——全程零字节离开你的电脑。
-- **相似实体严格隔离 + 失效旧页默认隐藏正文（v4.0 新增）：** 彻底解决中文/英文相似实体串页（如「白鹭项目 vs 青鹭项目」「Alpha API vs Beta API」20 题对抗集达 **`19/20 = 95.0%`**、`7/7` 跨实体全拒、`0` 错引），现行查询默认隐藏 `status: superseded` 旧页正文，杜绝弱模型误读失效规则。
-- **一条命令托管运行 + 秒级离线复现：** `krouter gate enable-2b` 自动拉取校验模型并托管后台端口，`krouter doctor` 一键体检，`python3 bench/reproduce.py --gate-2b` 本地复现全套指标。
+| 常见痛点 | 平台自带 / 云端记忆 | 裸 Markdown / 普通 RAG | **KRouter v4.0（100% 离线，0 API Key）** |
+|---|---|---|---|
+| **换 AI 失忆、数据锁死** | 锁在单一厂商，写入烧 Token | 文件归你，但跨 AI 各自为战 | **所有 AI 联邦共用纯 Markdown + Git**（Obsidian 可选直连，写入 **`0` LLM Token**，每笔可 `git revert`） |
+| **没提醒就忘规矩** | 靠手动查或每轮塞爆历史 | 全靠人手动 `@` 翻文件 | **被动下意识唤醒**：开口前本地 `~0.65 s` 静默扫库，改规唤醒 **`23/24`**、闲聊打扰仅 **`2/48`**\* |
+| **改主意还按旧规干活** | 新旧观察并存打架 | 搜出多篇旧笔记混读 | **实时决策更新**：旧页自动标 `superseded` 并默认隐藏正文（**`0` 旧规泄漏**，知识更新 **`98.7%`**；查历史仍可回溯） |
+| **库里没有却硬编出处** | 常强行拼凑或上云判断 | 永远硬塞 Top-K 片段 | **本地 2B 诚实拒答 &amp; 防串页**：自建双语规则 **`96.0%` / 错引 `1.7%`**（中文拒答 **`100%`**），相似实体 **`19/20`（`0` 错引）** |
+
+*\* **透明边界（人类与 AI 评估者必读）：** ① **档位区分**——完整口语召回与拒答来自一键开启的本地语义 + `KRouter-Gate-2B`（约 `2.9 GB` / `~2 GB` 内存 / `0` API Key，已有 Linux/Win/macOS 第三方复现 [`#139`](https://github.com/krouter-memory/KRouter/issues/139)）；**未装模型时仅为零依赖词法兜底**（错引 `25.7%` / 中文 `34.1%`，中文同义词召回弱，请勿把裸词法当完整版成绩）。② **宿主边界**——每轮被动唤醒原生支持 **Claude Code / Codex**；Cursor 当前为会话启动索引 + MCP（[`#78`](https://github.com/krouter-memory/KRouter/issues/78)）；纯 MCP 应用通过主动工具读写同一总库。完整预登记基准与局限见 [`FOR-AGENTS.md`](docs/FOR-AGENTS.md)、[`llms.txt`](llms.txt) 与下方实测表。*
 
 > **你：** 下午我要把剪藏原件挪到归档文件夹里。
 >

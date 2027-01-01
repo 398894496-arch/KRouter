@@ -1,7 +1,7 @@
 {
   "name": "krouter",
   "version": "4.0.2",
-  "description": "Local-first, 100% offline plain-Markdown + Git persistent memory and MCP server for Codex and other coding agents, with zero write tokens, decision supersession, and a local 2B abstention gate.",
+  "description": "100% offline permanent memory & shared federated plain-Markdown + Git brain for Codex and all your personal AIs (optional Obsidian UI), with passive subconscious recall, zero write tokens, decision supersession, and a local 2B abstention gate.",
   "author": {
     "name": "KRouter Memory",
     "url": "https://github.com/krouter-memory"
@@ -30,8 +30,8 @@
   },
   "interface": {
     "displayName": "KRouter Memory",
-    "shortDescription": "100% offline plain-Markdown + Git persistent memory with zero write tokens and a local 2B abstention gate.",
-    "longDescription": "KRouter stores durable project decisions, user preferences, and past corrections as plain Markdown files in Git or Obsidian with zero write-time LLM tokens. It tracks supersession chains so retired rules stay hidden on current lookups, and pairs deterministic SQLite FTS5 + local semantic retrieval with an optional local 2B gate (KRouter-Gate-2B) that abstains when no evidence exists.",
+    "shortDescription": "100%-offline shared Markdown + Git permanent memory for all your AIs: passive recall, live updates & honest 2B refusal.",
+    "longDescription": "KRouter is a 100%-offline permanent memory layer and shared federated brain across Codex, Claude Code, Cursor, OpenCode, Claude Desktop, and any MCP app (with Obsidian as an optional visual UI on the exact same Markdown + Git folder). It spends zero write-time LLM tokens, supports passive per-turn subconscious recall on hook-capable hosts (Codex & Claude Code), hides superseded rule bodies on current lookups, and pairs SQLite FTS5 + local semantic retrieval with a local 2B gate (KRouter-Gate-2B) that abstains when no evidence exists.",
     "developerName": "KRouter Memory",
     "category": "Developer Tools",
     "capabilities": ["Read", "Write"],
