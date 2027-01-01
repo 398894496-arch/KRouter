@@ -25,17 +25,17 @@
 >   **相似实体隔离与旧页隐藏（`bench/entity_isolation`，20 题中英对抗，第 77 套）：** `KRouter-Gate-2B` **`19/20（95.0%）`**、
 >   **`7/7（100%）`** 跨实体拒答、**`0` 错引**、**`0` 失效旧页泄漏**（`--cpu` 紧凑档一致；词法底座同样 `19/20`、`13/13` 可答全中、`0` 泄漏）。
 >   **每轮纯离线钩子（`set45held`，120 句口语，第 76、78 套）：** **`37/48`** 提及（中文 `22/24`、未点名 `30/41`）、
->   **`23/24（95.8%）`** 改规（**中文 `12/12 = 100%`**、英文 `11/12`——反超旧云端第 64 套 `22/24`）、**安静打扰 `2/48`**（英 `0/24`）、
+>   **`23/24（95.8%）`** 改规（**中文 `12/12 = 100%`**、英文 `11/12`，对照旧云端第 64 套 `22/24`）、**安静打扰 `2/48`**（英 `0/24`）、
 >   **`0` 旧规**、中文 `0` 错页、中位 **`0.65 秒`**。
->   **7,053 题全量外部长对话基准（第 78–80 套，纯离线 Gate-2B Route A + Wide-8 多跳路由，写入 `0` Token）：**
->   **`LoCoMo`（1,986 题）：`81.57%（1,620/1,986）`**（Cat 1 `50.0%`、Cat 3 `58.3%`、Cat 5 对抗 `96.64%`——**反超旧云端第 66 套 `81.5%`**）；
+>   **7,053 题全量外部长对话基准（第 78 套单次全量端到端，纯离线 Gate-2B Route A 检索 + Flash 读题/裁判，写入 `0` Token）：**
+>   **`LoCoMo`（1,986 题）：`79.81%（1,585/1,986）`**（Cat 5 对抗 `96.64% = 431/446`；第 80 套 Wide-8 成对子集复测将 Cat 1 提至 `50.0%` [`+8.87 pp`]、Cat 3 提至 `58.3%` [`+10.42 pp`]，按类合并推算 `~81.57%`，单路由全量 1,986 题整跑待补）；
 >   **`LongMemEval-S`（500 题）：`87.8%`**（`_abs 100%`、`knowledge-update 98.7%`）；
 >   **`HaluMem-Medium`（3,467 题）：`64.21%` 正确 / `15.34%` 幻觉**（`Memory Boundary 96.14%`、`Memory Conflict` 幻觉仅 `3.51%`）；
 >   **`BEAM-100K/1M`（1,100 题）：`57.06%` / `47.88%`**（拒答 `100%` / `95.0%`）。
 >   **新鲜真实流量双盲评测（第 74、78 套，60 题）：** **`1.45 / 2.00`** 统计显著胜裸 BM25 **`1.15`**（**`+0.30`**，95% CI **`[+0.033, +0.550]`**；Route A 将 0 分失败从 `23.3%` 降至 `6.7%`）。
-> - **独立复现、历史归档与稳定线：** 跨 Linux、Windows 与 macOS 的第三方独立复现（`#125`、`#139`、`#144`），
->   含 Debian WSL2、CentOS 7.9 CPU、Windows CPU 与 Vulkan 实测纯离线 `KRouter-Gate-2B`；已归档的 v3.x 云端历史实验
->   （LongMemEval S、LoCoMo、BEAM-100K/1M、HaluMem-Medium，第 59–70 套）详见
+> - **独立复现、历史归档与稳定线：** `heldout3` 为维护者自建双语规则集，已补充跨 Linux/Windows/macOS 第三方独立复现
+>   （`#125`、`#139`、`#144`，含 Debian WSL2、CentOS 7.9 CPU、Windows CPU 与 Vulkan 实测纯离线 `KRouter-Gate-2B`）及社区盲测征集
+>   （`#154`、`#156`、`PR #157`）；已归档的 v3.x 云端历史实验（LongMemEval S、LoCoMo、BEAM-100K/1M、HaluMem-Medium，第 59–70 套）详见
 >   [`docs/NUMBERS.zh.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/NUMBERS.zh.md) 与
 >   [`HELDOUT.md`](https://github.com/krouter-memory/KRouter/blob/main/bench/memory_honesty/HELDOUT.md)。一条命令自验：
 >   `python3 bench/reproduce.py`（加 `--gate-2b` 复现完整 v4.0）。已进入 `v4.0.x` 稳定线（[`docs/STABILITY.md`](https://github.com/krouter-memory/KRouter/blob/main/docs/STABILITY.md)、[`CHANGELOG.md`](https://github.com/krouter-memory/KRouter/blob/main/CHANGELOG.md)）。

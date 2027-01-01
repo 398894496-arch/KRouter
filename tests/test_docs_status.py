@@ -73,3 +73,32 @@ def test_status_plugin_and_changelog_name_the_same_release():
     assert released and released[0] == version, "plugin.json and the newest CHANGELOG release disagree"
     for lang, text in _status_texts().items():
         assert "Unreleased" in text, f"docs/STATUS{lang}.md must say that main may be ahead of the release"
+
+
+def test_docs_no_stale_cloud_default_or_score_drift():
+    """Mechanical guardrail against documented drift caught by external code/doc audits:
+    - COMPARE-ALL must never inflate Set 74 blind60 scores (1.45 vs 1.15, never 1.95 vs 1.65).
+    - SECURITY.md must accurately reflect v4.0's KROUTER_LEGACY_CLOUD_GATE=1 opt-in boundary.
+    - Top-level docs must not claim LoCoMo composite 81.57% as a single-run cloud surpass.
+    """
+    for name in ("docs/COMPARE-ALL.md", "docs/COMPARE-ALL.zh.md", "docs/COMPARE.md", "docs/COMPARE.zh.md"):
+        txt = (ROOT / name).read_text(encoding="utf-8")
+        assert "1.95" not in txt and "BM25 `1.65`" not in txt, f"{name} contains inflated blind60 score typo"
+        assert "1.45" in txt and "1.15" in txt, f"{name} must match Set 74 blind60 raw record (1.45 vs 1.15)"
+        assert "sets 73–84" not in txt and "第 73–84 套" not in txt, f"{name} cites non-existent Set 84"
+
+    sec = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    assert "KROUTER_LEGACY_CLOUD_GATE=1" in sec, "SECURITY.md must document v4.0 legacy cloud opt-in gate"
+    assert "Non-alias lookups, only when `GEMINI_API_KEY`" not in sec, "SECURITY.md still carries stale v3.x cloud default"
+
+    for name in (
+        "README.md", "README.zh.md", "llms.txt", "docs/STATUS.md", "docs/STATUS.zh.md",
+        "docs/FOR-AGENTS.md", "docs/COMPARE-ALL.md", "docs/COMPARE-ALL.zh.md",
+        "docs/COMPARE.md", "docs/COMPARE.zh.md",
+    ):
+        txt = (ROOT / name).read_text(encoding="utf-8")
+        assert "surpassing legacy cloud Set 66" not in txt and "surpassing retired cloud Set 66" not in txt and "反超旧云端" not in txt, (
+            f"{name} claims composite LoCoMo surpasses retired cloud Set 66"
+        )
+        assert "79.81%" in txt, f"{name} must report Set 78 single-run full LoCoMo (79.81%)"
+

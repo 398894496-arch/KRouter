@@ -58,20 +58,23 @@ Read Path (Two-tier graceful fallback)
   Stage 1: Direct lexical hits + Graph-associated pages (up to K = 10, date-stamped,
            superseded / DEAD_STATUS pages demoted or excluded)
         │
-        ├── Mode A (Default, 100% Offline, $0):
+        ├── Mode A (Lexical Fallback, 100% Offline, 0 models):
         │       Lexical/coverage gate → three-state receipt (direct | related | none)
-        │       Optional 600 MB local semantic embeddings (--embed)
+        │       Optional local semantic embeddings (`krouter semantic setup`)
         │
-        └── Mode B (Opt-in Decision Gate, GEMINI_API_KEY):
-                Single gemini-decision-2 call (0 output tokens, $0.10/1M input, 0.37–0.55 s)
-                → Exact page selection or clean refusal (memory: none)
+        ├── Mode B (v4.0+ Default Offline Gate, 0 API keys):
+        │       Managed local loopback `KRouter-Gate-2B` (Gemma-4-E2B-it + 92 MB LoRA)
+        │       → Exact page selection or clean refusal (`memory: none`) with 0 outbound bytes
+        │
+        └── Legacy Cloud Gate (v3.x archive — retired from v4.0 defaults):
+                Opt-in only via `KROUTER_LEGACY_CLOUD_GATE=1` + `GEMINI_API_KEY` (`gemini-decision-2`)
 ```
 
 ### Key Design Contracts
 - **Lifecycle Superseding**: `krouter_correct` writes a new active Markdown page linked via `supersedes:` and marks the previous page `status: superseded` (`superseded_by:`). History remains intact in Git while active recall excludes stale rules.
 - **Unambiguous Three-State Receipt (`knowledge-route-v2`)**: Every lookup begins with `memory: direct`, `memory: related`, or `memory: none`. In `v3.4.1` (PR #147), an external-evaluator-reported contradiction where offline receipts showed `memory: none` above `host_judge:` passages was eliminated: deferred lexical matches now emit `memory: related`, and `strict` / `kb_only` modes suppress `host_judge:` completely.
-- **Privacy & Secret Boundaries**: Zero network egress in default offline mode. Opt-in Decision Gate transmits only the current question and up to `K ≤ 10` candidate excerpts; pages tagged `secret: true` or matching exclusion globs are never indexed or transmitted (`SECURITY.md`).
-- **Stability Contract (`docs/STABILITY.md`)**: Across 3.x releases, vault Markdown format, `status`/`supersedes`/`secret: true` frontmatter, MCP tool schemas (`krouter_ask`, `krouter_correct`, `krouter_learn`, `krouter_note`, `krouter_skill`, `krouter_status`), and `KROUTER_*` environment toggles remain backward-compatible.
+- **Privacy & Secret Boundaries**: Zero network egress in default offline mode (including `KRouter-Gate-2B` on loopback `127.0.0.1:18080`). The retired legacy cloud Decision Gate (`KROUTER_LEGACY_CLOUD_GATE=1`, opt-in only) transmits only the current question and up to `K ≤ 10` candidate excerpts; pages tagged `secret: true` or matching exclusion globs are never indexed or transmitted (`SECURITY.md`).
+- **Stability Contract (`docs/STABILITY.md`)**: Across 4.x releases (100% read/write compatible with v3.x vaults), vault Markdown format, `status`/`supersedes`/`secret: true` frontmatter, MCP tool schemas (`krouter_ask`, `krouter_correct`, `krouter_learn`, `krouter_note`, `krouter_skill`, `krouter_status`), and `KROUTER_*` environment toggles remain backward-compatible.
 
 ---
 

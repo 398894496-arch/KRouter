@@ -848,10 +848,19 @@ def _entity_attribute_mismatch(con: sqlite3.Connection, rid: int, query: str, ra
 
 
 _HISTORY_INTENT_RE = re.compile(
-    r"\b(?:before|previous(?:ly)?|prior|former(?:ly)?|old|older|retired|superseded|deprecated|archived|"
+    r"\b(?:"
+    r"previous(?:ly)?|former(?:ly)?|retired|superseded|deprecated|archived|"
     r"rejected|history|historical|originally|used to|at that time|back then|"
-    r"(?:past|original) (?:rules?|decisions?|polic(?:y|ies)|versions?))\b"
-    r"|以前|之前|原来|原先|原定|曾经|当时|那时|那时候|那会儿|那阵子|当年|早先|早些时候|先前|旧版|旧规|历史|取代前|废弃前|最早|最初|过去|旧政策|已废弃|已替代|已停用",
+    r"(?:old|older|past|original|prior)\s+(?:rules?|decisions?|polic(?:y|ies)|versions?|settings?|configs?|defaults?|setup|approach|workflow|way|plan|design|stack|provider|tool|model|endpoint|port|limit|schedule|fee|price|rate|name|address|process|convention|standard|choice|option|method|behavior|behaviour|scheme|format|db|database|server|host|branch|channel|quota|budget|guideline|practice)s?|"
+    r"(?:what|which)\s+(?:was|were)\s+(?:the\s+)?(?:old|previous|prior|original|former)\b|"
+    r"(?:was|were|did\s+\w+|used\s+to)[^?.!]{0,40}\bbefore\b|"
+    r"(?:before|prior\s+to)\s+(?:the\s+)?(?:change|update|switch|migration|upgrade|rewrite|cutover|refactor|revision|replacement|v\d|20\d\d|we\s+(?:switched|changed|moved|migrated|upgraded|updated|replaced))"
+    r")\b"
+    r"|以前|原来|原先|原定|曾经|当时|那时|那时候|那会儿|那阵子|当年|早先|早些时候|先前|旧版|旧规|历史|取代前|废弃前|改规前|切换前|迁移前|升级前|更改前|最早|最初|旧政策|旧方案|旧约定|已废弃|已替代|已停用"
+    r"|之前(?:用的是|用的啥|用的什么|定的是|规定的是|采用的是|选的是|走的是|叫什么)"
+    r"|(?:^|[，。？！、,\s]|我们|团队|公司|项目|系统|这里|改[成规版]?|换[成了]?|切换|更新|20\d{2}年\d{1,2}月?)之前(?!\s*(?:要|需|需要|得|应该|应|必须|务必|先|记得|注意|检查|确认|核对|准备|不能|不要|严禁|禁止|怎么验证|怎么做|做什么|看什么|跑什么))"
+    r"(?:的[\u4e00-\u9fffA-Za-z0-9]{0,6}?(?:规则|规定|政策|版本|方案|决定|约定|做法|配置|设置|安排|方式|标准|名称|名字|地址|工具|模型|渠道|流程|默认|旧|清单|策略|口径|价格|费率)|是|曾|一直|都|用|定|规定|采用|选|走|跑|写|叫|说|怎么定|怎么算|是什么|啥|哪)"
+    r"|过去(?:的[\u4e00-\u9fffA-Za-z0-9]{0,6}?(?:规则|规定|政策|版本|方案|决定|约定|做法|配置|安排|方式|标准|策略|流程)|曾|一直|是|用|定|规定)",
     re.IGNORECASE,
 )
 # "What superseded the previous policy?" asks for the successor, not the historical page.

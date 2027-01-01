@@ -624,3 +624,75 @@ def test_gate_2b_step2_verifier_and_date_history_wide_pool(tmp_path, monkeypatch
     monkeypatch.setattr(lg, "call_gate_2b_verify", lambda url, prompt, timeout=15.0, max_tokens=140: "Same Entity: YES\nVERDICT: MISSING")
     res_r = lg.decide(v, "暂存文件清掉后还能找回吗？")
     assert res_r is not None and res_r["judged"] == "none" and res_r["hits"] == []
+
+
+def test_pre_action_before_queries_do_not_expose_superseded_rules(tmp_path, monkeypatch):
+    """Pre-action questions containing '之前' / 'before' / 'old' / '过去' (e.g. '部署之前要检查什么？')
+    must stay in current-rule mode and keep superseded pages hidden."""
+    import local_gate as lg
+    import recall_index as ri
+
+    non_history_queries = [
+        "部署之前要检查什么？",
+        "发版之前需要做什么？",
+        "上线之前要注意什么？",
+        "动剪藏之前有什么规定？",
+        "过去30天有哪些新需求？",
+        "Before deploying, what should we check?",
+        "Who has to sign off before merging?",
+        "When must an old feature flag be removed?",
+        "How long do we keep logs before deleting them?",
+    ]
+    for q in non_history_queries:
+        assert not ri.is_history_query(q), f"False-positive history trigger on: {q}"
+        assert not ri.is_pure_history_query(q), f"False-positive pure history trigger on: {q}"
+
+    true_history_queries = [
+        "我们之前用的是什么部署工具？",
+        "之前的部署规则是什么？",
+        "部署之前用的是哪套方案？",
+        "过去的规定是什么？",
+        "2025年3月之前的规定是什么？",
+        "What was the old deploy rule?",
+        "What did we use before?",
+        "What was the policy before the switch?",
+        "Show me the superseded policy",
+    ]
+    for q in true_history_queries:
+        assert ri.is_history_query(q), f"Missed true history query: {q}"
+
+    # End-to-end check: superseded rule must remain excluded from Gate-2B prompt on pre-action queries
+    v = tmp_path / "vault"
+    v.mkdir()
+    (v / "old_deploy.md").write_text(
+        "---\ntitle: 旧部署检查清单\nstatus: superseded\nupdated: 2025-01-01\n---\n"
+        "部署之前只需跑 smoke.sh（已作废）。\n",
+        encoding="utf-8",
+    )
+    (v / "new_deploy.md").write_text(
+        "---\ntitle: 现行部署检查清单\nstatus: active\nupdated: 2026-06-01\n---\n"
+        "部署之前必须先跑完整 pytest 并核对 SHA-256。\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("KROUTER_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("KROUTER_NO_QUERY_LOG", "1")
+    monkeypatch.setenv("KROUTER_SEMANTIC", "0")
+    monkeypatch.setenv("KROUTER_RERANK", "0")
+    monkeypatch.setenv("KROUTER_GATE_2B_VERIFY", "0")
+    monkeypatch.setattr(lg, "gate_2b_url", lambda: "http://127.0.0.1:18080")
+
+    prompts: list[str] = []
+
+    def spy_pick(url, prompt, timeout=15.0):
+        prompts.append(prompt)
+        return "1"
+
+    monkeypatch.setattr(lg, "call_gate_2b", spy_pick)
+    res = lg.decide(v, "部署之前要检查什么？")
+    assert res is not None and res["judged"] == "picked"
+    assert res["hits"][0]["rel"] == "new_deploy.md"
+    cands_block = prompts[-1].split("Candidates:\n", 1)[1]
+    assert "旧部署检查清单" not in cands_block
+    assert "[historical]" not in cands_block
+    assert "[superseded]" not in cands_block
+
