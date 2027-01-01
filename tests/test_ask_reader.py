@@ -253,3 +253,26 @@ def test_a_secret_page_shows_no_text(tmp_path):
 def test_no_host_block_after_the_reader_decided(built, tmp_path, fake_server):
     out = _route(built, tmp_path, fake_server, "1")
     assert "recall_judge:" in out and "host_judge:" not in out
+
+
+def test_host_block_disables_slow_cpu_rerank(tmp_path, monkeypatch):
+    """`ask_reader.host_block()` must disable optional CPU reranker so fallback passages never stall 5-10s."""
+    import ask_reader
+    import recall_index as ri
+    import rerank
+
+    v = tmp_path / "v"
+    v.mkdir()
+    (v / "rule.md").write_text("---\ntitle: Deploy Rule\nstatus: active\n---\nAlways run tests before deploy.\n", encoding="utf-8")
+    monkeypatch.setenv("KROUTER_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("KROUTER_SEMANTIC", "0")
+    seen_off: list[bool] = []
+    orig_recall = ri.recall
+
+    def spy_recall(*args, **kwargs):
+        seen_off.append(bool(rerank._LIMITS.get("off")))
+        return orig_recall(*args, **kwargs)
+
+    monkeypatch.setattr(ri, "recall", spy_recall)
+    lines = ask_reader.host_block(v, "deploy tests")
+    assert lines and seen_off == [True]

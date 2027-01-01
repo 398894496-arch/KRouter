@@ -319,3 +319,26 @@ def test_paraphrase_probe_lexical_baseline_runs_offline(tmp_path, monkeypatch):
     assert res["total"] == len(mod.QUERIES) == 24
     assert 0 <= res["top1_open"] <= res["top5_open"] <= res["total"]
     assert set(res["by_lang"]) == {"en", "zh", "cross"}
+
+
+def test_semantic_skips_automation_log_and_prioritizes_small_rules(tmp_path, fake):
+    """Generated automation logs (`type: automation-log` / `status: generated`, like 237 KB `记忆变更记录.md`)
+    must not consume embedding budget or starve newly written small rule/correction pages."""
+    v = tmp_path / "vault"
+    (v / "90 系统文件/自动化").mkdir(parents=True)
+    (v / "02 经验与方法").mkdir(parents=True)
+    rule = v / "02 经验与方法/新发布门禁.md"
+    rule.write_text("---\ntitle: 新发布门禁\nstatus: active\n---\n每次发布前必须先更新本机并在本机跑测零bug再发。\n", encoding="utf-8")
+    auto_log = v / "90 系统文件/自动化/记忆变更记录.md"
+    auto_log.write_text(
+        "---\ntitle: 记忆变更记录\ntype: automation-log\nstatus: generated\n---\n" + ("- log entry\n" * 3000),
+        encoding="utf-8",
+    )
+    assert semantic.page_passages(v, "90 系统文件/自动化/记忆变更记录.md") is None
+    assert semantic.page_passages(v, "02 经验与方法/新发布门禁.md") is not None
+    con = indexed(v)
+    try:
+        res = semantic.sync(v, con, ri.cache_path(v), budget=5.0)
+        assert res["embedded"] >= 1
+    finally:
+        con.close()

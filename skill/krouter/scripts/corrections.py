@@ -194,9 +194,50 @@ def _meta(text: str) -> dict[str, str]:
     return out
 
 
-def _small(text: str) -> bool:
-    body = text.split("\n---", 1)[-1] if text.startswith("---") else text
-    return len([ln for ln in body.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]) <= SMALL_PAGE
+_LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)")
+
+
+def _small(text: str, line_no: int = -1) -> bool:
+    """Whether `text` is a single-decision small page that can be superseded as a whole.
+
+    Generated correction pages (`type: correction`) always represent one decision.
+    Multi-rule ledger pages (e.g. several long bullet rules under one heading, where the non-matching
+    items still carry substantial independent rules) must stay `active` and use inline annotation
+    (`mode="line"`) instead of being superseded wholesale.
+    """
+    meta = _meta(text)
+    if meta.get("type", "").strip().lower() == "correction":
+        return True
+    raw_lines = text.replace("\r\n", "\n").splitlines()
+    body_start = 0
+    if text.replace("\r\n", "\n").startswith("---\n") and "\n---" in text.replace("\r\n", "\n")[4:]:
+        end_idx = text.replace("\r\n", "\n").index("\n---", 4)
+        body_start = text.replace("\r\n", "\n")[:end_idx + 4].count("\n")
+    body_lines = [
+        (idx, ln)
+        for idx, ln in enumerate(raw_lines)
+        if idx >= body_start and ln.strip() and not ln.lstrip().startswith("#")
+    ]
+    if len(body_lines) > SMALL_PAGE:
+        return False
+    # Protect multi-rule ledgers: 2+ distinct list items whose other items carry >= 120 chars of content
+    list_items = [(idx, ln) for idx, ln in body_lines if _LIST_ITEM_RE.match(ln)]
+    if len(list_items) >= 2:
+        if line_no >= 0:
+            other_chars = sum(len(ln.strip()) for idx, ln in list_items if idx != line_no)
+        else:
+            lens = sorted((len(ln.strip()) for _, ln in list_items), reverse=True)
+            other_chars = sum(lens[1:])
+        if other_chars >= 120:
+            return False
+    # Protect multi-section pages with substantial body (>= 2 subheadings & >= 200 non-heading chars)
+    subheadings = sum(
+        1 for idx, ln in enumerate(raw_lines)
+        if idx >= body_start and re.match(r"^\s*#{2,6}\s+\S", ln)
+    )
+    if subheadings >= 2 and sum(len(ln.strip()) for _, ln in body_lines) >= 200:
+        return False
+    return True
 
 
 def _rel(vault: Path, p: Path) -> str:
@@ -392,7 +433,7 @@ def apply_now(vault: Path, new: str, old: str = "", page: str = "", source: str 
         mode = "page"  # 命名的页本来就作废了；它的 superseded_by 链不改，新页接在链尾
     elif target is not None:
         text = target.read_text(encoding="utf-8")
-        if _small(text):
+        if _small(text, line_no):
             text = _frontmatter_set(text, {"status": "superseded", **stamp, **_unfind(_meta(text))})
             mode = "page"
         else:
@@ -412,8 +453,17 @@ def apply_now(vault: Path, new: str, old: str = "", page: str = "", source: str 
                  "会话内由 agent 落实，没人核对过\n") if zh else \
                 (f"- {day} was {old or '(not said)'}{(' (' + link_old + ')') if link_old else ''} → now {new} ({link_new}); "
                  "made to hold in session by the agent, not checked by anyone\n")
+        need_nl = False
+        try:
+            with log.open("rb") as rfh:
+                rfh.seek(0, 2)
+                if rfh.tell() > 0:
+                    rfh.seek(-1, 2)
+                    need_nl = rfh.read(1) != b"\n"
+        except OSError:
+            need_nl = False
         with log.open("a", encoding="utf-8") as fh:
-            fh.write(("\n" if not log.read_text(encoding="utf-8").endswith("\n") else "") + entry)
+            fh.write(("\n" if need_nl else "") + entry)
         touched.append(log)
     settled = []
     folder = zones.path(vault, NOTES)

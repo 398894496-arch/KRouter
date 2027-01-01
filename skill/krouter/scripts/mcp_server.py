@@ -433,6 +433,19 @@ def _start_worker(vault: str) -> "Worker":
             w.close()
 
 
+def _worker_python() -> str:
+    """Prefer the extras venv Python (which holds `fastembed` when installed) for child lookup workers."""
+    try:
+        import krouter_home
+
+        py = krouter_home.extras_python()
+        if py is not None:
+            return str(py)
+    except Exception:  # noqa: BLE001
+        pass
+    return sys.executable
+
+
 class Worker:
     """One resident `route_worker.py` for one vault. A reader thread hands its reply lines over, so a lookup that
     hangs times out (and the process is killed) instead of holding a server thread forever."""
@@ -444,7 +457,7 @@ class Worker:
     def __init__(self, vault: str) -> None:
         env = {**os.environ, "OBSIDIAN_VAULT": vault, "KROUTER_REFRESH_EVERY": str(REFRESH_EVERY),
                "PYTHONIOENCODING": "utf-8"}
-        self.proc = subprocess.Popen([sys.executable, str(HERE / "route_worker.py")], stdin=subprocess.PIPE,
+        self.proc = subprocess.Popen([_worker_python(), str(HERE / "route_worker.py")], stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, text=True,
                                      encoding="utf-8", bufsize=1)
         self.replies: queue.Queue = queue.Queue()
@@ -574,7 +587,7 @@ def _route(name: str, query: str, extra_env: dict | None) -> tuple[str, bool]:
             return (text, False)
     env = {**os.environ, "OBSIDIAN_VAULT": vault, **(extra_env or {})}
     try:
-        proc = subprocess.run([sys.executable, str(HERE / "route_knowledge.py"), name, query], env=env,
+        proc = subprocess.run([_worker_python(), str(HERE / "route_knowledge.py"), name, query], env=env,
                               capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
         return ("KRouter timed out after 120 s.", True)
@@ -783,8 +796,17 @@ def _note(vault: Path, raw: str, text: str, kind: str, client: str, who: str) ->
                         "不对就按那里的命令撤销。\n\n", encoding="utf-8")
     src = f"{who}（MCP，{client or '未知客户端'}）" if who else f"MCP（{client or '未知客户端'}）"
     line = f"- （{now.strftime('%H:%M')}）[{KINDS[kind]}] {redact(text)} — 来自 {src}"
+    need_nl = False
+    try:
+        with page.open("rb") as rfh:
+            rfh.seek(0, 2)
+            if rfh.tell() > 0:
+                rfh.seek(-1, 2)
+                need_nl = rfh.read(1) != b"\n"
+    except OSError:
+        need_nl = False
     with page.open("a", encoding="utf-8") as fh:
-        fh.write(line + "\n")
+        fh.write(("\n" if need_nl else "") + line + "\n")
     rid = team.unique_run(vault, now)
     undo = f"python3 {HERE / 'import_sessions.py'} --vault '{vault}' --undo {rid}"
     ledger = capture_ledger.append(vault, f"## {now.strftime('%Y-%m-%d %H:%M')} · run {rid}\n\n"
@@ -870,7 +892,13 @@ def handle(msg: dict) -> dict | None:
     method, mid = msg.get("method"), msg.get("id")
     if mid is None:  # notification
         return None
-    params = msg.get("params") or {}
+    raw_params = msg.get("params")
+    if raw_params is None:
+        params = {}
+    elif isinstance(raw_params, dict):
+        params = raw_params
+    else:
+        return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": "invalid params: expected object"}}
     if method == "initialize":
         global CLIENT
         info = params.get("clientInfo") if isinstance(params.get("clientInfo"), dict) else {}
@@ -896,7 +924,14 @@ def handle(msg: dict) -> dict | None:
     elif method == "tools/list":
         result = {"tools": tools()}
     elif method == "tools/call":
-        result = call(str(params.get("name") or ""), params.get("arguments") or {})
+        raw_args = params.get("arguments")
+        if raw_args is None:
+            call_args = {}
+        elif isinstance(raw_args, dict):
+            call_args = raw_args
+        else:
+            return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": "invalid arguments: expected object"}}
+        result = call(str(params.get("name") or ""), call_args)
     else:
         return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"method not found: {method}"}}
     return {"jsonrpc": "2.0", "id": mid, "result": result}
@@ -912,7 +947,15 @@ def serve_stdio() -> int:
         except ValueError:
             reply = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}
         else:
-            reply = handle(msg) if isinstance(msg, dict) else None
+            try:
+                reply = handle(msg) if isinstance(msg, dict) else None
+            except Exception as exc:  # noqa: BLE001  单条畸形或异常请求绝不打挂整个 MCP 服务进程
+                mid = msg.get("id") if isinstance(msg, dict) else None
+                reply = (
+                    {"jsonrpc": "2.0", "id": mid, "error": {"code": -32603, "message": f"internal error: {type(exc).__name__}"}}
+                    if mid is not None
+                    else None
+                )
         if reply is not None:
             sys.stdout.write(json.dumps(reply, ensure_ascii=False) + "\n")
             sys.stdout.flush()

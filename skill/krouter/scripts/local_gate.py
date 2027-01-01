@@ -935,13 +935,13 @@ def parse_gate_2b_verify(text: str) -> bool | None:
 
 
 def _gate_2b_verify_enabled() -> bool:
+    """Whether to run the optional second-pass 140-token fact-existence verifier after Step-1 Listwise.
+
+    Opt-in (`KROUTER_GATE_2B_VERIFY=1`) by default so normal lookups preserve Step-1's ~446 ms p50 latency
+    and registered `heldout3` / `paraphrase_probe` / `entity_isolation` accuracy without 3-5x latency regression.
+    """
     raw = os.environ.get("KROUTER_GATE_2B_VERIFY", "").strip().lower()
-    if raw in ("1", "true", "on", "yes"):
-        return True
-    if raw in ("0", "false", "off", "no"):
-        return False
-    # Keep CPU compact profile fast by default unless explicitly opted in
-    return os.environ.get("KROUTER_GATE_2B_PROFILE", "").strip().lower() != "cpu"
+    return raw in ("1", "true", "on", "yes")
 
 
 def _passage_date_ym(passage: str) -> tuple[int, int] | None:

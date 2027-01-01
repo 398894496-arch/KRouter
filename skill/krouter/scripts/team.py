@@ -214,17 +214,65 @@ def _last(vault: Path) -> dict:
     return {}
 
 
+def _last_run_file(vault: Path) -> Path:
+    key = str(Path(vault).expanduser().resolve())
+    return _state_dir() / "locks" / (hashlib.sha256(key.encode()).hexdigest()[:16] + ".last_run")
+
+
+def _parse_run_seq(rid: str, base: str) -> int:
+    if rid == base:
+        return 1
+    if rid.startswith(base + "-"):
+        tail = rid.rsplit("-", 1)[1]
+        if tail.isdigit():
+            return int(tail)
+    return 0
+
+
 def unique_run(vault: Path, now: datetime) -> str:
     """A run id (`capture_ledger.run_id`) no earlier write of this vault used: two writes in one second get `-2`, `-3`
-    (the undo command finds a run by its id). Call while holding `writing(vault)`."""
+    (the undo command finds a run by its id). Call while holding `writing(vault)`.
+
+    Works identically in both HTTP (team journal) and personal stdio MCP modes by checking the team journal,
+    the per-vault state file under `locks/`, and the tail of `记忆变更记录.md` as fallback.
+    """
     import capture_ledger
+    import zones
 
     base = capture_ledger.run_id(now)
-    last = str(_last(vault).get("run") or "")
-    if last == base or last.startswith(base + "-"):
-        n = int(last.rsplit("-", 1)[1]) + 1 if last.startswith(base + "-") else 2
-        return f"{base}-{n}"
-    return base
+    candidates: list[str] = []
+    j_last = str(_last(vault).get("run") or "")
+    if j_last:
+        candidates.append(j_last)
+    rf = _last_run_file(vault)
+    try:
+        s_last = rf.read_text(encoding="utf-8").strip()
+        if s_last:
+            candidates.append(s_last)
+    except OSError:
+        pass
+    # Fallback: scan tail of the change ledger in case state dir was cleared or unavailable
+    try:
+        lp = zones.path(vault, capture_ledger.LEDGER)
+        with lp.open("rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            sz = fh.tell()
+            fh.seek(max(0, sz - 8192))
+            tail_txt = fh.read().decode("utf-8", errors="replace")
+        for m in re.finditer(r"· run ([0-9]{8}T[0-9]{6}(?:-\d+)?)", tail_txt):
+            candidates.append(m.group(1))
+    except OSError:
+        pass
+    max_seq = max((_parse_run_seq(c, base) for c in candidates), default=0)
+    rid = base if max_seq == 0 else f"{base}-{max_seq + 1}"
+    try:
+        rf.parent.mkdir(parents=True, exist_ok=True)
+        tmp = rf.with_name(f".{rf.name}.{os.getpid()}.tmp")
+        tmp.write_text(rid + "\n", encoding="utf-8")
+        os.replace(tmp, rf)
+    except OSError:
+        pass
+    return rid
 
 
 def record(vault: Path, entry: dict) -> tuple[dict, Path]:

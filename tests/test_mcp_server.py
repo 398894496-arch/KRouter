@@ -118,3 +118,66 @@ def test_http_server_is_read_only_unless_asked(tmp_path):
         assert res["isError"] is True and "unknown tool" in res["content"][0]["text"]
     finally:
         m.WRITE = saved
+
+
+def test_malformed_jsonrpc_params_and_arguments_return_error_without_crash():
+    """Non-object `params` or `arguments` must return standard JSON-RPC -32602 instead of crashing stdio server."""
+    sys.path.insert(0, str(SCRIPTS))
+    import mcp_server as m
+
+    for msg in (
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": "bad"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "krouter_ask", "arguments": "bad"}},
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "krouter_ask", "arguments": ["bad"]}},
+        {"jsonrpc": "2.0", "id": 4, "method": "initialize", "params": ["bad"]},
+    ):
+        reply = m.handle(msg)
+        assert reply is not None and reply["id"] == msg["id"]
+        assert reply["error"]["code"] == -32602
+
+
+def test_note_inserts_newline_when_existing_page_lacks_trailing_newline(tmp_path, monkeypatch):
+    """Appending via `krouter_note` onto a user-edited file lacking trailing newline must not glue onto last line."""
+    from datetime import date
+
+    sys.path.insert(0, str(SCRIPTS))
+    import mcp_server as m
+
+    vault = tmp_path / "vault"
+    notes = vault / "05 时间日志/会话摘录"
+    notes.mkdir(parents=True)
+    today_page = notes / f"{date.today().isoformat()}｜agent 记下.md"
+    today_page.write_text("# 手动编辑\n\n- 旧记录末尾忘了敲回车", encoding="utf-8")
+    monkeypatch.setenv("OBSIDIAN_VAULT", str(vault))
+    monkeypatch.setenv("KROUTER_STATE_DIR", str(tmp_path / "state"))
+    saved_w = m.WRITE
+    try:
+        m.WRITE = True
+        msg, err = m.note({"text": "新笔记必须另起一行", "kind": "note"})
+        assert not err, msg
+        lines = today_page.read_text(encoding="utf-8").splitlines()
+        assert lines[-2] == "- 旧记录末尾忘了敲回车"
+        assert "新笔记必须另起一行" in lines[-1] and lines[-1].startswith("- （")
+    finally:
+        m.WRITE = saved_w
+
+
+def test_worker_python_prefers_extras_venv_and_claude_plugin_uses_shell_wrapper(tmp_path, monkeypatch):
+    """MCP worker lookup prefers `KROUTER_EXTRAS_VENV` when installed, and `.claude-plugin/plugin.json`
+    uses `sh` + `mcp_server` wrapper instead of hardcoding `python3` (#103)."""
+    sys.path.insert(0, str(SCRIPTS))
+    import mcp_server as m
+
+    fake_venv = tmp_path / "venv"
+    fake_py = fake_venv / "bin" / "python"
+    fake_py.parent.mkdir(parents=True)
+    fake_py.write_text("#!/bin/sh\n", encoding="utf-8")
+    monkeypatch.setenv("KROUTER_EXTRAS_VENV", str(fake_venv))
+    monkeypatch.delenv("KROUTER_NO_EXTRAS", raising=False)
+    assert Path(m._worker_python()) == fake_py
+
+    plugin = json.loads((SCRIPTS.parents[2] / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+    krouter_srv = plugin["mcpServers"]["krouter"]
+    assert krouter_srv["command"] == "sh"
+    assert krouter_srv["args"][0].endswith("/skill/krouter/scripts/mcp_server")
+    assert (SCRIPTS / "mcp_server").is_file()

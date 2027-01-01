@@ -152,6 +152,8 @@ def page_passages(vault: Path, rel: str) -> list[str] | None:
     meta, body = ri.split_frontmatter(text)
     if krouter_redact.is_secret_page(zones.canon(vault, rel), meta):
         return None
+    if str(meta.get("type") or "").strip().lower() == "automation-log" or str(meta.get("status") or "").strip().lower() == "generated":
+        return None
     title = str(meta.get("title") or Path(rel).stem)
     return [title] + chunks(body)
 
@@ -173,13 +175,18 @@ def sync(vault: Path, recall_con: sqlite3.Connection, recall_db: Path, budget: f
             con.execute("DELETE FROM pages WHERE rel = ?", (r,))
             con.execute("DELETE FROM partial WHERE rel = ?", (r,))
             con.execute("DELETE FROM vec WHERE rel = ?", (r,))
-        todo = sorted((r for r in want if have.get(r) != want[r]), key=lambda r: -want[r][0])  # 新改的先算
+        # Prioritize normal/small newly-changed notes before huge (>32 KB) or automation-log pages so
+        # freshly written rules/corrections are never starved behind a large log file under `budget`.
+        todo = sorted(
+            (r for r in want if have.get(r) != want[r]),
+            key=lambda r: (1 if (want[r][1] > 32768 or "/自动化/" in f"/{r}") else 0, -want[r][0]),
+        )
         if budget is not None and budget <= 0:
             con.commit()
             return {"embedded": 0, "dropped": len(gone), "waiting": len(todo)}
         start = time.monotonic()
         over = lambda: budget is not None and time.monotonic() - start > budget  # noqa: E731
-        batch = 4 if budget is not None else 8  # 查询里小批，超时最多多花一批的时间
+        batch = 1 if budget is not None else 8  # 热查询里每次只算 1 段，严格守住时间预算不卡顿；离线 build 保持 batch=8 吞吐
         done = 0
         touched = bool(gone)
         for r in todo:
@@ -232,7 +239,7 @@ def _matrix(recall_db: Path):
     got = _STATE.get("matrix")
     if got and got[0] == key:
         return got[1], got[2]
-    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=60)
     try:
         rows = con.execute("SELECT rel, b FROM vec").fetchall()
     finally:
@@ -269,13 +276,24 @@ def search(vault: Path, query: str, recall_con: sqlite3.Connection, recall_db: P
             sync_every = float(os.environ.get("KROUTER_SEMANTIC_SYNC_INTERVAL") or 60.0)
         except ValueError:
             sync_every = 60.0
-        now = time.monotonic()
+        now_wall = time.time()
         sync_key = str(recall_db)
+        ts_file = store_path(recall_db).with_suffix(".sync_ts")
         last_sync = _STATE.get("last_sync", {}).get(sync_key, 0.0)
-        need_sync = (m is None) or (b is None) or (sync_every <= 0) or (now - last_sync >= sync_every)
+        if last_sync <= 0.0:
+            try:
+                last_sync = float(ts_file.read_text(encoding="utf-8").strip())
+            except (OSError, ValueError):
+                last_sync = 0.0
+        need_sync = (m is None) or (b is None) or (sync_every <= 0) or (now_wall - last_sync >= sync_every)
         if need_sync and (b is None or b > 0):
             sync(vault, recall_con, recall_db, b)
-            _STATE.setdefault("last_sync", {})[sync_key] = time.monotonic()
+            done_wall = time.time()
+            _STATE.setdefault("last_sync", {})[sync_key] = done_wall
+            try:
+                ts_file.write_text(f"{done_wall:.3f}\n", encoding="utf-8")
+            except OSError:
+                pass
             rels, m = _matrix(recall_db)
         if m is None:
             return None

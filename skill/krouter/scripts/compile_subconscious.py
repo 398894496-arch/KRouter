@@ -332,7 +332,7 @@ def index_pages(vault: Path, skip: set[str], today: date | None = None) -> list[
         return []
     today = today or date.today()
     try:
-        con = sqlite3.connect(f"file:{ri.cache_path(vault)}?mode=ro", uri=True)
+        con = sqlite3.connect(f"file:{ri.cache_path(vault)}?mode=ro", uri=True, timeout=60)
         try:
             # 只读 `files` 这张小表，层从路径算：扫 `docs` 会把每一页的正文都从盘上读一遍（会话开始时是冷的）
             rows = [(rel, ri.tier_of(zones.canon(vault, rel), ""), mtime_ns) for rel, mtime_ns in

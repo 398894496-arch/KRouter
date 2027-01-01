@@ -696,3 +696,17 @@ def test_pre_action_before_queries_do_not_expose_superseded_rules(tmp_path, monk
     assert "[historical]" not in cands_block
     assert "[superseded]" not in cands_block
 
+
+def test_step2_verifier_is_opt_in_by_default(monkeypatch):
+    """Step-2 140-token verifier must be opt-in (`KROUTER_GATE_2B_VERIFY=1`) so default lookups preserve
+    Step-1's ~446 ms latency and registered heldout3/paraphrase_probe/entity_isolation baselines."""
+    import local_gate as lg
+
+    monkeypatch.delenv("KROUTER_GATE_2B_VERIFY", raising=False)
+    monkeypatch.delenv("KROUTER_GATE_2B_PROFILE", raising=False)
+    assert lg._gate_2b_verify_enabled() is False
+    monkeypatch.setenv("KROUTER_GATE_2B_VERIFY", "1")
+    assert lg._gate_2b_verify_enabled() is True
+    monkeypatch.setenv("KROUTER_GATE_2B_VERIFY", "0")
+    assert lg._gate_2b_verify_enabled() is False
+

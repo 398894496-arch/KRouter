@@ -38,7 +38,7 @@ done
 # 发布包里要有一行安装真正会跑的东西
 LIST=$(python3 -c 'import sys, tarfile; print("\n".join(tarfile.open(sys.argv[1]).getnames()))' "dsh-krouter-$VER.tgz")  # bsdtar 会转义中文名
 for need in package/scripts/bootstrap.py package/scripts/install.sh package/scripts/uninstall.sh package/scripts/krouter package/scripts/krouter_run.py \
-            package/skill/krouter/scripts/route_knowledge.sh package/skill/krouter/scripts/mcp_server.py \
+            package/skill/krouter/scripts/route_knowledge.sh package/skill/krouter/scripts/mcp_server package/skill/krouter/scripts/mcp_server.py \
             package/skill/krouter/scripts/pyfind.sh package/skill/krouter/scripts/session_hook \
             package/skill/krouter/scripts/zones_en.psv package/sdk/krouter/cli.py package/sdk/krouter/doctor.py \
             package/skill/krouter/scripts/associate.py package/skill/krouter/scripts/cocite.py \
@@ -49,10 +49,12 @@ for need in package/scripts/bootstrap.py package/scripts/install.sh package/scri
             package/skill/krouter/scripts/learn_mentions.py package/skill/krouter/scripts/session_hook.py \
             package/skill/krouter/scripts/semantic.py package/skill/krouter/scripts/rerank.py \
             package/skill/krouter/scripts/decision_gate.py package/skill/krouter/scripts/local_gate.py \
+            package/skill/krouter/scripts/krouter_redact.py package/skill/krouter/scripts/multihop.py \
+            package/skill/krouter/scripts/consolidate_topics.py \
             package/sdk/krouter/integrations/langgraph.py \
             package/sdk/krouter/why.py package/sdk/krouter/view.py package/sdk/krouter/viewdata.py package/sdk/krouter/sample.py \
             package/sdk/krouter/view_ui/index.html package/sdk/krouter/view_ui/app.js package/sdk/krouter/view_ui/app.css \
-            package/.claude-plugin/marketplace.json package/.claude-plugin/plugin.json package/hooks/hooks.json \
+            package/.claude-plugin/marketplace.json package/.claude-plugin/plugin.json package/.codex-plugin/plugin.json package/hooks/hooks.json \
             package/scripts/build_mcpb.py package/extras/claude-desktop/manifest.json \
             package/template/Agent第二大脑.md package/template-zh/Agent第二大脑.md; do
   printf '%s\n' "$LIST" | grep -qx "$need" || { printf '%s\n' "FAIL the package has no $need" >&2; fail=1; }

@@ -115,9 +115,12 @@ def main(argv: list[str] | None = None) -> int:
         return local_gate.main(rest)
     else:
         sys.path.insert(0, str(router_dir()))
+        import krouter_home
         import mcp_server
 
-        return mcp_server.main((["--vault", args.vault] if args.vault else []) + args.rest)
+        mcp_argv = (["--vault", args.vault] if args.vault else []) + args.rest
+        krouter_home.reexec_with_extras(str(router_dir() / "mcp_server.py"), mcp_argv)
+        return mcp_server.main(mcp_argv)
     return 0
 
 

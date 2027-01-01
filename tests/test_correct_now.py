@@ -145,3 +145,34 @@ def test_distilled_change_of_mind_supersedes_the_page_it_replaced(tmp_path):
     assert any("aaaa0001" in h and "status=superseded" in h and "tier=dead" in h for h in hits)  # 回执里写明已被取代
     assert any("bbbb0002" in h for h in hits)
     # 新旧两页都还在时谁排第一，是 recall_index 的事（另一个会话在做「新页在前」的兜底），这里不断言顺序
+
+
+def test_multi_rule_ledger_page_uses_inline_annotation_not_whole_page_supersede(tmp_path):
+    """A compact multi-rule ledger (<= 12 lines total, each line a distinct long rule) must stay `active`
+    and receive an inline `⚠ 已改` annotation instead of superseding the entire page and hiding sibling rules."""
+    import corrections
+
+    vault = tmp_path / "vault"
+    shutil.copytree(REPO / "template-zh", vault)
+    ledger = vault / "90 系统文件/规则台账.md"
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    ledger.write_text(
+        "---\ntitle: 规则台账\ntype: constraint\nstatus: active\n---\n\n# 规则台账\n\n"
+        "- **R001（思维链规则）**：所有内部推理思维链、工具摘要、代码注释及回复默认一律使用简体中文，技术名词保留英文原词不翻译。\n"
+        "- **R002（转写分层规则）**：日常录音转写直接用原生多模态读取，视频包装毫秒级对齐走 Groq whisper-large-v3，严禁回退本机慢速模型。\n"
+        "- **R003（推送门禁）**：每次往代码仓库推送前必须跑完 5 条硬门禁检查并逐行自审 diff。\n",
+        encoding="utf-8",
+    )
+    res = corrections.apply_now(
+        vault,
+        new="每次发布前必须先更新本机并在本机跑完测试零 bug 再发（升级为 6 条硬门禁）。",
+        old="每次往代码仓库推送前必须跑完 5 条硬门禁检查并逐行自审 diff。",
+        page="90 系统文件/规则台账.md",
+        source="test",
+    )
+    assert "error" not in res
+    assert res["mode"] == "line", f"multi-rule ledger must not be superseded wholesale: {res}"
+    after = ledger.read_text(encoding="utf-8")
+    assert "status: active" in after and "status: superseded" not in after
+    assert "⚠ 已改" in after
+    assert "R001" in after and "R002" in after

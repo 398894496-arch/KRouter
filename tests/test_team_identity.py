@@ -242,6 +242,26 @@ def test_unique_run_ids_within_one_second(tmp_path):
     assert runs == ["20261110T090000", "20261110T090000-2", "20261110T090000-3"]
 
 
+def test_unique_run_ids_in_personal_stdio_mode_without_team_journal(tmp_path, monkeypatch):
+    """In personal stdio MCP mode (no 团队变更.jsonl written), concurrent writes within the same second
+    must still receive strictly unique run IDs via the per-vault state file / ledger fallback."""
+    from datetime import datetime
+
+    monkeypatch.setenv("KROUTER_STATE_DIR", str(tmp_path / "state"))
+    vault = tmp_path / "v_stdio"
+    vault.mkdir()
+    now = datetime(2027, 1, 1, 1, 2, 3)
+    runs = [team.unique_run(vault, now) for _ in range(5)]
+    assert runs == [
+        "20270101T010203",
+        "20270101T010203-2",
+        "20270101T010203-3",
+        "20270101T010203-4",
+        "20270101T010203-5",
+    ]
+    assert not team.journal_path(vault).exists()
+
+
 def test_a_long_chain_of_corrections_still_converges(tmp_path):
     # 30 分钟压测里第 101 条纠正起两条并存：取代链走到 100 步就放弃了。现在走到底，而且一次纠正只走一遍
     vault = tmp_path / "v"

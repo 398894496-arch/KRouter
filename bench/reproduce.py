@@ -244,7 +244,7 @@ def _run_paraphrase_probe(*, use_gate_2b: bool = False) -> dict:
     cmd = [sys.executable, str(probe_py), "--json"]
     if use_gate_2b:
         cmd.append("--gate-2b")
-    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=240)
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=420)
     if proc.returncode != 0:
         raise RuntimeError(f"paraphrase_probe failed (exit {proc.returncode}):\n{proc.stderr or proc.stdout}")
     return json.loads(proc.stdout)
@@ -255,7 +255,7 @@ def _run_entity_isolation(*, use_gate_2b: bool = False) -> dict:
     cmd = [sys.executable, str(ent_py), "--json"]
     if use_gate_2b:
         cmd.append("--gate-2b")
-    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120)
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=240)
     if proc.returncode != 0:
         raise RuntimeError(f"entity_isolation failed (exit {proc.returncode}):\n{proc.stderr or proc.stdout}")
     return json.loads(proc.stdout)

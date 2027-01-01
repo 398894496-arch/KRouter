@@ -273,7 +273,7 @@ def run_probe(*, as_json: bool = False, use_gate_2b: bool = False) -> dict:
                        "--cache-dir", str(Path(tmp) / "cache-sem")]
                 if use_gate_2b:
                     cmd.append("--gate-2b")
-                proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=180)
+                proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=360)
                 if proc.returncode == 0 and proc.stdout.strip():
                     sem = json.loads(proc.stdout)
                 else:

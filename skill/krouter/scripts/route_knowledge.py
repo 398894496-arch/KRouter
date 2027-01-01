@@ -300,7 +300,7 @@ def literal_candidates(needle: str, scope: Path, vault: Path) -> list[str] | Non
     if not inner or not db.is_file():
         return None
     try:
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=60)
         match = "{title triggers body} : (" + " AND ".join('"' + t.replace('"', "") + '"' for t in inner) + ")"
         rels = {r[0] for r in con.execute("SELECT rel FROM docs WHERE docs MATCH ?", (match,))}
         # frontmatter 不进全文索引：另存的原文里按子串找（和 rg -i 一样不分大小写）

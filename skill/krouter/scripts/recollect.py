@@ -601,7 +601,7 @@ def _titled(vault: Path, rel: str, terms: list[str]) -> bool:
     if not terms:
         return False
     try:
-        con = sqlite3.connect(f"file:{ri.cache_path(vault)}?mode=ro", uri=True)
+        con = sqlite3.connect(f"file:{ri.cache_path(vault)}?mode=ro", uri=True, timeout=60)
         try:
             row = con.execute("SELECT rid FROM files WHERE rel = ?", (rel,)).fetchone()
             if not row:
@@ -881,7 +881,7 @@ def _semantic_pages(vault: Path, said: str) -> list[str]:
         return []
     db = ri.cache_path(vault)
     try:
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=60)
     except sqlite3.Error:
         return []
     try:

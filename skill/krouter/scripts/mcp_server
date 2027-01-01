@@ -1,0 +1,9 @@
+#!/bin/sh
+# KRouter's Claude Code plugin MCP launcher (.claude-plugin/plugin.json runs `sh ".../mcp_server"`):
+# one command line for macOS, Linux, and Windows (Git Bash). pyfind.sh avoids the Windows Microsoft Store
+# `python3` app-execution alias (exit 9009, #103) and automatically enters KROUTER_EXTRAS_VENV when present.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 127
+. "$here/pyfind.sh"
+krouter_exec_python "$here/mcp_server.py" "$@"
+echo "KRouter: no working Python 3 found (tried python3, python, py -3). On Windows python3 is often the Microsoft Store alias; install Python from python.org (docs/INSTALL.md)." >&2
+exit 127

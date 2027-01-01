@@ -250,9 +250,11 @@ def host_block(vault: Path, query: str, scope: str = "") -> list[str]:
     if not host_on():
         return []
     import recall_index as ri
+    import rerank
 
     try:
-        hits = (ri.recall(vault, query, scope, limit=max(K * 2, 10), gate=False).get("hits") or [])
+        with rerank.limits(off=True):
+            hits = (ri.recall(vault, query, scope, limit=max(K * 2, 10), gate=False).get("hits") or [])
     except Exception:  # noqa: BLE001  召回不可用就不出这一段
         return []
     if not hits:
