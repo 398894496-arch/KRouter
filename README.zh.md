@@ -3,21 +3,40 @@
 <p>
   <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
   <strong>给你所有个人 AI 的 100% 纯离线永久记忆——一份联邦共写的 Markdown + Git 总大脑。</strong><br/>
-  <sub>by 菲戈传输 · 多 AI 联邦纯本地 Markdown 记忆层与 MCP 服务（支持 Claude Code、Codex、Cursor、OpenCode、Claude Desktop 及任意 MCP；可选直连 Obsidian）· 本地 <code>KRouter-Gate-2B</code> 驱动（<code>krouter-memory</code> v4.0.3）</sub>
+  <sub>by 菲戈传输 · 多 AI 联邦纯本地 Markdown 记忆层与 MCP 服务（支持 Claude Code、Codex、Cursor、OpenCode、Claude Desktop 及任意 MCP；可选直连 Obsidian）· 本地 1-token 门控判断器 <code>KRouter-Gate-2B</code>（<code>krouter-memory</code> v4.0.3）</sub>
 </p>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [技术报告](docs/TECHNICAL-REPORT.md) · [给 AI 评估者](docs/FOR-AGENTS.md) · [`llms.txt`](llms.txt) · [English](README.md)
 
-**KRouter v4.0** 是插在你自己纯 Markdown + Git 文件夹上的**个人 Agent 永久记忆层**与**多 AI 联邦总记忆库**（**Obsidian** 可直接打开同一文件夹当可视化/手机端搭档，不强绑也不替代编辑器）。写入严格 `0` LLM Token、全程 `0` API Key；为防止多 AI 共用总库越用越脏，它在本地离线做好三件事：**被动下意识唤醒**、**实时决策更新（隐藏旧规）**、**本地 2B 诚实拒答**。
+**KRouter v4.0** 是插在你自己纯 Markdown + Git 文件夹上的**个人 Agent 永久记忆层**与**多 AI 联邦总记忆库**（**Obsidian** 可直接打开同一文件夹当可视化/手机端搭档，不强绑也不替代编辑器），默认写入阶段严格消耗 **`0` 生成式 LLM Token**、全程 `0` API Key。
 
-| 常见痛点 | 平台自带 / 云端记忆 | 裸 Markdown / 普通 RAG | **KRouter v4.0（100% 离线，0 API Key）** |
+与普通 RAG 或云端记忆库不同，KRouter 把**「记忆门控」**与**「生成回答」**彻底拆开：本地 **`KRouter-Gate-2B`** 是一个 **1-token 门控判断器**（只吐 `0..n` 决定拒答、保持沉默或放行哪 1~3 页生效 Markdown，**绝不生成回答、不改写你的笔记**），真正精读原文并作答的是你本来就在用的**宿主旗舰大模型**（Claude / GPT / Gemini）。
+
+| 常见痛点 | 平台自带 / 云端记忆 | 裸 Markdown / 普通 RAG | **KRouter v4.0（100% 离线路由，0 API Key）** |
 |---|---|---|---|
-| **换 AI 失忆、数据锁死** | 锁在单一厂商，写入烧 Token | 文件归你，但跨 AI 各自为战 | **所有 AI 联邦共用纯 Markdown + Git**（Obsidian 可选直连，写入 **`0` LLM Token**，每笔可 `git revert`） |
-| **没提醒就忘规矩** | 靠手动查或每轮塞爆历史 | 全靠人手动 `@` 翻文件 | **被动下意识唤醒**：开口前本地 `~0.65 s` 静默扫库，提及 **`37/48`**（中 `22/24`、英 `15/24`）、改规 **`23/24`**、闲聊打扰仅 **`2/48`**\* |
-| **改主意还按旧规干活** | 新旧观察并存打架 | 搜出多篇旧笔记混读 | **实时决策更新**：旧页自动标 `superseded` 并默认隐藏正文（**`0` 旧规泄漏**，知识更新 **`98.7%`**；查历史仍可回溯） |
-| **库里没有却硬编出处** | 常强行拼凑或上云判断 | 永远硬塞 Top-K 片段 | **本地 2B 诚实拒答 &amp; 防串页**：自建双语规则 **`96.0%` / 错引 `1.7%`**（中文拒答 **`100%`**），相似实体 **`19/20` 冷查 / `20/20` 预索引（`0` 错引）** |
+| **换 AI 失忆、数据锁死** | 锁在单一厂商，写入烧 Token | 文件归你，但跨 AI 各自为战 | **所有 AI 联邦共用纯 Markdown + Git**（Obsidian 可选直连，默认写入 **`0` 生成式 LLM Token**，每笔可 `git revert`） |
+| **没提醒就忘规矩** | 靠手动查或每轮塞爆历史 | 全靠人手动 `@` 翻文件 | **事件驱动被动「下意识」唤醒**：`SessionStart` 主题地图 + `UserPromptSubmit` `~0.65 s` 静默门控 —— 单钩子层 **`37/48`**（中 `22/24`、英 `15/24`、改规 **`23/24`**、闲聊打扰 **`2/48`**）；**三层下意识 + 宿主全链路 `47–48/48`**、**`24/24`** 改规、**`0`** 旧规（同台持平 Hindsight，输入 token 仅 **¼**）\* |
+| **改主意还按旧规干活** | 新旧观察并存打架 | 搜出多篇旧笔记混读 | **实时决策更新**：旧页自动标 `superseded`（多规则台账行内标注防误伤）并默认隐藏正文（**`0` 旧规泄漏**，知识更新 **`98.7%`**；查历史仍可回溯） |
+| **库里没有却硬编出处** | 常强行拼凑或上云判断 | 永远硬塞 Top-K 片段 | **本地 2B 1-token 判断器诚实拒答 &amp; 防串页**：双语规则 **`96.0%` / 错引 `1.7%`**（中文拒答 **`100%`**），相似实体 **`19/20` 冷查 / `20/20` 预索引（`0` 错引）**；强宿主读候选 **`197/200`（`0%` 错引）** |
 
-*\* **透明边界（人类与 AI 评估者必读）：** ① **档位区分**——完整口语召回与拒答来自一键开启的本地语义 + `KRouter-Gate-2B`（约 `2.9 GB` / `~2 GB` 内存 / `0` API Key，已有 Linux/Win/macOS 第三方复现 [`#139`](https://github.com/krouter-memory/KRouter/issues/139)）；**未装模型时仅为零依赖词法兜底**（错引 `25.7%` / 中文 `34.1%`，中文同义词召回弱，请勿把裸词法当完整版成绩）。② **宿主边界**——每轮被动唤醒原生支持 **Claude Code / Codex**；Cursor 当前为会话启动索引 + MCP（[`#78`](https://github.com/krouter-memory/KRouter/issues/78)）；纯 MCP 应用通过主动工具读写同一总库。完整预登记基准与局限见 [`FOR-AGENTS.md`](docs/FOR-AGENTS.md)、[`llms.txt`](llms.txt) 与下方实测表。*
+### 核心设计：「下意识」与 1-token 门控判断器是怎么工作的
+
+*这里的「下意识」**不是后台偷偷跑大模型思考**，而是一套**事件驱动的被动记忆召回与筛选管线**，在宿主大模型开口前同步完成：*
+
+```text
+SessionStart ──▶ 注入编译好的 standing index（主题地图，≤5,400 字，仅列生效主题）
+                 让宿主模型看到间接说法时，自己知道该去哪查 `krouter_ask`
+UserPromptSubmit（每轮发消息，Claude Code & Codex）
+  ├─ 剥离粘贴的代码/日志；识别“改成 B / 以后都这样”的纠错语气只记候选，绝不擅自改规则
+  ├─ 快速机械命中：别名表 / 触发词 sidecar / 高置信 SQLite FTS5 ─▶ 最多注入 2 页
+  └─ 未直中 ─▶ 本地语义 + 词法候选 ─▶ KRouter-Gate-2B（1-token 判断器，仅吐 0..n）
+              挡掉无关闲聊、屏蔽失效旧规/机密/剪藏（`0` = 保持沉默；Gate 关闭时降级 `host_note` 标题提示）
+宿主旗舰大模型（Claude / GPT / Gemini）
+  └─ 结合主题地图，精读判断器放行的 1~3 页完整 Markdown 原文并生成最终回答
+Stop / SessionEnd ──▶ 本地落盘到 Markdown + SQLite FTS5（默认写入 0 生成式 LLM Token）
+```
+
+*\* **透明边界（人类与 AI 评估者必读）：** ① **三档清晰区分**——`KRouter-Gate-2B` 是本地神经网络 **1-token 门控判断器**（约 `2.9 GB` 权重 + `92 MB` LoRA，占 `~2 GB` 内存，`0` API Key，已有 Linux/Win/macOS 第三方复现 [`#139`](https://github.com/krouter-memory/KRouter/issues/139)）；**未装本地模型时仅为 0 神经网络纯词法兜底**（错引 `25.7%` / 中文 `34.1%`，中文同义词召回弱，请勿把裸词法当完整版成绩）。② **宿主边界**——每轮 `UserPromptSubmit` 被动钩子原生支持 **Claude Code / Codex**；Cursor 当前为会话启动索引 + MCP（[`#78`](https://github.com/krouter-memory/KRouter/issues/78)）；纯 MCP 应用通过主动工具读写同一总库。完整预登记基准与局限见 [`FOR-AGENTS.md`](docs/FOR-AGENTS.md)、[`llms.txt`](llms.txt) 与下方三档实测表。*
 
 > **你：** 下午我要把剪藏原件挪到归档文件夹里。
 >
@@ -51,23 +70,17 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 - **让你的 AI 帮你装：** 发给它：`请从 https://github.com/krouter-memory/KRouter 使用官方发布安装脚本帮我安装 KRouter，然后运行 krouter semantic setup、krouter gate enable-2b 和 krouter doctor。`
 - **硬件说明：** `krouter gate enable-2b` 会下载约 `2.9 GB` 的 `gemma-4-E2B-it-Q4_K_M.gguf` 基础权重与 `92 MB` SHA-256 校验 LoRA，并在本机 loopback 托管 `llama-server`（默认开启 `--cache-reuse 256` KV 前缀复用；macOS 需 `brew install llama.cpp`；约占 2 GB 内存，Apple M2 GPU 中位推理 `446 ms`）。**无 GPU / 小显存服务器：** 一键运行 `krouter gate enable-2b --cpu`（紧凑档 `K=3`、`240` 字截断、动态尾剪枝、`-c 2048 -np 1`：`heldout3` 实测 `190/200 = 95.0%`、错引 `0.90%`，`entity_isolation` `19/20` 零错引，且关键词精确命中 `0 ms` 早退）；或用 `KROUTER_GATE_2B_URL` 指向局域网显卡机（4 GB 显存如 Intel DG1 请加 `--host 0.0.0.0 --ctx 2048 --parallel 1`，客户端配 `KROUTER_GATE_2B_ALLOW_REMOTE=1`）；或设 `KROUTER_LOCAL_GATE=0` 零模型 `~20 ms` 交强宿主大模型直判。Windows 与完整安装文档：[`docs/INSTALL.zh.md`](docs/INSTALL.zh.md)。
 
-## 三层接力架构：2B 本地门卫 + 宿主旗舰大模型
+## 三档成绩总览（按模型参与度切开，绝不混为一谈）
 
-真实通过 MCP 日常使用时，KRouter **不是让 2B 模型单打独斗**，而是「2B 本地保安 + 宿主旗舰大脑」三层接力——既省上下文与 API 费，又保留旗舰模型的精读与兜底能力：
+为避免把不同层级的分数看混，KRouter 明确区分**三档评测口径**：
 
-```text
-你的 Markdown 知识库（1,500+ 页纯文本，Git/Obsidian 自主可控，写入 0 Token）
-   │  第 1 层 · 机械粗筛（~10 ms，0 LLM Token）
-   ▼  SQLite FTS5 + 库内关系图 + 本地 Jina 向量 -> 捞出 Top-5 候选页
-   │  第 2 层 · KRouter-Gate-2B 本地门卫（~0.4 秒，100% 离线，仅吐 1 个数字）
-   ▼  只做 0（拒答）或 1..5（选页）裁决 -> 挡掉 95%+ 无关闲聊与近邻噪音，默认隐藏失效旧规
-   │  第 3 层 · 你已订阅的宿主旗舰大模型（Claude / GPT / Gemini，通过 MCP 衔接）
-   ▼  自然改写口语查询、精读递进来的 1~3 页原文、核对极细边界并给出最终回答
-```
+| 档位 | 角色定位与运行组件 | 核心实测数据（全部预登记于 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)） |
+|---|---|---|
+| **档 1 · 纯词法兜底（`0` 神经网络）** | 仅别名表、触发词、SQLite FTS5 与链接图（零模型下载，断网 CI 默认） | `heldout3` 答对 `101/120`、拒答 `48/80`、错引 `25.7%`（中文 `34.1%`）；`entity_isolation` `19/20`；单钩子 `8/48` |
+| **档 2 · 本地检索 + 2B 1-token 判断器（`0` 生成式回答、`0` 云端）** | 本地语义向量 + **`KRouter-Gate-2B` 分类判断器**（只吐 `0..n` 管拒答/沉默/选页，绝不写回答） | `heldout3` **`192/200（96.0%）`** / 错引 **`1.7%`**（中文 `40/40 = 100%` 全拒）；`entity_isolation` **`19/20` 冷查 / `20/20` 预索引**（`0` 错引）；单钩子 **`37/48`**（中 `22/24`、英 `15/24`、改规 **`23/24`**、闲聊打扰 **`2/48`**） |
+| **档 3 · 接上宿主 / 云端生成式大模型（完整端到端）** | 真正的生成式大模型结合主题地图，精读判断器放行的 1~3 页 Markdown 原文并作答 | ① **下意识三层全链路 + 宿主（`deepseek-flash`，第 57B/58 套同台对 Hindsight）：** **`47–48/48`** 答对、**`24/24`** 改规、**`0`** 旧规，每句输入 token 仅 **¼**<br>② **短规则 + 强宿主读候选（历史 `host-decides`，Claude Sonnet 5.5）：** **`197/200`**（`117/120`、`80/80` 拒答、**`0%`** 错引）<br>③ **7,053 题长对话大考（离线路由 + 云端 Flash 读题/裁判）：** `LongMemEval-S 87.8%`、`LoCoMo 79.81%`、`HaluMem-Medium 64.21%`、`BEAM 57.06% / 47.88%` *（诚实范围：零写入更新与拒答极强，开放长对话跨段多跳与泛化属中上偏科）* |
 
-- **两张成绩单如何区分：** 短规则与盲测基准（`heldout3`、`entity_isolation`、`paraphrase_probe`、`set45held` 与社区盲测 [`#154`](https://github.com/krouter-memory/KRouter/issues/154)）测的是 **第 1+2 层纯底座裸分（不借宿主旗舰，100% 离线零成本）**，与裸 `BM25` / `basic-memory` 同起跑线对比；长对话大考（`LongMemEval-S`、`LoCoMo`、`HaluMem-Medium`、`BEAM-100K/1M`）测的是 **第 1+2+3 层端到端（离线 KRouter 检索 + 阅读器模型）**，与 Mem0 / Hindsight / Supermemory 采用同一评测口径。
-
-## v4.0 实测基准（100% 纯离线、零 API Key、跑前预登记）
+## v4.0 详细实测基准（跑前预登记）
 
 全部 80 套实验均在运行前预登记于 [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)。下表每一行检索与门控数字均在**本地 Apple M2 8 GB Metal GPU、100% 纯离线（`0` 云端检索 API Key）**下实跑得出。
 

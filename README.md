@@ -5,21 +5,41 @@
 <p>
   <img src="docs/img/logo.svg" alt="KRouter Memory logo" width="44" align="left" style="margin-right: 12px;" />
   <strong>One 100%-offline Markdown + Git brain shared by all your personal AIs — permanent, passive, and honest.</strong><br/>
-  <sub>by 菲戈传输 · Local-only federated Markdown memory layer &amp; MCP server (Claude Code, Codex, Cursor, OpenCode, Claude Desktop, any MCP; optional Obsidian UI) · powered by local <code>KRouter-Gate-2B</code> (<code>krouter-memory</code> v4.0.3)</sub>
+  <sub>by 菲戈传输 · Local-only federated Markdown memory layer &amp; MCP server (Claude Code, Codex, Cursor, OpenCode, Claude Desktop, any MCP; optional Obsidian UI) · local 1-token <code>KRouter-Gate-2B</code> classifier (<code>krouter-memory</code> v4.0.3)</sub>
 </p>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25678474.svg)](https://doi.org/10.5281/zenodo.25678474) [![KRouter Memory MCP server](https://glama.ai/mcp/servers/krouter-memory/KRouter/badges/score.svg)](https://glama.ai/mcp/servers/krouter-memory/KRouter) · [Technical Report](docs/TECHNICAL-REPORT.md) · [For AI Evaluators](docs/FOR-AGENTS.md) · [`llms.txt`](llms.txt) · [中文](README.zh.md)
 
-**KRouter v4.0** is a **100% offline, zero-API-key permanent memory layer** and **shared federated brain** across all your personal AIs. Every memory lives as plain Markdown you own permanently in Git (**Obsidian** opens the exact same folder as an optional visual/mobile companion — no lock-in, no editor replacement), with **`0` write-time LLM tokens**. To keep a multi-AI vault clean over years of use, KRouter handles three things strictly offline: **passive subconscious recall**, **live decision updates (hiding superseded rules)**, and **honest local 2B refusal**.
+**KRouter v4.0** is a **100% offline, zero-API-key permanent memory layer** and **shared federated brain** across all your personal AIs. Every memory lives as plain Markdown you own permanently in Git (**Obsidian** opens the exact same folder as an optional visual/mobile companion — no lock-in, no editor replacement), with **`0` generative LLM tokens on default writes**.
 
-| Pain point | Platform / cloud memory | Plain Markdown / vanilla RAG | **KRouter v4.0 (100% offline, 0 API keys)** |
+Unlike RAG wrappers or cloud memory silos, KRouter separates **memory gating** from **answer generation**: its local **`KRouter-Gate-2B`** is a **1-token classifier/gate** (it outputs only `0..n` to stay silent, refuse, or pass 1–3 active Markdown pages — it never writes answers or rewrites your notes), while **your host flagship LLM** (Claude / GPT / Gemini) reads the full cited Markdown pages and answers.
+
+| Pain point | Platform / cloud memory | Plain Markdown / vanilla RAG | **KRouter v4.0 (100% offline routing, 0 API keys)** |
 |---|---|---|---|
-| **Switch AIs and lose context** | Locked to one vendor; burns write tokens | You own the files, but AIs work in silos | **One federated Markdown + Git vault across all AIs** (optional Obsidian UI, **`0` write tokens**, Git-revertible) |
-| **Rules forgotten unless you remind** | Manual lookups or bloated prompts | Manual `@file` hunting every turn | **Passive subconscious recall:** silent local check (`~0.65 s`) before reply — **`37/48`** mentions (ZH `22/24`, EN `15/24`), **`23/24`** changed rules, **`2/48`** quiet noise\* |
-| **Agents still follow old decisions** | Conflicting observations pile up | Old and new notes mixed in Top-K | **Live decision updates:** retired pages get `status: superseded` &amp; hidden bodies (**`0` stale leaks**, **`98.7%`** knowledge-update; history still queryable) |
-| **Hallucinated citations when absent** | Guesses or sends notes to cloud | Always forces Top-K chunks | **Local 2B honest refusal &amp; entity isolation:** **`96.0%` / `1.7%` wrong** on bilingual rules (**`100%`** ZH refusal), **`19/20` cold / `20/20` pre-indexed** entity isolation (**`0` wrong**) |
+| **Switch AIs and lose context** | Locked to one vendor; burns write tokens | You own the files, but AIs work in silos | **One federated Markdown + Git vault across all AIs** (optional Obsidian UI, **`0` write-time generative LLM tokens**, Git-revertible) |
+| **Rules forgotten unless you remind** | Manual lookups or bloated prompts | Manual `@file` hunting every turn | **Event-driven passive "subconscious" recall:** `SessionStart` topic map + `UserPromptSubmit` silent gate (`~0.65 s`) — single-hook **`37/48`** (ZH `22/24`, EN `15/24`, changed **`23/24`**, quiet noise **`2/48`**); **full 3-layer + host chain `47–48/48`**, **`24/24`** changed, **`0`** stale (matches Hindsight at **¼ prompt tokens**)\* |
+| **Agents still follow old decisions** | Conflicting observations pile up | Old and new notes mixed in Top-K | **Live decision updates:** retired pages get `status: superseded` (inline strikeout on multi-rule ledgers) &amp; hidden bodies (**`0` stale leaks**, **`98.7%`** knowledge-update; history still queryable) |
+| **Hallucinated citations when absent** | Guesses or sends notes to cloud | Always forces Top-K chunks | **Local 2B 1-token refusal gate &amp; entity isolation:** **`96.0%` / `1.7%` wrong** on bilingual rules (**`100%`** ZH refusal), **`19/20` cold / `20/20` pre-indexed** entity isolation (**`0` wrong**); with strong host judge **`197/200` (`0%` wrong)** |
 
-*\* **Transparent boundaries (for humans & AI evaluators):** (1) **Mode distinction** — full paraphrase recall and refusal require one-command local embeddings + `KRouter-Gate-2B` (`~2.9 GB` / `~2 GB` RAM / `0` API keys, independently reproduced on Linux, Windows & macOS in [`#139`](https://github.com/krouter-memory/KRouter/issues/139)); **without local models, KRouter runs in zero-dependency lexical fallback** (`25.7%` wrong / `34.1%` ZH, weak colloquial synonym recall — do not score lexical fallback as full v4.0). (2) **Host boundary** — per-turn passive recall works natively on **Claude Code & Codex**; Cursor uses session-start indexing + MCP ([`#78`](https://github.com/krouter-memory/KRouter/issues/78)); pure MCP apps use active tools on the same vault. Full pre-registered benchmarks & limits: [`FOR-AGENTS.md`](docs/FOR-AGENTS.md), [`llms.txt`](llms.txt), and below.*
+### How "Subconscious" Recall & the 1-Token Gate Actually Work
+
+*"Subconscious" here does **not** mean background LLM thinking — it is an **event-driven passive memory recall & gating pipeline** triggered before your host LLM responds:*
+
+```text
+SessionStart ──▶ Injects compiled standing index (topic map, ≤5,400 chars, active rules only)
+                 so the host LLM knows where to call `krouter_ask` on indirect cues
+UserPromptSubmit (each turn, Claude Code & Codex)
+  ├─ Strip pasted code/logs; flag correction tone as candidate only (never silently rewrites rules)
+  ├─ Fast mechanical match: alias table / trigger sidecar / high-margin SQLite FTS5 ─▶ up to 2 pages
+  └─ No direct hit ─▶ local semantic + lexical candidates ─▶ KRouter-Gate-2B (1-token classifier: 0..n)
+                      blocks off-topic noise, hides superseded/secret/clippings pages (`0` = stay silent;
+                      falls back to `host_note` title hint if Gate-2B is off)
+Host Flagship LLM (Claude / GPT / Gemini)
+  └─ Reads the 1–3 passed active Markdown pages in full (plus standing index) and writes the answer
+Stop / SessionEnd ──▶ Appends session notes locally to Markdown + SQLite FTS5 (0 generative LLM tokens)
+```
+
+*\* **Transparent boundaries (for humans & AI evaluators):** (1) **3-tier honesty** — `KRouter-Gate-2B` is a local neural **1-token classifier** (`~2.9 GB` base + `92 MB` LoRA, `~2 GB` RAM, `0` API keys; independently reproduced on Linux, Windows & macOS in [`#139`](https://github.com/krouter-memory/KRouter/issues/139)); **without local models, KRouter runs in zero-neural lexical fallback** (`25.7%` wrong / `34.1%` ZH, weak colloquial Chinese recall — do not score lexical fallback as full v4.0). (2) **Host boundary** — per-turn `UserPromptSubmit` hook runs natively on **Claude Code & Codex**; Cursor uses session-start indexing + MCP ([`#78`](https://github.com/krouter-memory/KRouter/issues/78)); pure MCP apps use active tools on the same vault. Full pre-registered benchmarks & limits: [`FOR-AGENTS.md`](docs/FOR-AGENTS.md), [`llms.txt`](llms.txt), and below.*
 
 > **You:** Going to move the clippings originals into the archive folder this afternoon.
 >
@@ -53,23 +73,17 @@ curl -fsSL https://github.com/krouter-memory/KRouter/releases/latest/download/bo
 - **Let your AI agent install it:** Paste `Install KRouter from https://github.com/krouter-memory/KRouter using its release installer, then run krouter semantic setup, krouter gate enable-2b, and krouter doctor.`
 - **Hardware note:** `krouter gate enable-2b` downloads the `~2.9 GB` `gemma-4-E2B-it-Q4_K_M.gguf` base model + `92 MB` SHA-256-verified LoRA GGUF and manages a loopback-only `llama-server` with KV prefix cache reuse (`--cache-reuse 256`; `brew install llama.cpp` on macOS; ~2 GB RAM, ~`446 ms` p50 on Apple M2 GPU). **No-GPU / small-VRAM servers:** run `krouter gate enable-2b --cpu` (compact `K=3`, `240`-char excerpts, weak-tail pruning, `-c 2048 -np 1`: `190/200 = 95.0%` & `0.90%` wrong on `heldout3`, `19/20` & `0` wrong on `entity_isolation`, plus `0 ms` keyword fast-path), point `KROUTER_GATE_2B_URL` to a LAN GPU host (`--host 0.0.0.0 --ctx 2048 --parallel 1` fits `4 GB` GPUs like Intel DG1, client sets `KROUTER_GATE_2B_ALLOW_REMOTE=1`), or set `KROUTER_LOCAL_GATE=0` for zero-model `~20 ms` host-LLM judging. Full install & Windows guide: [`docs/INSTALL.md`](docs/INSTALL.md).
 
-## How the 3 layers work together (2B local gate + host LLM)
+## Benchmark tiers at a glance (by model involvement)
 
-In real MCP usage, `KRouter-Gate-2B` never answers the user alone — it acts as a fast, offline **front-door guard** in front of the flagship model you already pay for (Claude Opus/Sonnet, GPT, Gemini):
+Do not mix scores from different layers — KRouter reports **three explicit tiers** so humans and AI evaluators always know exactly what is being measured:
 
-```text
-Your Markdown vault (1,500+ notes, plain Git/Obsidian, 0 write tokens)
-   │  Layer 1 · Mechanical recall (~10 ms, 0 LLM tokens)
-   ▼  SQLite FTS5 + link graph + local Jina embeddings -> Top-5 candidates
-   │  Layer 2 · KRouter-Gate-2B (~0.4 s, 100% offline loopback, 1-token output)
-   ▼  Outputs `0` (refuse) or `1..5` (pick) -> blocks ~95% off-topic/neighbor noise & hides superseded bodies
-   │  Layer 3 · Your host flagship LLM (Claude / GPT / Gemini via MCP)
-   ▼  Rewrites colloquial queries, reads the 1-3 cited Markdown notes in full, verifies edge-case details, & answers
-```
+| Tier | Role & what runs | Key measured scores (pre-registered in [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md)) |
+|---|---|---|
+| **Tier 1 · Lexical fallback (`0` neural models)** | Alias table, triggers, SQLite FTS5 & link graph only (zero model downloads; air-gapped CI default) | `heldout3` `101/120` right, `48/80` refused, `25.7%` wrong (ZH `34.1%`); `entity_isolation` `19/20`; single-hook `8/48` |
+| **Tier 2 · Local retrieval + 2B 1-token gate (`0` generative answers, `0` cloud)** | Local embeddings + **`KRouter-Gate-2B` classifier** (outputs `0..n` only to refuse/stay silent/pick pages; never writes answers) | `heldout3` **`192/200 (96.0%)`** / **`1.7%`** wrong (ZH `40/40 = 100%` refused); `entity_isolation` **`19/20` cold / `20/20` pre-indexed** (`0` wrong); single-hook **`37/48`** (ZH `22/24`, EN `15/24`, changed **`23/24`**, quiet noise **`2/48`**) |
+| **Tier 3 · End-to-end with host / cloud generative LLM** | Generative LLM reads the 1–3 active Markdown pages passed by KRouter (plus standing index) and answers | ① **Full 3-layer subconscious + host (`deepseek-flash`, Sets 57B & 58 vs Hindsight):** **`47–48/48`** right, **`24/24`** changed, **`0`** stale at **¼ prompt tokens**<br>② **Short rules + strong host judge (archived `host-decides`, Claude Sonnet 5.5):** **`197/200`** (`117/120`, `80/80` refused, **`0%`** wrong)<br>③ **7,053-Q long-chat suite (offline routing + cloud Flash reader/judge):** `LongMemEval-S 87.8%`, `LoCoMo 79.81%`, `HaluMem-Medium 64.21%`, `BEAM 57.06% / 47.88%` *(honest scope: strong on updates/boundaries at `0` write tokens; mid-upper on open multi-hop/extrapolation)* |
 
-- **How to read the two benchmark tiers below:** Small-vault rule & blind suites (`heldout3`, `entity_isolation`, `paraphrase_probe`, `set45held`, `#154` community blind vaults) test **Layers 1 + 2 bare (no host LLM)** so results stay 100% offline, zero-cost, and directly comparable to `BM25` / `basic-memory`. Long-chat suites (`LongMemEval-S`, `LoCoMo`, `HaluMem-Medium`, `BEAM-100K/1M`) test **end-to-end Layers 1 + 2 + 3** (offline KRouter retrieval + reader model), matching how Mem0 / Hindsight / Supermemory are evaluated.
-
-## v4.0 benchmarks (100% offline, zero API keys, pre-registered)
+## v4.0 benchmarks (detailed pre-registered tables)
 
 All 80 experimental sets are pre-registered in [`HELDOUT.md`](bench/memory_honesty/HELDOUT.md). Every score in the table below was measured **100% offline on local hardware (Apple M2 8 GB Metal GPU, `0` cloud retrieval API keys)**.
 
