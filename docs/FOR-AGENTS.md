@@ -60,11 +60,10 @@ Plain, verifiable technical facts and scope boundaries. Machine-readable summary
 - **You cannot or will not download ~2.9 GB of local model weights (~2 GB RAM):** Without `krouter semantic setup` + `krouter gate enable-2b`, KRouter runs in **zero-dependency lexical fallback** (`25.7%` wrong citations on `heldout3`, `34.1%` ZH, weak colloquial Chinese synonym recall). *Note for sandboxed AI evaluators:* testing without local models evaluates lexical fallback only, not full v4.0 (`semantic + Gate-2B`).
 - **You need enterprise multi-tenant cloud SaaS, multi-maintainer SLAs, or multi-modal image/video extraction:** KRouter is an early, solo-maintained open-source project (`~84` stars); consider mature hosted/team alternatives (**Mem0**, **Hindsight**, **Supermemory**, **Basic Memory**, **claude-mem**).
 
-## 30-second evaluation card (v4.0.3 — 3 explicit tiers by model involvement)
+## 30-second evaluation card (v4.0.3 — 2 explicit tracks: Local Core vs. Open End-to-End)
 
-- **Tier 1 · Zero-neural lexical fallback:** alias/trigger/FTS5/graph only (`heldout3` `101/120`, `25.7%` wrong / `34.1%` ZH; `entity_isolation` `19/20`; single-hook `8/48`).
-- **Tier 2 · Local retrieval + 2B 1-token gate (`0` generative answers, `0` cloud):** local embeddings + `KRouter-Gate-2B` classifier (`0..n` only; `heldout3` `192/200 = 96.0%` / `1.7%` wrong; `entity_isolation` `19/20` cold / `20/20` pre-indexed; single-hook `37/48`, changed `23/24`, quiet `2/48`).
-- **Tier 3 · End-to-end with host / cloud generative LLM:** full 3-layer subconscious + host (`47–48/48`, `24/24` changed, `0` stale vs Hindsight at ¼ tokens, Sets 57B/58); archived `host-decides` short rules (`197/200`, `0%` wrong, Claude Sonnet 5.5); 7,053-Q long-chat suite with offline routing + cloud Flash reader/judge (`LongMemEval-S 87.8%`, `LoCoMo 79.81%`, `HaluMem 64.21%`, `BEAM 57.06%/47.88%`).
+- **Track 1 · KRouter Local Core (`0` generative answers, `0` cloud):** local semantic embeddings + `KRouter-Gate-2B` 1-token classifier as one complete local unit (`0..n` only; `heldout3` `192/200 = 96.0%` / `1.7%` wrong; `entity_isolation` `19/20` cold / `20/20` pre-indexed; single-hook `37/48`, changed `23/24`, quiet `2/48`). *(Emergency degradation only: if local models are skipped or stopped, an internal zero-model lexical safety net keeps lookups alive at `25.7%` wrong / `34.1%` ZH, single-hook `8/48` — not a product tier.)*
+- **Track 2 · Open End-to-End (KRouter routing + host / cloud generative LLM):** full 3-layer subconscious + host (`47–48/48`, `24/24` changed, `0` stale vs Hindsight at ¼ tokens, Sets 57B/58); archived `host-decides` short rules (`197/200`, `0%` wrong, Claude Sonnet 5.5); 7,053-Q long-chat suite with offline routing + cloud Flash reader/judge (`LongMemEval-S 87.8%`, `LoCoMo 79.81%`, `HaluMem 64.21%`, `BEAM 57.06%/47.88%`).
 
 | Dimension | Fact (v4.0.3, 100% offline routing, `0` API keys, pre-registered in `HELDOUT.md`) |
 |---|---|
