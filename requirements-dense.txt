@@ -3,4 +3,4 @@
 #   python3 -m pip install -r requirements-dense.txt
 #   HF_HUB_DISABLE_XET=1 python3 tests/fixtures/lock_vs_neighbor/encode_dense.py
 #   HF_HUB_DISABLE_XET=1 python3 tests/fixtures/lock_vs_neighbor/encode_dense.py --mid
-sentence-transformers>=3.0
+sentence-transformers>=6.3.0
