@@ -291,7 +291,7 @@ _AGY_META_CACHE: dict[str, dict[str, dict]] = {}
 
 
 def _antigravity_meta(brain_root: Path) -> dict[str, dict]:
-    """Read-only lookup of Antigravity conversation_summaries.db (title, workspace cwd, parent_conversation_id)."""
+    """Read-only lookup of Antigravity conversation_summaries.db (title, workspace cwd, parent, agent_name)."""
     key = str(brain_root)
     if key in _AGY_META_CACHE:
         return _AGY_META_CACHE[key]
@@ -304,13 +304,23 @@ def _antigravity_meta(brain_root: Path) -> dict[str, dict]:
         try:
             con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=2)
             try:
-                rows = con.execute(
-                    "SELECT conversation_id, title, workspace_uris, parent_conversation_id "
-                    "FROM conversation_summaries"
-                ).fetchall()
+                cols = {r[1] for r in con.execute("PRAGMA table_info(conversation_summaries)").fetchall()}
+                if "agent_name" in cols:
+                    rows = con.execute(
+                        "SELECT conversation_id, title, workspace_uris, parent_conversation_id, agent_name "
+                        "FROM conversation_summaries"
+                    ).fetchall()
+                else:
+                    rows = [
+                        (*r, "")
+                        for r in con.execute(
+                            "SELECT conversation_id, title, workspace_uris, parent_conversation_id "
+                            "FROM conversation_summaries"
+                        ).fetchall()
+                    ]
             finally:
                 con.close()
-            for cid, title, ws_raw, parent in rows:
+            for cid, title, ws_raw, parent, agent_name in rows:
                 cwd = ""
                 if ws_raw:
                     try:
@@ -322,7 +332,12 @@ def _antigravity_meta(brain_root: Path) -> dict[str, dict]:
                             cwd = unquote(urlparse(u).path)
                             if cwd:
                                 break
-                out[str(cid)] = {"title": str(title or ""), "cwd": cwd, "parent": str(parent or "")}
+                out[str(cid)] = {
+                    "title": str(title or ""),
+                    "cwd": cwd,
+                    "parent": str(parent or ""),
+                    "agent_name": str(agent_name or "").strip(),
+                }
         except Exception:  # noqa: BLE001
             pass
     _AGY_META_CACHE[key] = out
@@ -335,8 +350,8 @@ def read_antigravity(path: Path) -> dict:
     cid = up[2].name if len(up) >= 3 and up[0].name == "logs" and up[1].name == ".system_generated" else path.stem
     brain = up[3] if len(up) >= 4 and up[0].name == "logs" and up[1].name == ".system_generated" else path.parent
     meta = _antigravity_meta(brain).get(cid, {})
-    if meta.get("parent"):
-        return {"turns": [], "cwd": "", "title": "", "id": cid}  # 子代理会话不作为独立用户会话导入
+    if meta.get("parent") or meta.get("agent_name"):
+        return {"turns": [], "cwd": "", "title": "", "id": cid}  # 子代理及 workflow worker 会话不作为用户会话导入
     s = {"turns": [], "cwd": meta.get("cwd", ""), "title": meta.get("title", ""), "id": cid}
     for d in _lines(path):
         kind = d.get("type")

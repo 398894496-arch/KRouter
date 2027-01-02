@@ -417,3 +417,48 @@ def test_antigravity_sessions_import_and_skip_subagents(env):
     assert "agent: antigravity" in page and "title: 夜间维护切换 Google OAuth" in page and "project: krouter" in page
     assert "夜间维护改用 Google OAuth" in page and "已切换为 Google OAuth + Neon 高推理。" in page
     assert KEY not in page and "<redacted>" in page and "subagent work" not in page and "internal thought" not in page
+
+
+def test_antigravity_skips_named_workflow_workers(env):
+    """Workflow workers (e.g. bench-flash-worker, self) have empty parent_conversation_id but non-empty agent_name."""
+    import sqlite3
+
+    ts = _ts(1, 12)
+    brain = env["agy"]
+    main_cid = "2222aaaa-2222-3333-4444-555566667777"
+    w1 = "3333bbbb-2222-3333-4444-555566667777"
+    w2 = "4444cccc-2222-3333-4444-555566667777"
+    _jsonl(brain / main_cid / ".system_generated/logs/transcript.jsonl", [
+        {"type": "USER_INPUT", "source": "USER_EXPLICIT", "created_at": ts,
+         "content": "<USER_REQUEST>\n主对话真正的需求记录\n</USER_REQUEST>"},
+        {"type": "PLANNER_RESPONSE", "source": "MODEL", "created_at": ts, "content": "已记录主对话结论。"},
+    ])
+    _jsonl(brain / w1 / ".system_generated/logs/transcript.jsonl", [
+        {"type": "USER_INPUT", "source": "USER_EXPLICIT", "created_at": ts,
+         "content": "<USER_REQUEST>\nEvaluate anonymized benchmark item\n</USER_REQUEST>"},
+    ])
+    _jsonl(brain / w2 / ".system_generated/logs/transcript.jsonl", [
+        {"type": "USER_INPUT", "source": "USER_EXPLICIT", "created_at": ts,
+         "content": "<USER_REQUEST>\nWorkflow self worker task\n</USER_REQUEST>"},
+    ])
+    db = brain.parent / "conversation_summaries.db"
+    con = sqlite3.connect(db)
+    con.execute(
+        "CREATE TABLE conversation_summaries "
+        "(conversation_id TEXT, title TEXT, workspace_uris TEXT, parent_conversation_id TEXT, agent_name TEXT)"
+    )
+    con.execute("INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?)",
+                (main_cid, "真实用户对话", '["file:///work/krouter"]', "", ""))
+    con.execute("INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?)",
+                (w1, "ProbeRead", "", "", "bench-flash-worker"))
+    con.execute("INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?)",
+                (w2, "SelfWorker", "", "", "self"))
+    con.commit()
+    con.close()
+
+    out = _run(env, "--days", "7")
+    assert out["pages"] == 1 and out["agents"] == ["antigravity"]
+    page = next(iter(_pages(env).values()))
+    assert "主对话真正的需求记录" in page
+    assert "Evaluate anonymized benchmark item" not in page
+    assert "Workflow self worker task" not in page

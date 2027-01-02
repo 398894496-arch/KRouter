@@ -34,7 +34,7 @@
 - **Full 7,053-Q external long-chat suite (Set 78 single-run end-to-end, 100%-offline Gate-2B Route A retrieval + cloud Flash reader/judge, `0` write tokens):**
   - `LoCoMo` (1,986 Q): **`79.81% (1,585/1,986)`** (Cat 5 adversarial `96.64% = 431/446`; Set 80 paired Wide-8 subset check lifted Cat 1 `+8.87 pp` to `50.0%` and Cat 3 `+10.42 pp` to `58.3%`, implying `~81.57%` composite — single-router full rerun pending).
   - `LongMemEval-S` (500 Q): **`87.8% (439/500)`** (`_abs 100%`, `knowledge-update 98.7%`).
-  - `HaluMem-Medium` (3,467 Q): **`64.21%` correct / `15.34%` hallucination** (`Memory Boundary 96.14%`, `Memory Conflict` hallucination `3.51%`; in Set 80, 3-domain atomic nightly fact cards cut `Generalization` hallucination `-18.1 pp` with an explicit trade-off: Correct `29.5%->25.7%`, Omission `24.8%->46.7%`).
+  - `HaluMem-Medium` (3,467 Q): **`64.21%` correct / `15.34%` hallucination** (`Memory Boundary 96.14%`, `Memory Conflict` hallucination `3.51%`; erratum: prior Set 80 atomic-card `-18.1 pp` hallucination claim retracted due to 36/145 prompt-truncated items — excluding truncated items, Generalization hallucination was `41.3%->38.7%` [`31/75->29/75`], see `HELDOUT.md`).
   - `BEAM-100K` (400 Q) / `BEAM-1M` (700 Q): **`57.06%` / `47.88%`** (`abstention 100% / 95.0%`).
 - **Independent reproductions & archived v3.x cloud runs:**
   - Cross-platform independent reproductions across Linux (Debian WSL2, CentOS 7.9 CPU), Windows (CPU & RTX 3060 Ti Vulkan), and macOS are logged in `#125`, `#139`, and `#144`. Community-authored external blind test cases are openly solicited in `#154`.
