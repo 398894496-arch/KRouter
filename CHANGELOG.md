@@ -13,6 +13,9 @@ details.
 
 ## Unreleased
 
+### Docs
+- **README (English and Chinese): plainer first screen and fuller scores.** It now opens with what KRouter does, one real exchange and three numbers. The first-run scores on the three outside question sets (`21/36`, BM25 `13/36`; `#154`, `#157`) sit next to our own `192/200`, which is given with its rerun range (`188–192`; `#154`, `#155`). It also lists both runs of the real-lookup and unprompted-recall tests, says what leaves the machine, and corrects "all 80 sets pre-registered": Set 67 and Sets 74–80 are not marked as registered in advance. No code or scores changed.
+
 ## 4.0.3 — 2027-01-01
 
 Reliability, federated concurrency, large-vault latency, Windows MCP launcher, and audit-hardening patch release — dogfooded locally against a 10,592-page Obsidian vault with `900 passed` unit tests and `EXACT` Set 73 `KRouter-Gate-2B` reproduction (`113/120`, `79/80`, `1.70%` wrong, `20/20` entity isolation).
