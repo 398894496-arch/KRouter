@@ -283,6 +283,8 @@ def run(vault_arg: str | None = None) -> int:
                 rows.append(("note", "KRouter-Gate-2B: models cached but daemon stopped. Start: krouter gate enable-2b"))
             else:
                 rows.append(("note", "KRouter-Gate-2B: not started (100% offline refusal & paraphrase gate). Enable: krouter gate enable-2b"))
+            if not local_gate.find_llama_server():
+                rows.append(("note", f"KRouter-Gate-2B llama-server: missing. {local_gate.llama_server_install_hint()}"))
             rows.append((
                 "note",
                 "KRouter-Gate-2B hardware options: no-GPU server -> krouter gate enable-2b --cpu (compact K=3/240c), "
@@ -368,6 +370,8 @@ ZH = [
      r"KRouter-Gate-2B：本地模型已缓存但服务未启动。启动：\1"),
     (r"^KRouter-Gate-2B: not started \(100% offline refusal & paraphrase gate\)\. Enable: (.+)$",
      r"KRouter-Gate-2B：尚未启动（100% 纯离线拒答与改写裁判）。一键启用：\1"),
+    (r"^KRouter-Gate-2B llama-server: missing\. (.+)$",
+     r"KRouter-Gate-2B llama-server：未找到。\1"),
     (r"^KRouter-Gate-2B hardware options: no-GPU server -> krouter gate enable-2b --cpu \(compact K=3/240c\), "
      r"or point KROUTER_GATE_2B_URL at a LAN GPU box \(with KROUTER_GATE_2B_ALLOW_REMOTE=1\), "
      r"or set KROUTER_LOCAL_GATE=0 for host-LLM judging; 4 GB GPU \(e\.g\. Intel DG1\) -> (.+)$",

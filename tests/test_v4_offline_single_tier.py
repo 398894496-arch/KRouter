@@ -160,3 +160,108 @@ def test_v4_doctor_reports_gate_2b_status(v4_vault: Path, monkeypatch, capsys):
         assert "krouter-gate-m3" not in out
     finally:
         srv.shutdown()
+
+
+def test_find_llama_server_override_and_platform_paths(tmp_path: Path, monkeypatch):
+    import local_gate as lg
+
+    monkeypatch.setattr(lg.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(lg.Path, "home", lambda: tmp_path / "home")
+
+    # Explicit KROUTER_LLAMA_SERVER override wins when it exists, and fails closed when missing.
+    custom = tmp_path / "custom-llama-server.exe"
+    custom.write_bytes(b"")
+    monkeypatch.setenv("KROUTER_LLAMA_SERVER", str(custom))
+    assert lg.find_llama_server() == str(custom)
+
+    monkeypatch.setenv("KROUTER_LLAMA_SERVER", str(tmp_path / "does-not-exist"))
+    assert lg.find_llama_server() is None
+    monkeypatch.delenv("KROUTER_LLAMA_SERVER", raising=False)
+
+    # Windows fallback directory discovery (LOCALAPPDATA)
+    win_bin = tmp_path / "localappdata/llama.cpp/llama-server.exe"
+    win_bin.parent.mkdir(parents=True)
+    win_bin.write_bytes(b"")
+    monkeypatch.setattr(lg.os, "name", "nt")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "localappdata"))
+    monkeypatch.delenv("USERPROFILE", raising=False)
+    monkeypatch.delenv("PROGRAMFILES", raising=False)
+    assert lg.find_llama_server() == str(win_bin)
+
+    # POSIX fallback directory discovery (~/.local/bin)
+    posix_bin = tmp_path / "home/.local/bin/llama-server"
+    posix_bin.parent.mkdir(parents=True)
+    posix_bin.write_bytes(b"")
+    monkeypatch.setattr(lg.os, "name", "posix")
+    assert lg.find_llama_server() == str(posix_bin)
+
+
+def test_llama_server_install_hint_and_daemon_kwargs(monkeypatch):
+    import local_gate as lg
+
+    monkeypatch.setattr(lg.sys, "platform", "darwin")
+    monkeypatch.setattr(lg.os, "name", "posix")
+    assert "brew install llama.cpp" in lg.llama_server_install_hint()
+    assert lg._daemon_popen_kwargs() == {"start_new_session": True, "stdin": lg.subprocess.DEVNULL}
+
+    monkeypatch.setattr(lg.sys, "platform", "linux")
+    hint_linux = lg.llama_server_install_hint()
+    assert "Linux" in hint_linux and "KROUTER_LLAMA_SERVER" in hint_linux
+
+    monkeypatch.setattr(lg.sys, "platform", "win32")
+    monkeypatch.setattr(lg.os, "name", "nt")
+    hint_win = lg.llama_server_install_hint()
+    assert "Windows" in hint_win and "winget" in hint_win and "llama-server.exe" in hint_win
+    kwargs_win = lg._daemon_popen_kwargs()
+    assert "start_new_session" not in kwargs_win
+    assert kwargs_win["stdin"] == lg.subprocess.DEVNULL
+    assert "creationflags" in kwargs_win
+
+
+def test_pid_alive_and_disable_2b_stops_real_subprocess(v4_vault: Path):
+    import subprocess
+    import local_gate as lg
+
+    assert lg._pid_alive(0) is False
+    assert lg._pid_alive(-1) is False
+    assert lg._pid_alive(os.getpid()) is True
+
+    proc = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(60)"],
+        **lg._daemon_popen_kwargs(),
+    )
+    try:
+        assert lg._pid_alive(proc.pid) is True
+        lg._write_managed_state({"pid": proc.pid, "url": "http://127.0.0.1:18080"})
+        assert lg.disable_2b() == 0
+        rc = proc.wait(timeout=5)
+        assert rc is not None
+        assert lg._pid_alive(proc.pid) is False
+        assert not lg.state_file().exists()
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=5)
+
+
+def test_enable_serve_and_doctor_report_missing_llama_server(v4_vault: Path, tmp_path: Path, monkeypatch, capsys):
+    import local_gate as lg
+    from krouter import doctor
+
+    monkeypatch.setattr(lg, "find_llama_server", lambda: None)
+    assert lg.enable_2b() == 1
+    err_en = capsys.readouterr().err
+    assert "llama-server" in err_en and "KROUTER_LLAMA_SERVER" in err_en
+
+    lora = tmp_path / "lora.gguf"
+    base = tmp_path / "base.gguf"
+    lora.write_bytes(b"l")
+    base.write_bytes(b"b")
+    assert lg.main(["serve-2b", "--lora", str(lora), "--base", str(base)]) == 1
+    err_sv = capsys.readouterr().err
+    assert "llama-server" in err_sv and "KROUTER_LLAMA_SERVER" in err_sv
+
+    monkeypatch.setenv("KROUTER_VAULT", str(v4_vault))
+    doctor.run(str(v4_vault))
+    out = capsys.readouterr().out
+    assert "llama-server" in out and ("missing" in out or "未找到" in out)

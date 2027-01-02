@@ -1610,14 +1610,151 @@ def find_or_fetch_base_2b(base: Path | None = None, dest: Path | None = None, *,
     raise RuntimeError(f"Failed to download {GATE_2B_BASE_FILENAME}: {last_err}")
 
 
+def find_llama_server() -> str | None:
+    """Locate the `llama-server` binary across PATH, env override, and common install paths.
+
+    If `KROUTER_LLAMA_SERVER` is explicitly set, only that path is accepted so a
+    typo or broken override never silently falls back to a different binary.
+    """
+    override = os.environ.get("KROUTER_LLAMA_SERVER", "").strip()
+    if override:
+        cand = Path(override).expanduser()
+        return str(cand) if cand.is_file() else None
+
+    names = ("llama-server", "llama-server.exe") if os.name == "nt" else ("llama-server",)
+    for name in names:
+        hit = shutil.which(name)
+        if hit:
+            return hit
+
+    home = Path.home()
+    candidates: list[Path] = []
+    if os.name == "nt":
+        for env_key, rel in (
+            ("LOCALAPPDATA", "llama.cpp/llama-server.exe"),
+            ("LOCALAPPDATA", "Programs/llama.cpp/llama-server.exe"),
+            ("USERPROFILE", "llama.cpp/llama-server.exe"),
+            ("USERPROFILE", "scoop/apps/llama.cpp/current/llama-server.exe"),
+            ("PROGRAMFILES", "llama.cpp/llama-server.exe"),
+        ):
+            root = os.environ.get(env_key, "").strip()
+            if root:
+                candidates.append(Path(root) / rel)
+        candidates.append(home / ".dsh-krouter/bin/llama-server.exe")
+    else:
+        candidates.extend([
+            Path("/opt/homebrew/bin/llama-server"),
+            Path("/usr/local/bin/llama-server"),
+            home / ".local/bin/llama-server",
+            home / "llama.cpp/build/bin/llama-server",
+            home / ".dsh-krouter/bin/llama-server",
+        ])
+
+    for cand in candidates:
+        if cand.is_file():
+            return str(cand)
+    return None
+
+
+def llama_server_install_hint() -> str:
+    """Return concise, platform-specific instructions for installing `llama-server`."""
+    if sys.platform == "darwin":
+        return (
+            "Install llama.cpp on macOS: `brew install llama.cpp` "
+            "(or set KROUTER_LLAMA_SERVER to the binary path)."
+        )
+    if os.name == "nt":
+        return (
+            "Install llama.cpp on Windows: `winget install ggml.llamacpp` or download a release archive from "
+            "https://github.com/ggml-org/llama.cpp/releases and put `llama-server.exe` on PATH "
+            "(or set KROUTER_LLAMA_SERVER to its full path)."
+        )
+    return (
+        "Install llama.cpp on Linux: download a CUDA, Vulkan, or CPU build from "
+        "https://github.com/ggml-org/llama.cpp/releases (or build from source) and place `llama-server` "
+        "in `/usr/local/bin` or `~/.local/bin` (or set KROUTER_LLAMA_SERVER to its full path)."
+    )
+
+
+def _daemon_popen_kwargs() -> dict:
+    """Platform-appropriate `subprocess.Popen` options for a detached background daemon."""
+    if os.name == "nt":
+        flags = (
+            getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        )
+        return {"creationflags": flags, "stdin": subprocess.DEVNULL}
+    return {"start_new_session": True, "stdin": subprocess.DEVNULL}
+
+
 def _pid_alive(pid: int) -> bool:
+    """Check whether `pid` is currently running without sending signals on Windows."""
     if pid <= 0:
         return False
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        process_query_limited_information = 0x1000
+        error_access_denied = 5
+        still_active = 259
+        handle = kernel32.OpenProcess(process_query_limited_information, False, int(pid))
+        if not handle:
+            return ctypes.get_last_error() == error_access_denied
+        try:
+            exit_code = wintypes.DWORD()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+                return False
+            return int(exit_code.value) == still_active
+        finally:
+            kernel32.CloseHandle(handle)
     try:
         os.kill(pid, 0)
         return True
+    except PermissionError:
+        return True
     except OSError:
         return False
+
+
+def _terminate_pid(pid: int, *, force: bool = False) -> None:
+    """Terminate `pid` cleanly across POSIX and Windows (where `SIGKILL` does not exist)."""
+    if pid <= 0:
+        return
+    if os.name == "nt":
+        # Avoid `os.kill(pid, signal.SIGKILL)` (missing on Windows) and `taskkill` (can hang
+        # in restricted/sandboxed Windows sessions). `llama-server` is a read-only HTTP server,
+        # so direct Win32 `TerminateProcess` is safe and immediate.
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
+        kernel32.TerminateProcess.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        process_terminate = 0x0001
+        handle = kernel32.OpenProcess(process_terminate, False, int(pid))
+        if not handle:
+            return
+        try:
+            kernel32.TerminateProcess(handle, 1)
+        finally:
+            kernel32.CloseHandle(handle)
+        return
+    try:
+        os.kill(pid, signal.SIGKILL if force else signal.SIGTERM)
+    except OSError:
+        pass
 
 
 def disable_2b() -> int:
@@ -1625,16 +1762,17 @@ def disable_2b() -> int:
     st = _read_managed_state()
     pid = int(st.get("pid") or 0)
     if pid and _pid_alive(pid):
-        try:
-            os.kill(pid, signal.SIGTERM)
-            for _ in range(30):
+        _terminate_pid(pid, force=False)
+        for _ in range(30):
+            if not _pid_alive(pid):
+                break
+            time.sleep(0.1)
+        if _pid_alive(pid):
+            _terminate_pid(pid, force=True)
+            for _ in range(20):
                 if not _pid_alive(pid):
                     break
                 time.sleep(0.1)
-            if _pid_alive(pid):
-                os.kill(pid, signal.SIGKILL)
-        except OSError:
-            pass
         print(f"Stopped managed {GATE_2B_MODEL_ID} (pid={pid})")
     else:
         print(f"No managed {GATE_2B_MODEL_ID} daemon running.")
@@ -1656,13 +1794,10 @@ def enable_2b(
     wait_seconds: int = 90,
 ) -> int:
     """One-command setup & managed daemon start for 100%-offline `KRouter-Gate-2B`."""
-    server_bin = shutil.which("llama-server")
+    server_bin = find_llama_server()
     if not server_bin:
         print(
-            "ERROR: `llama-server` not found on PATH.\n"
-            "Install llama.cpp first:\n"
-            "  macOS:  brew install llama.cpp\n"
-            "  Linux/Windows: https://github.com/ggml-org/llama.cpp/releases",
+            f"ERROR: `llama-server` not found.\n{llama_server_install_hint()}",
             file=sys.stderr,
         )
         return 1
@@ -1706,8 +1841,8 @@ def enable_2b(
             cwd=str(lora_path.parent),
             stdout=log_fh,
             stderr=subprocess.STDOUT,
-            start_new_session=True,
             env=env,
+            **_daemon_popen_kwargs(),
         )
 
     print(f"Starting managed {GATE_2B_MODEL_ID} (pid={proc.pid}, port={port})...", flush=True)
@@ -1805,8 +1940,15 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"Base GGUF not found: {base} (run `krouter gate enable-2b` or pass --base)")
         lora_abs = lora.resolve()
         base_abs = base.resolve()
+        server_bin = find_llama_server()
+        if not server_bin:
+            print(
+                f"ERROR: `llama-server` not found.\n{llama_server_install_hint()}",
+                file=sys.stderr,
+            )
+            return 1
         cmd = _build_server_cmd(
-            "llama-server",
+            server_bin,
             base_abs,
             lora_abs,
             port=args.port,
@@ -1835,7 +1977,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"gate_2b_managed_pid: {st.get('pid') or '(none)'}")
         print(f"gate_2b_lora_present: {lora_2b.is_file()} ({lora_2b})")
         print(f"gate_2b_base_present: {base_2b.is_file()} ({base_2b})")
-        print(f"llama_server_bin: {shutil.which('llama-server') or '(missing)'}")
+        print(f"llama_server_bin: {find_llama_server() or '(missing)'}")
         return 0
     return 0
 
