@@ -3167,7 +3167,7 @@ Reported: evidence handed over, average pages kept, answerable refusals, adversa
     - **Overall non-truncated (`n = 109`):** Hallucination `37.6% (41/109) → 38.5% (42/109)` (`+1` item); Correct `34.9% (38) → 37.6% (41)`; Omission `27.5% (30) → 23.9% (26)`.
     - **Retracted conclusions:** Both "domain-isolated atomic cards drastically suppress hallucination (`-18.1 pp`)" and "omission jumped because batch prompting was too terse" are **withdrawn**; the apparent hallucination drop and omission spike were primarily artifacts of the `36`-item prompt truncation bug.
 
-## Set 86 (Pre-Registered, Not Yet Run): Clean Bilingual Paragraph-Folding Non-Inferiority & Distillation Ablation (`HaluMem-Medium` `u03–u09`, `n = 326`, 2027-01-01)
+## Set 86 (Pre-Registered; Shot 1 Run — Did Not Pass; Shot 2 Not Launched): Clean Bilingual Paragraph-Folding Non-Inferiority & Distillation Ablation (`HaluMem-Medium` `u03–u09`, `n = 326`, 2027-01-01)
 
 **Why.** Independent audit of Set 85-Clean (`u00–u02`, `145` dev items: `57/145` vs raw `48/145`, two-sided sign test `p = 0.078`) identified two unresolved confounds: (1) `u00–u02` was already used for error inspection and parameter tuning (including benchmark-shaped wording in the extraction prompt), so it is strictly a development set; (2) Set 85-Clean simultaneously changed extraction, parent selection, paragraph folding, context length, and single-item reading (`batch=1`), without a zero-distillation paragraph-folding control arm. Set 86 pre-registers a clean, frozen-code controlled protocol before any run.
 
@@ -3194,4 +3194,36 @@ Reported: evidence handed over, average pages kept, answerable refusals, adversa
   - `para_fold.py`: `6bc43884564ffa9a47080bb157aa72a749b07ab373dc48f0363e9e434bfa7992` *(note: known Chinese stop-char over-trimming tracked separately — must be fixed with a dedicated Chinese long-doc test before any merge into KRouter runtime)*
   - `set86_shot1_wf.py`: `6427834493f36d7239a4a21243781aade35997c28a3b9dab0543161ddc968f84`
 - **Reporting discipline:** Raw per-item answers and blinded judge verdicts (`shot1_raw/`) are delivered first for independent recount before writing summary claims.
+
+### Set 86 Shot 1 Result & Audit Erratum (2027-01-01)
+
+- **Verdict:** **Did not pass non-inferiority; leaned worse** (**未通过非劣，倾向更差** — neither "lossless" nor "proven worse").
+- **Actions taken:** **Shot 2 is NOT launched**; zero-distillation paragraph folding is **NOT merged** into KRouter; the `u10–u19` final confirmation set (`473` items) **remains sealed** and untouched. Neither `shot1_raw/` nor the two frozen scripts (`para_fold.py` `6bc43884...`, `set86_shot1_wf.py` `64278344...`) were modified.
+- **Invalidated pre-registered clause (original pre-registration above preserved verbatim):** The pre-registered fallback rule *"if distillation does not win, ship pure paragraph folding"* is **void**, because its prerequisite — pure paragraph folding passing Shot 1 non-inferiority — did not hold.
+
+**Pooled 3-repetition summary (`u03–u09`, `n = 326 × 3 = 978` paired evaluations; avg context `62,554 → 15,789` chars, `-74.8%`):**
+
+| Metric (`Arm 2 Fold − Arm 1 Raw`) | Arm 1 Raw Top-5 | Arm 2 Zero-Distill Fold | Pooled Δ (pp) | 7-User Cluster Bootstrap 95% CI | 7-User Paired t (`df = 6`) 95% CI | Pre-Registered Pass Line |
+|---|---:|---:|---:|---:|---:|---|
+| **Overall Correct (`n = 326 × 3`)** | `39.16%` | `36.50%` | **`-2.66 pp`** | `[-4.55, -0.56]`\* | `[-5.64, +0.01]` | Both lower bounds `> -3.0 pp` (**FAIL**) |
+| **Overall Hallucination (`n = 326 × 3`)** | `41.92%` | `44.48%` | **`+2.56 pp`** | `[+0.30, +4.87]`\* | `[-0.43, +5.55]` | Both upper bounds `≤ +3.0 pp` (**FAIL**) |
+| **Overall Omission (`n = 326 × 3`)** | `18.92%` | `19.02%` | `+0.10 pp` | `[-1.14, +1.45]` | `[-1.36, +1.86]` | — |
+| `Generalization & Application` Correct (`266 × 3`) | `37.59%` | `34.59%` | `-3.01 pp` | `[-5.80, -0.51]` | `[-7.16, +0.47]` | — |
+| `Multi-hop Inference` Correct (`60 × 3`) | `46.11%` | `45.00%` | `-1.11 pp` | `[-7.21, +4.58]` | `[-10.61, +7.48]` | — |
+
+*\*Bootstrap 95% CI provenance: `Overall Correct` `[-4.55, -0.56]` and `Overall Hallucination` `[+0.30, +4.87]` are exact-enumeration 7-user cluster bootstrap intervals from the independent recount; `shot1_raw/raw_metrics.json` (10,000 random draws) gives `[-4.55, -0.60]` and `[+0.32, +4.89]` respectively (≤ `0.04 pp` difference). Sub-breakdown rows (`Omission`, `Generalization`, `Multi-hop`) report the 10,000-draw values from `shot1_raw/raw_metrics.json`.*
+
+**Per-repetition deltas (`n = 326` per rep; Arm 1 Raw vs Arm 2 Fold):**
+
+| Repetition | Arm 1 Correct / Halluc / Omiss | Arm 2 Correct / Halluc / Omiss | Correct Δ (pp) | Hallucination Δ (pp) |
+|---|---|---|---:|---:|
+| **Rep 1** | `127 (38.96%)` / `136 (41.72%)` / `63 (19.33%)` | `121 (37.12%)` / `145 (44.48%)` / `60 (18.40%)` | **`-1.84 pp`** | `+2.76 pp` |
+| **Rep 2** | `125 (38.34%)` / `138 (42.33%)` / `63 (19.33%)` | `116 (35.58%)` / `148 (45.40%)` / `62 (19.02%)` | **`-2.76 pp`** | `+3.07 pp` |
+| **Rep 3** | `131 (40.18%)` / `136 (41.72%)` / `59 (18.10%)` | `120 (36.81%)` / `142 (43.56%)` / `64 (19.63%)` | **`-3.37 pp`** | `+1.84 pp` |
+
+**Audit erratum & future hard rule (2027-01-01):**
+- **Correction to `raw_metrics.json` audit summary:** Although `raw_metrics.json` reported `max_worker_steps = 4` and `reads_with_non_finish_tools = 0`, Rep 3 was **NOT audit-clean**: local transcript logs were missing or partial from Rep 3 reading onward; host file-descriptor exhaustion (EMFILE), confirmed only at the later judge stage, is the suspected but unverified cause — **`step_count = -1` started at item #131 of Rep 3** (`268` rows recorded `step_count = -1`, masked by `max()`), leaving **`276` Rep 3 worker runs without a complete transcript log and `59` with partial/truncated logs**, before the final `146/652` Rep 3 judge items hit the `MISSING` abort guard (later resumed cleanly after client restart without modifying any code).
+- **Sensitivity check using audit-clean Reps 1–2 only (`652/652` clean `3–4` step logs in both reps):** Conclusion is **unchanged** — Correct `38.65% → 36.35%` (`-2.30 pp`, bootstrap 95% CI `[-4.55, 0.00]`, `df = 6` paired t 95% CI `[-5.42, +0.64]`, both lower bounds `< -3.0 pp`); Hallucination `42.02% → 44.94%` (`+2.91 pp`, bootstrap `[0.00, +5.65]`, `df = 6` paired t `[-0.65, +6.47]`, both upper bounds `> +3.0 pp`).
+- **New standing audit rule:** In all future benchmark harnesses, encountering **`step_count = -1`** (or missing/partial worker transcript logs) must **abort the run immediately** and must never be reported as a clean audit.
+
 
