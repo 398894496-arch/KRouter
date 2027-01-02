@@ -13,6 +13,12 @@ details.
 
 ## Unreleased
 
+### Added
+- **Optional `KROUTER_GATE_2B_AUTH_TOKEN` for remote self-hosted Gate-2B endpoints (`skill/krouter/scripts/local_gate.py`, `tests/test_local_gate_auth.py`, `#153`, `#169`).** Contributed by `@SunWithCloude`: default unset preserves identical local loopback behavior; when set, attaches `Authorization: Bearer ...` only over `https://` or loopback URLs (never cleartext non-loopback `http://`), rejects control characters, never bypasses `KROUTER_GATE_2B_ALLOW_REMOTE=1`, and never logs or echoes the token (`13` offline mock-HTTP + `doctor` tests).
+
+### Docs
+- **Tighter README & `FOR-AGENTS.md` transparency (cherry-picked from `#170`, thanks `@qq471277313-source`).** Clarified exact pre-registration scope (removing the over-broad "all 80 sets pre-registered" wording for Set 67 / Sets 74–80 and noting Set 73's same-commit publication), added explicit "What leaves your machine" sections in EN/ZH READMEs, surfaced cross-environment `heldout3` reruns (`188–192/200`), first-run outside community blind scores (`21/36` vs BM25 `13/36`), and both runs of the 120-message hook & 60-query blind eval, and added `python3 bench/reproduce.py --gate-2b --preindex`. Core personal permanent-memory positioning and `0` write-token / 1-token gate architecture preserved.
+
 ## 4.0.3 — 2027-01-01
 
 Reliability, federated concurrency, large-vault latency, Windows MCP launcher, and audit-hardening patch release — dogfooded locally against a 10,592-page Obsidian vault with `900 passed` unit tests and `EXACT` Set 73 `KRouter-Gate-2B` reproduction (`113/120`, `79/80`, `1.70%` wrong, `20/20` entity isolation).
